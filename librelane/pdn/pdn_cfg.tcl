@@ -198,9 +198,16 @@ define_pdn_grid \
     -starts_with POWER \
     -halo "$::env(PDN_HORIZONTAL_HALO) $::env(PDN_VERTICAL_HALO)"
 
-add_pdn_connect \
-    -grid macro \
-    -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+# No macro of the Z80 chip takes a grid (the ID cells have no power pins; no
+# run inserted one). LibreLane 3.1's OpenROAD then has no grid of that name
+# to connect (PDN-0217, an error), where the earlier one passed it over.
+if { [catch {
+    add_pdn_connect \
+        -grid macro \
+        -layers "$::env(PDN_VERTICAL_LAYER) $::env(PDN_HORIZONTAL_LAYER)"
+} err] } {
+    puts "\[INFO\] No macro grid to connect: $err"
+}
 
 # The Z80 chip has no SRAM macros: the template's SRAM grids
 # (pdn_5v_sram.tcl / pdn_3v3_sram.tcl) are not sourced.

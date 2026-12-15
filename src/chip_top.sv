@@ -255,6 +255,7 @@ module chip_top #(
     // Signal IO pad instances
 
     // Schmitt trigger
+    (* keep *)
     `gf180mcu_xxx_io__in_s clk_pad (
         `ifdef USE_POWER_PINS
         .DVDD   (DVDD),
@@ -273,6 +274,7 @@ module chip_top #(
     // Schmitt trigger too, as on RZ80's own GF180 chip: RESET is often an RC
     // ramp from power-up, and the hysteresis gives it one clean edge (the
     // template has a normal input, in_c: same footprint, pins and place)
+    (* keep *)
     `gf180mcu_xxx_io__in_s rst_n_pad (
         `ifdef USE_POWER_PINS
         .DVDD   (DVDD),

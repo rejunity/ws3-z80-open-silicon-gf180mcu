@@ -216,20 +216,20 @@ GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH: 600 # um, default 0 (none)
 # the max corners' wires came out up to 14 % heavier than the repairs saw
 LAYERS_RC:
   "nom_*":
-    Metal2: {res: 2.25636E-04, cap: 1.35357E-04}
-    Metal3: {res: 2.25636E-04, cap: 1.46141E-04}
-    Metal4: {res: 2.25636E-04, cap: 1.50688E-04}
-    Metal5: {res: 5.85545E-05, cap: 1.55595E-04}
+    Metal2: {res: 2.25636E-01, cap: 1.35357E-04}
+    Metal3: {res: 2.25636E-01, cap: 1.46141E-04}
+    Metal4: {res: 2.25636E-01, cap: 1.50688E-04}
+    Metal5: {res: 5.85545E-02, cap: 1.55595E-04}
   "min_*":
-    Metal2: {res: 2.06457E-04, cap: 1.20062E-04}
-    Metal3: {res: 2.06457E-04, cap: 1.29627E-04}
-    Metal4: {res: 2.06457E-04, cap: 1.33660E-04}
-    Metal5: {res: 5.35774E-05, cap: 1.38013E-04}
+    Metal2: {res: 2.06457E-01, cap: 1.20062E-04}
+    Metal3: {res: 2.06457E-01, cap: 1.29627E-04}
+    Metal4: {res: 2.06457E-01, cap: 1.33660E-04}
+    Metal5: {res: 5.35774E-02, cap: 1.38013E-04}
   "max_*":
-    Metal2: {res: 2.44815E-04, cap: 1.53766E-04}
-    Metal3: {res: 2.44815E-04, cap: 1.66016E-04}
-    Metal4: {res: 2.44815E-04, cap: 1.71182E-04}
-    Metal5: {res: 6.35316E-05, cap: 1.76756E-04}
+    Metal2: {res: 2.44815E-01, cap: 1.53766E-04}
+    Metal3: {res: 2.44815E-01, cap: 1.66016E-04}
+    Metal4: {res: 2.44815E-01, cap: 1.71182E-04}
+    Metal5: {res: 6.35316E-02, cap: 1.76756E-04}
 
 # The pads' core-side outputs each drive one buffer (src/chip_core.sv,
 # pad_ybuf): the pad library allows a fanout of one there. The setup repairs
