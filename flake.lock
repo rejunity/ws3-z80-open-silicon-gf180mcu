@@ -1,27 +1,5 @@
 {
   "nodes": {
-    "ciel": {
-      "inputs": {
-        "nix-eda": [
-          "librelane",
-          "nix-eda"
-        ]
-      },
-      "locked": {
-        "lastModified": 1792224803,
-        "narHash": "sha256-ESrLNYiXVE6iBddaUVnon7WTFxk3+zv6oRaPzpmY4dA=",
-        "owner": "fossi-foundation",
-        "repo": "ciel",
-        "rev": "e180507a4190462d65cdded4448eb4f7bd2f30fa",
-        "type": "github"
-      },
-      "original": {
-        "owner": "fossi-foundation",
-        "ref": "3.1.0",
-        "repo": "ciel",
-        "type": "github"
-      }
-    },
     "devshell": {
       "inputs": {
         "nixpkgs": [
@@ -62,22 +40,21 @@
     },
     "librelane": {
       "inputs": {
-        "ciel": "ciel",
         "devshell": "devshell",
         "flake-compat": "flake-compat",
         "nix-eda": "nix-eda"
       },
       "locked": {
-        "lastModified": 1792412302,
-        "narHash": "sha256-AyIrZXlquZ8EqtvmDaLWk1lkXSXkIBdnqJVYijv5JUw=",
+        "lastModified": 1796648862,
+        "narHash": "sha256-/kUbTxU4p3cLfMnHr0e+ULQZTy1stAXG3vzRGC9dpgM=",
         "owner": "librelane",
         "repo": "librelane",
-        "rev": "99148a9c1e648cdfdb9d7b772481af32e0dfbe8b",
+        "rev": "ad205bb27222391ad14740d71046f26e6fab5535",
         "type": "github"
       },
       "original": {
         "owner": "librelane",
-        "ref": "leo/update-pdks",
+        "ref": "3.1.0rc1",
         "repo": "librelane",
         "type": "github"
       }
@@ -87,32 +64,32 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1791256612,
-        "narHash": "sha256-KOSQsHtzZvAVqUklgVdgKloPoTZ5gns7BMxIpnyPi8E=",
+        "lastModified": 1796234340,
+        "narHash": "sha256-aQQ1+iuk7FgWGTMvp5sYyxMGkvjKoKoIYlu8emcnLSo=",
         "owner": "fossi-foundation",
         "repo": "nix-eda",
-        "rev": "8a8e673d5327d1ceaf039c1e647f487148c7bd85",
+        "rev": "c5fbb79555008ea7d14fd34c0dcc8d48d5a8a239",
         "type": "github"
       },
       "original": {
         "owner": "fossi-foundation",
-        "ref": "7.11.0",
+        "ref": "8.0.0",
         "repo": "nix-eda",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1780734595,
-        "narHash": "sha256-DmTfP92QFYRLOGXlMIE54MAgxSJjDWocl3gRNOu72Os=",
+        "lastModified": 1796009367,
+        "narHash": "sha256-gxzydX7Fzv05DYABur5VB/qZtNrj6lEris2qdD2IuaE=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "9b696460ac78b5ccfc17c854d8c976f20456e943",
+        "rev": "8ffbc60b79e394393670d18a3c9a6b3d72aac6eb",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }

@@ -228,7 +228,7 @@ jobs:
         run: |
           nix develop --command make sim
           # cocotb also returns 0 upon failure
-          ! grep failure cocotb/sim_build/results.xml
+          grep 'errors="0" failures="0"' cocotb/sim_build/results.xml
       - name: Whole programs on the RTL (cocotb)
         run: nix develop --command make sim-system
       - name: Implement the Chip
@@ -283,7 +283,7 @@ jobs:
         run: |
           nix develop --command make sim-gl
           # cocotb also returns 0 upon failure
-          ! grep failure cocotb/sim_build/results.xml
+          grep 'errors="0" failures="0"' cocotb/sim_build/results.xml
       - name: Whole programs on the gate-level netlist (cocotb)
         if: success() || failure()
         run: nix develop --command make sim-system-gl

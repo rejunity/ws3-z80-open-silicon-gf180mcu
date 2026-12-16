@@ -5,7 +5,7 @@ TOP = chip_top
 
 PDK_ROOT ?= $(MAKEFILE_DIR)/gf180mcu
 PDK ?= gf180mcuD
-PDK_COMMIT ?= 792ef67037d74c8c51811eab3ce23cf793491296
+PDK_COMMIT ?= 354ca965b3ea7bc881dc849e27f00d1e1d7a2376
 
 # Available SCL libraries:
 # gf180mcu_as_sc_mcu7t3v3
@@ -346,7 +346,7 @@ sdc-check: ## The flow's SDC is what `make sdc` writes
 # https://github.com/wafer-space/gf180mcu-precheck, in that repository's own
 # Nix shell (its LibreLane, the template's, plus qrcode and procps for the ID
 # cells and the density deck). PRECHECK_SHELL= runs it in the current shell.
-PRECHECK_COMMIT := 9b4e7dab6af073d02b81ecc368069540d2f67db9
+PRECHECK_COMMIT := f4fd988132611075e1ddb874bc0feefbf37a0baf
 PRECHECK_DIR    := build/precheck
 PRECHECK_SHELL  ?= nix develop ./$(PRECHECK_DIR) --accept-flake-config --command
 PRECHECK_PYTHON ?= python3

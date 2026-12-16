@@ -30,7 +30,7 @@ concurrency:
 
 env:
   LIBRELANE: github:librelane/librelane/99148a9c1e648cdfdb9d7b772481af32e0dfbe8b   # the template's (flake.lock)
-  PDK_COMMIT: 792ef67037d74c8c51811eab3ce23cf793491296                            # the Makefile's
+  PDK_COMMIT: 792ef67037d74c8c51811eab3ce23cf793491296                            # the PDK the pads were characterised on (spice/README.md); the Makefile is at 354ca96
   PDK_ROOT: ${{ github.workspace }}/gf180mcu
   PDK: gf180mcuD
 
