@@ -1,0 +1,122 @@
+# Can a pad switch twice? (glitch/README.md)
+#   rtl     what the data does whenever a pad's enable changes, and which
+#           control pins change on one clock edge, over RZ80's pin sweep on the
+#           RTL, against glitch/census.json; a second NMI edge as the chip
+#           leaves HALT (iverilog)
+#   boards  the pads at transistor level (the PDK's pad netlists, pinned
+#           ngspice) on the circuits of the ZX81, ZX Spectrum 48K and 128K, an
+#           MSX, the CPC464, TRS-80 Model I, PC-8801, Sharp X1, Commodore 128
+#           and Z-80 SoftCard, one job per process corner; every verdict and
+#           figure against docs/glitch/results.json
+# The two checks that need the built chip -- every pad pin one XOR of two
+# opposite-edge flip-flops (glitch/cones.py), and the pads' data against their
+# enables at every corner (glitch/arrivals.py against glitch/arrivals.json,
+# which the board runs take their timing from) -- are steps of CI's chip job.
+name: Glitch
+
+on:
+  push:
+    branches:
+      - "**"
+    tags-ignore:
+      - "**"
+    paths:
+      - "glitch/**"
+      - "docs/glitch/**"
+      - "src/**"
+      - "spice/pads.py"
+      - "spice/svgplot.py"
+      - "tests/rz80/scripts/event_sweep.py"
+      - "tests/rz80/iverilog/tb_event_sweep.v"
+      - ".github/workflows/glitch.yml"
+  pull_request:
+    paths:
+      - "glitch/**"
+      - "docs/glitch/**"
+      - "src/**"
+      - "spice/pads.py"
+      - "spice/svgplot.py"
+      - "tests/rz80/scripts/event_sweep.py"
+      - "tests/rz80/iverilog/tb_event_sweep.v"
+      - ".github/workflows/glitch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: glitch-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+env:
+  LIBRELANE: github:librelane/librelane/99148a9c1e648cdfdb9d7b772481af32e0dfbe8b   # the template's (flake.lock)
+  PDK_COMMIT: 354ca965b3ea7bc881dc849e27f00d1e1d7a2376                            # the Makefile's
+  PDK: gf180mcuD
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rtl:
+    name: enables, data and control pins over the pin sweep (iverilog) ${{ matrix.shard }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog python3
+      - name: census.py --check (nothing glitch/census.json does not list)
+        run: python3 glitch/census.py --shard ${{ matrix.shard }}/4 --check glitch/census.json
+      - name: nmi_window.py (when a second edge on NMI is a second NMI)
+        if: matrix.shard == 1
+        run: python3 glitch/nmi_window.py
+
+  boards:
+    name: the pads on the machines' circuits, ${{ matrix.corner }} (ngspice)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [tt, ss, ff]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          extra-conf: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+            extra-experimental-features = nix-command flakes
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: The PDK (cached)
+        uses: actions/cache@v4
+        with:
+          path: gf180mcu
+          key: ciel-gf180mcu-${{ env.PDK_COMMIT }}
+      - name: Fetch the PDK (LibreLane's ciel)
+        run: |
+          [ -d gf180mcu/ciel/gf180mcu/versions/$PDK_COMMIT/$PDK ] ||
+            scripts/nix_retry.sh nix run $LIBRELANE#python3.pkgs.ciel -- enable $PDK_COMMIT --pdk-root gf180mcu --pdk $PDK --include-libraries all
+      - name: The simulator, pinned (nix; a broken download again, then built)
+        run: scripts/nix_retry.sh nix build --no-link $(python3 -c 'import sys; sys.path.insert(0, "spice"); import pads; print(pads.TOOLS["ngspice"])')
+      - name: run.py --check (every verdict and figure as docs/glitch/results.json has it)
+        run: |
+          rc=0
+          python3 glitch/run.py --corners ${{ matrix.corner }} --pdk-root "$PWD/gf180mcu/ciel" --jobs 4 --out build/glitch --check > glitch.txt || rc=$?
+          cat glitch.txt
+          { echo '# Can a pad switch twice? (${{ matrix.corner }})'; echo '```'; grep -v '^ ' glitch.txt | tail -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          exit $rc
+      - name: Upload the figures and waveforms
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glitch-${{ matrix.corner }}
+          path: build/glitch/
+          retention-days: 30

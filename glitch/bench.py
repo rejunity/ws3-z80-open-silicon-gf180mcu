@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""bench.py - the chip's pads and a board around them, in one ngspice deck.
+
+The pads are the PDK's own transistor netlists (gf180mcu_fd_io bi_t, in_c,
+in_s), tied as chip_top ties them (4 mA, slow slew, CMOS inputs), at the
+corners of spice/pads.py (tt 25 C 5 V, ss 125 C 4.5 V, ff -40 C 5.5 V; the
+board's supply is the chip's). Their data and enable pins are driven at the
+times OpenSTA gives for this layout (arrivals.json: ns after the CLK pin's
+edge), so a pin moves when the chip would move it.
+
+The board's parts are macromodels, good for levels, loading and delays and
+no more than that:
+
+  LS-TTL    input: a Schottky diode to an 18 kohm pull-up (0.24 mA at 0.4 V)
+            with a clamp to ground and 3 pF; switches at 1.3 V. A gate is a
+            function of its inputs' levels, an RC of its propagation delay
+            (so a pulse much shorter than the delay does not pass, as in the
+            part) and a totem-pole output: 35 ohm to ground, 120 ohm and two
+            diode drops to the supply (3.5 V unloaded, 30 mA short-circuit).
+  NMOS LSI  an output that pulls down as a saturating resistor and up as a
+            source follower: ROMs, RAMs, ULAs, peripheral chips, and the
+            NMOS Z80 itself as the reference a scenario compares with.
+  wiring    capacitors, lossless lines (T), diodes and NPN transistors with
+            generic switching models.
+
+What a scenario watches is counted at TTL levels: a node is low under 0.8 V
+and high over 2.0 V, and switches when it goes from one to the other.
+"""
+import bisect, json, os, re, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "spice"))
+import pads  # noqa: E402
+
+VIL, VIH = 0.8, 2.0
+BI, IN_C, IN_S = "gf180mcu_fd_io__bi_t", "gf180mcu_fd_io__in_c", "gf180mcu_fd_io__in_s"
+PDK = pads.PDKS["gf180mcu"]
+
+# generic parts: LS-TTL levels, small-signal diodes, a fast switching NPN
+# (ZTX313 / 2N2369 class: 500 MHz, 13 ns storage). The board stays at 25 C
+# at every corner (temp=25 on its diodes and transistors): the corner is the
+# chip's.
+PARTS = r"""
+.func hi(x) {0.5*(1+tanh((x-1.3)/0.08))}
+.func lev(x) {0.5*(1+tanh((x-0.5)/0.03))}
+.func pos(x) {0.5*(x+sqrt(x*x+1e-4))}
+.model dsch d(is=2e-8 n=1.05 rs=30 cjo=1p)
+.model dclamp d(is=1e-8 n=1.1 rs=8 cjo=1p)
+.model dsi d(is=1e-14 n=1.0 rs=2)
+.model d1n4148 d(is=2.52n rs=0.568 n=1.752 cjo=4p m=0.4 tt=6n bv=75)
+.model npnsw npn(is=1e-14 bf=80 br=2 rb=30 rc=2 re=0.3 cje=4p cjc=3p tf=0.3n tr=12n vaf=60)
+.model sws sw(vt=0.5 vh=0 ron=100 roff=1e12)
+.func rail(x) {(x+sqrt(x*x+1e-6))}
+"""
+
+
+def context(pdk_dir, build, ngspice=None):
+    """The simulation context of spice/pads.py for one build directory"""
+    ctx = {"pdk": PDK, "pdk_name": "gf180mcu", "root": pdk_dir, "build": os.path.abspath(build),
+           "ngspice": pads.tool("ngspice", ngspice, who="glitch")}
+    pads.setup("gf180mcu", pdk_dir, ctx["build"], None)
+    for k in PDK["corners"]:
+        os.makedirs(os.path.join(ctx["build"], k), exist_ok=True)
+        shutil.copy(os.path.join(ctx["build"], ".spiceinit"), os.path.join(ctx["build"], k, ".spiceinit"))
+    return ctx
+
+
+def find_pdk(root=None):
+    """gf180mcuD of the PDK the Makefile fetched (any version: the pads'
+    netlists and their ngspice models are the same in those the chip used)"""
+    import glob
+    roots = [root] if root else [os.path.join(HERE, "..", "gf180mcu", "ciel"),
+                                 os.path.join(os.environ.get("PDK_ROOT", ""), "ciel"),
+                                 os.path.join(os.environ.get("CIEL_HOME", os.path.expanduser("~/.ciel")), "ciel")]
+    for r in roots:
+        for d in sorted(glob.glob(os.path.join(r, "gf180mcu", "versions", "*", "gf180mcuD"))):
+            if os.path.isfile(os.path.join(d, PDK["netlist"])):
+                return os.path.abspath(d)
+    sys.exit("glitch: no gf180mcuD found (make clone-pdk, or --pdk-root DIR with gf180mcu/versions/*/gf180mcuD)")
+
+
+class Arrivals:
+    """arrivals.json: when a pad's A / OE moves after a CLK pin edge"""
+
+    def __init__(self, path=os.path.join(HERE, "arrivals.json")):
+        self.doc = json.load(open(path))["corners"]
+
+    def at(self, corner, pad, pin, edge, trans, which="nom"):
+        """ns after the CLK pin's `edge` (rise / fall) at which `pin` of
+        `pad` goes `trans` (r / f): the middle of the nominal window"""
+        lo, hi = self.doc[self._c(corner, which)]["arrivals"][pad][pin][edge][trans]
+        return (lo + hi) / 2
+
+    def skew(self, corner, pad, kind):
+        """the worst wrong-drive time of a pad over the corner's min / nom /
+        max wiring: (ns, pad); kind on / off (arrivals.py)"""
+        v = [(self.doc[k]["skews"][p][kind][1], p) for k in self.doc if k.endswith(self._c(corner, "")[1:])
+             for p in ([pad] if isinstance(pad, str) else pad)]
+        return max(v)
+
+    def span(self, corner, pad, pin, edge, trans):
+        """(earliest, latest) ns over the corner's min / nom / max wiring"""
+        v = [self.doc[self._c(corner, w)]["arrivals"][pad][pin][edge][trans] for w in ("min", "nom", "max")]
+        return min(x[0] for x in v), max(x[1] for x in v)
+
+    def nmi_sample(self, corner):
+        """ns after the CLK pin's falling edge by which the NMI pad's core
+        side must have risen for the falling-edge sampler to see it high"""
+        return self.doc[self._c(corner, "nom")]["nmi_sample"]["y_rising"]
+
+    @staticmethod
+    def _c(corner, which):
+        lib = PDK["corners"][corner][0]
+        return f"{which}_{lib}"
+
+
+class Deck:
+    """One ngspice run: pads and parts on named nodes"""
+
+    def __init__(self, ctx, corner, name):
+        self.ctx, self.corner, self.name = ctx, corner, name
+        _, self.mc, self.temp, self.vdd, self.vio = PDK["corners"][corner]
+        self.vcc = self.vio                                    # the board's supply
+        self.L, self.k = [], 0
+        # With the slow corner's models ngspice stops ("timestep too small")
+        # as soon as a pad's pin is taken about 90 mV outside its supply
+        # rails, at any temperature and with either integration method; the
+        # typical and fast corners follow it. So at ss every pin carries an
+        # ideal clamp that conducts from 30 mV outside each rail (0.5 ohm): levels
+        # between the rails, which is where switching is counted, are the
+        # pads' own.
+        self.clamp = corner == "ss"
+        self.rail = {"VDD": "vdd", "DVDD": "dvdd", "VSS": "0", "DVSS": "0"}
+        self.add(f"V_vdd vdd 0 {self.vdd}", f"V_dvdd dvdd 0 {self.vio}", f"V_vcc vcc 0 {self.vcc}",
+                 f"V_hi hi 0 {self.vdd}", "V_lo lo 0 0")
+
+    def add(self, *lines):
+        self.L += lines
+
+    def uid(self, p="n"):
+        self.k += 1
+        return f"{p}_{self.k}"            # (the underscore keeps these apart from a scenario's own node names)
+
+    # ---- the chip's pads
+    def bi_t(self, pad, a, oe, ie="lo", y=None, rail=None):
+        """a bus pad: data a, enable oe (core-side nodes), the pin `pad`"""
+        r = rail or self.rail
+        lo, hi = r.get("lo", "lo"), r.get("hi", "hi")
+        n = dict(A=a, CS=lo, DVDD=r["DVDD"], DVSS=r["DVSS"], IE=r.get(ie, ie), OE=r.get(oe, oe), PAD=pad, PD=lo, PDRV0=lo,
+                 PDRV1=lo, PU=lo, SL=hi, VDD=r["VDD"], VSS=r["VSS"], Y=y or self.uid("y"))
+        self.add(f"X{self.uid('pad')} " + " ".join(n[p] for p in PDK["cells"][BI]["ports"].split()) + f" {BI}",
+                 f"C{self.uid('cy')} {n['Y']} 0 20f")
+        self._clamp(pad, r)
+
+    def _clamp(self, pad, r):
+        if self.clamp:
+            self.add(f"B{self.uid()} {r['DVSS']} {pad} I = rail(v({r['DVSS']})-0.03-v({pad}))",
+                     f"B{self.uid()} {pad} {r['DVDD']} I = rail(v({pad})-v({r['DVDD']})-0.03)")
+
+    def in_pad(self, cell, pad, y, rail=None):
+        """an input pad (IN_C, IN_S): the pin `pad`, the core side `y`"""
+        r = rail or self.rail
+        lo = r.get("lo", "lo")
+        n = dict(DVDD=r["DVDD"], DVSS=r["DVSS"], PAD=pad, PD=lo, PU=lo, VDD=r["VDD"], VSS=r["VSS"], Y=y)
+        self.add(f"X{self.uid('pad')} " + " ".join(n[p] for p in PDK["cells"][cell]["ports"].split()) + f" {cell}",
+                 f"C{self.uid('cy')} {y} 0 20f")
+        self._clamp(pad, r)
+
+    def core(self, node, level0, events, slew=0.4, ref=None):
+        """a core-side signal (0 / 1 of the core supply): events [(ns, level)];
+        ref: the ground node of a chip that is not on the deck's own"""
+        pts, lv = [(0.0, level0)], level0
+        for t, v in sorted(events):
+            pts += [(t, lv), (t + slew / 0.8, v)]
+            lv = v
+        if ref:
+            self.add(f"V_{node} {node} {ref} PWL(" + " ".join(f"{t:.4f}n {v * self.vdd:.4f}" for t, v in pts) + ")")
+        else:
+            self.pwl(node, [(t, v * self.vdd) for t, v in pts])
+
+    def pin(self, arr, pad, node, level0, events, when="mid", oe="hi"):
+        """the chip's output pad `pad` on `node`, always driving: events
+        [(ns of the CLK pin's edge, "rise" / "fall", level)] become the pad's
+        A input at its arrival (arrivals.json): the middle of the nominal
+        window, or the earliest / latest over min, nom and max wiring"""
+        ev = []
+        for t, edge, v in events:
+            lo, hi = arr.span(self.corner, pad, "A", edge, "r" if v else "f")
+            ev.append((t + {"early": lo, "late": hi, "mid": arr.at(self.corner, pad, "A", edge, "r" if v else "f")}[when], v))
+        a = self.uid("a")
+        self.core(a, level0, ev)
+        self.bi_t(node, a, oe)
+
+    def pwl(self, node, pts):
+        """a voltage source: [(ns, V)]"""
+        self.add(f"V_{node} {node} 0 PWL(" + " ".join(f"{t:.4f}n {v:.4f}" for t, v in pts) + ")")
+
+    # ---- wiring
+    def r(self, a, b, ohm):
+        self.add(f"R{self.uid()} {a} {b} {ohm}")
+
+    def c(self, a, pf, b="0"):
+        self.add(f"C{self.uid()} {a} {b} {pf}p")
+
+    def l(self, a, b, nh):
+        self.add(f"L{self.uid()} {a} {b} {nh}n")
+
+    def diode(self, anode, cathode, model="d1n4148"):
+        self.add(f"D{self.uid()} {anode} {cathode} {model} temp=25")
+
+    def npn(self, c, b, e, model="npnsw"):
+        self.add(f"Q{self.uid()} {c} {b} {e} {model} temp=25")
+
+    def line(self, a, b, z0, td):
+        """a lossless line, a to b: z0 ohm, td ns one way"""
+        self.add(f"T{self.uid()} {a} 0 {b} 0 z0={z0} td={td}n")
+
+    # ---- LS-TTL
+    def ls_in(self, node, n=1, cpf=3.0):
+        """n LS-TTL inputs on a node"""
+        b = self.uid("b")
+        self.add(f"R{self.uid()} vcc {b} {18000.0 / n}", f"D{self.uid()} {b} {node} dsch temp=25",
+                 f"D{self.uid()} 0 {node} dclamp temp=25", f"C{self.uid()} {node} 0 {cpf * n}p")
+
+    def logic(self, expr, tpd):
+        """a logic node (0 .. 1 V): `expr` of its inputs' levels -- hi(v(x))
+        products and sums -- after tpd ns; returns the node"""
+        a, d, q = self.uid("la"), self.uid("ld"), self.uid("lq")
+        self.add(f"B{self.uid()} {a} 0 V = {expr}", f"R{self.uid()} {a} {d} 1k", f"C{self.uid()} {d} 0 {tpd / 0.693:.4f}p",
+                 f"B{self.uid()} {q} 0 V = lev(v({d}))")
+        return q
+
+    def ls_out(self, q, node, en=None, sink=35.0):
+        """a totem-pole output on `node` from logic node q; en: a logic node
+        that turns both halves off when 0 (3-state)"""
+        g = f"v({en})*" if en else ""
+        self.add(f"B{self.uid()} {node} 0 I = {g}(1-v({q}))*v({node})/{sink}",
+                 f"B{self.uid()} vcc {node} I = {g}v({q})*pos(v(vcc)-1.4-v({node}))/120",
+                 f"C{self.uid()} {node} 0 4p", f"R{self.uid()} {node} 0 10Meg")
+
+    def oc_out(self, q, node, sink=35.0):
+        """an open-collector output"""
+        self.add(f"B{self.uid()} {node} 0 I = (1-v({q}))*pos(v({node}))/{sink}", f"C{self.uid()} {node} 0 4p",
+                 f"R{self.uid()} {node} 0 10Meg")
+
+    def gate(self, out, expr, ins, tpd=10.0, en=None, load=True):
+        """an LS gate: its inputs `ins` load their nodes, `out` is driven"""
+        if load:
+            for i in ins:
+                self.ls_in(i)
+        q = self.logic(expr, tpd)
+        self.ls_out(q, out, en)
+        return q
+
+    def dff(self, d, clk, tpd=15.0, rising=True):
+        """an edge-triggered D flip-flop (logic nodes in, logic node out):
+        a master that follows d while the clock is at its idle level and a
+        slave that takes it over on the edge"""
+        ck, cn, m, s = self.uid("ck"), self.uid("cn"), self.uid("m"), self.uid("s")
+        e = f"v({clk})" if rising else f"(1-v({clk}))"
+        self.add(f"B{self.uid()} {ck} 0 V = {e} > 0.7 ? 1 : 0", f"B{self.uid()} {cn} 0 V = {e} < 0.3 ? 1 : 0",
+                 f"B{self.uid()} {m}i 0 V = lev(v({d}))", f"S{self.uid()} {m}i {m} {cn} 0 sws", f"C{self.uid()} {m} 0 1p",
+                 f"B{self.uid()} {s}i 0 V = lev(v({m}))", f"S{self.uid()} {s}i {s} {ck} 0 sws", f"C{self.uid()} {s} 0 1p")
+        return self.logic(f"lev(v({s}))", tpd)
+
+    # ---- NMOS LSI
+    def nmos_out(self, q, node, ron=100.0, isat=0.02, voh=None, rup=1000.0, en=None, kup=None):
+        """an NMOS output: pulls down as ron (saturating at isat A); pulls up
+        as a source follower toward voh (the supply less 1.2 V), through rup
+        or, with kup (A/V2), with the square law of the follower"""
+        g = f"v({en})*" if en else ""
+        voh = f"{voh}" if voh is not None else "(v(vcc)-1.2)"
+        up = f"{kup}*pos({voh}-v({node}))**2" if kup else f"pos({voh}-v({node}))/{rup}"
+        self.add(f"B{self.uid()} {node} 0 I = {g}(1-v({q}))*{isat}*tanh(v({node})/{isat * ron})",
+                 f"B{self.uid()} vcc {node} I = {g}v({q})*{up}", f"C{self.uid()} {node} 0 5p",
+                 f"R{self.uid()} {node} 0 10Meg")      # (a leak: a node of sources and capacitors alone stalls ngspice)
+
+    def drive(self, node, level0, events, tr=2.0):
+        """a logic node (0 .. 1 V) from a list of events [(ns, level)]"""
+        pts, lv = [(0.0, level0)], level0
+        for t, v in sorted(events):
+            pts += [(t, lv), (t + tr, v)]
+            lv = v
+        self.pwl(node, pts)
+        return node
+
+    # ---- run
+    def run(self, vectors, tstop, tmax=0.05):
+        """Simulate to tstop ns; returns {node: [V], "t": [ns]}. ngspice's
+        timestep now and then collapses on the pads' models (spice/pads.py
+        meets the same at the slow corner): a deck that stops is run again
+        with the trapezoidal method, then with a third of the step."""
+        c = self.ctx
+        d = os.path.join(c["build"], self.corner)
+        sp, dat = os.path.join(d, self.name + ".sp"), os.path.join(d, self.name + ".dat")
+        why = ""
+        for method, step in (("gear", tmax), ("trap", tmax), ("gear", tmax / 3), ("trap", tmax / 3)):
+            L = [f"* {self.name} at {self.corner}"] + pads.models("gf180mcu", c["root"], c["build"], self.mc)
+            L += [f".include {c['root']}/{PDK['netlist']}", f".temp {self.temp}", PARTS] + self.L
+            L += [".control", "set wr_singlescale", "set wr_vecnames", "option numdgt=9", f"option method={method}",
+                  f"tran {step / 2:.5f}n {tstop:.3f}n 0 {step:.5f}n",
+                  f"wrdata {self.name}.dat " + " ".join(f"v({v})" if "(" not in v else v for v in vectors),
+                  "quit", ".endc", ".end"]
+            open(sp, "w").write("\n".join(L) + "\n")
+            if os.path.exists(dat):
+                os.remove(dat)
+            p = subprocess.run([c["ngspice"], "-b", sp], cwd=d, capture_output=True, text=True)
+            log = "\n".join(ln for ln in (p.stdout + p.stderr).splitlines() if "Reference value" not in ln)
+            open(os.path.join(d, self.name + ".log"), "w").write(log)
+            if p.returncode == 0 and os.path.exists(dat) and "simulation(s) aborted" not in log:
+                rows = [ln.split() for ln in open(dat) if ln.strip()]
+                head, rows = rows[0], [[float(x) for x in r] for r in rows[1:]]
+                w = {re.sub(r"^v\((.*)\)$", r"\1", h.lower()): [r[i] for r in rows] for i, h in enumerate(head)}
+                w["t"] = [x * 1e9 for x in w.pop("time")]
+                if w["t"][-1] >= tstop - 0.5:
+                    return w
+            why = log[-600:]
+        raise RuntimeError(f"ngspice failed: {sp}\n{why}")
+
+
+# ---- measurements
+def window(w, node, t0, t1):
+    t = w["t"]
+    a, b = bisect.bisect_left(t, t0), bisect.bisect_right(t, t1)
+    return t[a:b], w[node.lower()][a:b]
+
+
+def switches(w, node, t0, t1, lo=VIL, hi=VIH):
+    """How often `node` switches between t0 and t1 (ns): from under `lo` to
+    over `hi` or back; and the times it did"""
+    t, v = window(w, node, t0, t1)
+    state, out = None, []
+    for x, y in zip(t, v):
+        s = 1 if y > hi else 0 if y < lo else state
+        if state is not None and s != state:
+            out.append(round(x, 2))
+        state = s
+    return out
+
+
+def extremes(w, node, t0, t1):
+    _, v = window(w, node, t0, t1)
+    return round(min(v), 3), round(max(v), 3)
+
+
+def at(w, node, x):
+    return round(pads.value_at(w["t"], w[node.lower()], x), 3)
+
+
+def crossing(w, node, level, rising, after=0.0):
+    x = pads.cross(w["t"], w[node.lower()], level, rising, after)
+    return None if x is None else round(x, 2)
+
+
+def sample(w, nodes, t0, t1, n=400):
+    """the waveforms of `nodes` from t0 to t1 for a plot: {node: [(ns, V)]}"""
+    out = {}
+    for node in nodes:
+        t, v = window(w, node, t0, t1)
+        step = max(1, len(t) // n)
+        out[node] = [(round(a, 3), round(b, 3)) for a, b in list(zip(t, v))[::step]]
+    return out

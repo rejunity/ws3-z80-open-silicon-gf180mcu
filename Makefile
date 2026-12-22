@@ -311,6 +311,40 @@ pin-timing: ## The pins against the NMOS Z80's datasheet at 2.5-8 MHz and old ma
 	STA="$(STA)" $(PYTHON) timing/pin_timing.py $$run --grade $(POINTS)
 .PHONY: pin-timing
 
+# Can a pad switch twice (glitch/README.md)? Four checks. The structure: every
+# pad pin of the final netlist is one XOR of a rising-edge and a falling-edge
+# flip-flop, or tied. The timing: each pad's data against its enable at every
+# corner of the latest run (OpenSTA), as glitch/arrivals.json has it. The RTL:
+# what the data does whenever an enable changes, and which control pins change
+# on one clock edge, over the pin sweep, as glitch/census.json has it; and a
+# second NMI edge as the chip leaves HALT. And the pads at transistor level on
+# the circuits of the machines' schematics (ngspice, the PDK's pad netlists),
+# every figure as docs/glitch/results.json has it. `make glitch-results`
+# writes docs/glitch/ anew.
+GLITCH_JOBS ?= $(shell nproc)
+glitch-cones: ## Every pad pin is one XOR of two opposite-edge flip-flops, or tied (final/nl)
+	$(PYTHON) glitch/cones.py final/nl/chip_top.nl.v
+.PHONY: glitch-cones
+
+glitch-arrivals: ## Each pad's data against its enable at every corner, as glitch/arrivals.json has it (OpenSTA, the latest run)
+	@mkdir -p build/glitch
+	@run=$$(ls -td librelane/runs/RUN_* | head -1); \
+	STA="$(STA)" $(PYTHON) glitch/arrivals.py $$run --out build/glitch/arrivals.json --check glitch/arrivals.json
+.PHONY: glitch-arrivals
+
+glitch-rtl: ## Enables against data, and control pins changing together, over the pin sweep; when a second NMI edge counts (iverilog)
+	$(PYTHON) glitch/census.py --jobs $(GLITCH_JOBS) --check glitch/census.json
+	$(PYTHON) glitch/nmi_window.py
+.PHONY: glitch-rtl
+
+glitch: clone-pdk ## The pads on the old machines' circuits at transistor level, as docs/glitch/ has them (ngspice)
+	$(PYTHON) glitch/run.py --pdk-root $(PDK_ROOT)/ciel --jobs $(GLITCH_JOBS) --out build/glitch --check
+.PHONY: glitch
+
+glitch-results: clone-pdk ## ... and written to docs/glitch/
+	$(PYTHON) glitch/run.py --pdk-root $(PDK_ROOT)/ciel --jobs $(GLITCH_JOBS)
+.PHONY: glitch-results
+
 # Every pin's edge, load and fanout within its limits at every corner, as the
 # latest run's sign-off STA counts them: the core's limits in the standard
 # cells' libraries (cell-libs), the pads' range in theirs (spice/pads/)

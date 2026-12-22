@@ -1,0 +1,318 @@
+{
+ "cases": 11076,
+ "groups": [
+  "busreq",
+  "reset_busreq",
+  "reset",
+  "reset_release",
+  "reset_wait",
+  "reset_short",
+  "reset_m1wait",
+  "reset_nmi",
+  "wait",
+  "int",
+  "im0",
+  "im2",
+  "nmi",
+  "combo",
+  "fuzz",
+  "fuzz_reset"
+ ],
+ "events": [
+  {
+   "pads": "addr",
+   "enable": "off",
+   "edge": "rise",
+   "image": "steady",
+   "times": 4185,
+   "first": "reset_inc_a_T0_p04 (12)",
+   "expected": "let go, unchanged"
+  },
+  {
+   "pads": "addr",
+   "enable": "on",
+   "edge": "rise",
+   "image": "changes",
+   "times": 3978,
+   "first": "reset_inc_a_T0_p04 (20)",
+   "expected": "taken up with a new address: arrivals.py (A before OE)"
+  },
+  {
+   "pads": "addr",
+   "enable": "on",
+   "edge": "rise",
+   "image": "steady",
+   "times": 207,
+   "first": "busreq4_inc_hl_T4_p04 (26)",
+   "expected": "taken up, unchanged"
+  },
+  {
+   "pads": "ctl",
+   "enable": "off",
+   "edge": "rise",
+   "image": "steady 1111 1111",
+   "times": 2262,
+   "first": "combo_int_busreq_T2_p04 (16)",
+   "expected": "let go high, unchanged"
+  },
+  {
+   "pads": "ctl",
+   "enable": "on",
+   "edge": "rise",
+   "image": "steady 1111 1111",
+   "times": 2262,
+   "first": "combo_int_busreq_T2_p04 (18)",
+   "expected": "taken up high, unchanged"
+  },
+  {
+   "pads": "data",
+   "enable": "off",
+   "edge": "rise",
+   "image": "bits 0 -> 1",
+   "times": 36006,
+   "first": "int_inc_a_T4_p04 (44)",
+   "expected": "of those: pins that were low, pushed high until the enable falls"
+  },
+  {
+   "pads": "data",
+   "enable": "off",
+   "edge": "rise",
+   "image": "bits 1 -> 0",
+   "times": 125872,
+   "first": "int_inc_a_T0_p04 (42)",
+   "expected": "of those: pins that were high, pushed low until the enable falls"
+  },
+  {
+   "pads": "data",
+   "enable": "off",
+   "edge": "rise",
+   "image": "changes",
+   "times": 60392,
+   "first": "int_inc_a_T0_p04 (42)",
+   "expected": "let go as the image changes: arrivals.py, pad_race.py"
+  },
+  {
+   "pads": "data",
+   "enable": "off",
+   "edge": "rise",
+   "image": "steady",
+   "times": 14156,
+   "first": "int_inc_a_T0_p04 (36)",
+   "expected": "let go, unchanged"
+  },
+  {
+   "pads": "data",
+   "enable": "on",
+   "edge": "fall",
+   "image": "steady",
+   "times": 75086,
+   "first": "int_inc_a_T0_p04 (31)",
+   "expected": "taken up, the byte already there"
+  }
+ ],
+ "same_edge": [
+  {
+   "edge": "fall",
+   "pins": "BUSAK^",
+   "opposite": false,
+   "times": 2262,
+   "first": "combo_int_busreq_T2_p04 (17)"
+  },
+  {
+   "edge": "fall",
+   "pins": "HALT^",
+   "opposite": false,
+   "times": 2,
+   "first": "reset_halt_T5_p04 (19)"
+  },
+  {
+   "edge": "fall",
+   "pins": "IORQ^",
+   "opposite": false,
+   "times": 7,
+   "first": "combo_int_reset_T12_p04 (37)"
+  },
+  {
+   "edge": "fall",
+   "pins": "IORQ^ RD^",
+   "opposite": false,
+   "times": 635,
+   "first": "int_in_a_n_T0_p04 (29)"
+  },
+  {
+   "edge": "fall",
+   "pins": "IORQ^ WR^",
+   "opposite": false,
+   "times": 409,
+   "first": "nmi_out_n_a_T0_p04 (29)"
+  },
+  {
+   "edge": "fall",
+   "pins": "IORQv",
+   "opposite": false,
+   "times": 1886,
+   "first": "int_inc_a_T0_p04 (21)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQ^",
+   "opposite": false,
+   "times": 254272,
+   "first": "int_inc_a_T0_p04 (7)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQ^ HALT^",
+   "opposite": false,
+   "times": 38,
+   "first": "int_halt_T4_p04 (23)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQ^ HALTv",
+   "opposite": true,
+   "times": 784,
+   "first": "int_halt_T4_p04 (15)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQ^ RD^",
+   "opposite": false,
+   "times": 109941,
+   "first": "int_inc_a_T0_p04 (77)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQ^ WR^",
+   "opposite": false,
+   "times": 74319,
+   "first": "int_inc_a_T0_p04 (35)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQv",
+   "opposite": false,
+   "times": 331767,
+   "first": "int_inc_a_T0_p04 (5)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQv RDv",
+   "opposite": false,
+   "times": 370133,
+   "first": "int_inc_a_T0_p04 (1)"
+  },
+  {
+   "edge": "fall",
+   "pins": "MREQv RDv HALT^",
+   "opposite": true,
+   "times": 3,
+   "first": "reset_halt_T4_p04 (17)"
+  },
+  {
+   "edge": "fall",
+   "pins": "RD^",
+   "opposite": false,
+   "times": 411,
+   "first": "reset_inc_a_T3_p04 (19)"
+  },
+  {
+   "edge": "fall",
+   "pins": "WRv",
+   "opposite": false,
+   "times": 74418,
+   "first": "int_inc_a_T0_p04 (33)"
+  },
+  {
+   "edge": "rise",
+   "pins": "BUSAKv",
+   "opposite": false,
+   "times": 1050,
+   "first": "busreq4_ld_a_hl_T4_p04 (22)"
+  },
+  {
+   "edge": "rise",
+   "pins": "IORQv RDv",
+   "opposite": false,
+   "times": 636,
+   "first": "int_in_a_n_T0_p04 (24)"
+  },
+  {
+   "edge": "rise",
+   "pins": "IORQv WRv",
+   "opposite": false,
+   "times": 415,
+   "first": "nmi_out_n_a_T0_p04 (24)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1^",
+   "opposite": false,
+   "times": 288,
+   "first": "reset_inc_a_T0_p04 (12)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1^ IORQ^ RFSHv",
+   "opposite": true,
+   "times": 1879,
+   "first": "int_inc_a_T0_p04 (24)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1^ MREQ^",
+   "opposite": false,
+   "times": 269,
+   "first": "reset_inc_a_T3_p04 (18)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1^ MREQ^ RD^ RFSHv",
+   "opposite": true,
+   "times": 255180,
+   "first": "int_inc_a_T0_p04 (4)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1v",
+   "opposite": false,
+   "times": 70065,
+   "first": "int_inc_a_T0_p04 (42)"
+  },
+  {
+   "edge": "rise",
+   "pins": "M1v RFSH^",
+   "opposite": true,
+   "times": 180199,
+   "first": "int_inc_a_T0_p04 (8)"
+  },
+  {
+   "edge": "rise",
+   "pins": "MREQ^",
+   "opposite": false,
+   "times": 178,
+   "first": "reset_ld_a_hl_T3_p04 (18)"
+  },
+  {
+   "edge": "rise",
+   "pins": "MREQ^ RFSH^",
+   "opposite": false,
+   "times": 37,
+   "first": "combo_int_reset_T14_p04 (40)"
+  },
+  {
+   "edge": "rise",
+   "pins": "RFSH^",
+   "opposite": false,
+   "times": 70081,
+   "first": "int_inc_a_T0_p04 (28)"
+  },
+  {
+   "edge": "rise",
+   "pins": "RFSH^ BUSAKv",
+   "opposite": true,
+   "times": 1212,
+   "first": "combo_int_busreq_T2_p04 (16)"
+  }
+ ]
+}

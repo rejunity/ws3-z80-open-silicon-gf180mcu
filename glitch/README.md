@@ -1,0 +1,130 @@
+# Can a pad switch twice?
+
+A CMOS replica of an NMOS processor can be right cycle by cycle and still upset a board, because
+its pins are faster and stronger than the original's. The known case is the 6510 in a Commodore 64:
+R/W is told to go low on the same clock edge on which AEC turns its driver off. The NMOS part is
+too slow for the dip to reach a TTL level before the pin is let go; a replica with larger drivers
+takes the line to 0 V first, and the board sees a write that never was.
+
+This directory asks the same of this chip on the machines it will be plugged into: can a pin, or
+the board's logic behind it, switch twice where it should switch once, or move when it should hold?
+What it found is in [`docs/glitch/README.md`](../docs/glitch/README.md), which `run.py` writes.
+
+## The checks
+
+| | Asks | On | Run by |
+|---|---|---|---|
+| `cones.py` | Can a pad's data, enable or input-enable pin change twice after one clock edge? Each must be one XOR of a rising-edge and a falling-edge flip-flop (one input moves per edge), or tied. | the final netlist | CI's chip job, `make glitch-cones` |
+| `arrivals.py` | Which is first at each pad after a clock edge, its data or its enable, and by how much? All 32 bus pads, 9 corners. Kept in `arrivals.json`, which the board runs take their timing from. | the latest LibreLane run, OpenSTA | CI's chip job, `make glitch-arrivals` |
+| `census.py` | Whenever a pad group's enable changes: does its data change on that edge (the 6510's case)? And which control pins change together on one edge? Kept in `census.json`. | the RTL, RZ80's pin sweep (BUSREQ, RESET, WAIT, INT, NMI at every half T-state, and random mixes) | `glitch.yml`, `make glitch-rtl` |
+| `nmi_window.py` | When does a second edge on NMI make a second NMI? After the chip leaves HALT (the ZX81 couples HALT into NMI): never within the response. After NMI is let go and dips again (the Spectrum's pull-up): whenever a clock edge lies between. | the RTL | `glitch.yml`, `make glitch-rtl` |
+| `run.py` | The pads on the machines' circuits: does a watched node switch more often than it should, or leave its level when it should hold? | the PDK's pad netlists in ngspice, three corners | `glitch.yml`, `make glitch` |
+
+`run.py` gives each watched node a verdict, with TTL's levels (low under 0.8 V, high over 2.0 V):
+**clean**; **runt**, a node that should hold enters the band between and comes back; **double**, a
+node switches more often than it should. A scenario declares the verdict it is known to have
+(`expect=` in `scenarios.py`); a run fails when the worst verdict over tt, ss and ff is another, and
+`--check` fails when any verdict or figure has moved from `docs/glitch/results.json`.
+
+## The scenarios
+
+The chip's side of every scenario is the pad itself at transistor level (`gf180mcu_fd_io__bi_t`
+set as on the chip: weakest drive, slow slew; `in_c`, `in_s`), driven on its core side at the
+times `arrivals.json` gives for that pad and corner. The board's side is read from the machine's
+schematic; what is quoted from the drawing and what is assumed is in each scenario's `source`.
+
+| Machine | Scenario | The circuit | Read from |
+|---|---|---|---|
+| chip | `chip_data_release` | a data pad let go as its image changes (the one place where enable and data move together) | - |
+| chip | `chip_address_takeup` | an address pad taken up with a new address | - |
+| chip | `chip_strobe_grant` | MREQ IORQ RD WR let go and taken up in a bus grant | - |
+| chip | `chip_clock_slow_edge` | the CLK pad's Schmitt trigger on slow, noisy edges | - |
+| chip | `chip_same_edge_order` | a rising and a falling pad from one clock edge: which is first at a TTL input | - |
+| ZX81 | `zx81_clock` | TR2 clock stage (R5, R6, C7) | Sinclair drawing SRC 049 |
+| ZX81 | `zx81_halt_nmi_wait` | HALT through R1, C1 and TR1 onto NMI and WAIT | Sinclair drawing SRC 049 |
+| ZX Spectrum 48K | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual, issue 3B |
+| ZX Spectrum 48K | `spectrum_data_bus` | data bus behind R1-R8 against the video RAM | service manual, issue 3B |
+| ZX Spectrum 48K | `spectrum_upper_ram` | upper RAM's RAS, address select and CAS from MREQ, RD, WR and A15 (IC23, IC24, R70 / C64, R71 / C63) | service manual, issue 3B, Fig. 1.2 |
+| ZX Spectrum 48K | `spectrum_nmi_release`, `spectrum_nmi_release_pullup` | NMI let go on R28 (10k) as MREQ falls on a neighbouring track; the same with 2.2k | service manual, issue 3B; the coupling is a guess |
+| ZX Spectrum 48K | `chip_nmi_schmitt` | the same with a Schmitt pad on NMI: what a later chip could change | - |
+| ZX Spectrum 128K | `spectrum128_ay` | sound chip's BDIR from RD through R124 and D27 | I. Worsley's redraw (rev 2.0), service manual text |
+| MSX | `msx_inta_decode` | I/O decoder U22 from IORQ and buffered M1 | Philips VG8020 service manual |
+| Amstrad CPC464 | `cpc464_expansion_line` | IORQ down the unbuffered expansion connector | Amstrad service manual (1985) |
+| Amstrad CPC464 | `cpc464_printer_latch` | printer latch IC106 clocked two gates after the end of an I/O write | Amstrad service manual (1985) |
+| TRS-80 Model I | `trs80_halt_nmi` | HALT through Z53 and Z37 into the chip's own NMI | Technical Reference Handbook, sheet 1 |
+| TRS-80 Model I | `trs80_port_ff_latch` | port FF latch Z59 clocked three gates after the end of an I/O write | Technical Reference Handbook, sheets 1 and 2 |
+| NEC PC-8801 | `pc8801_dma_handover` | MREQ handed to the 8257 and back | the trace in "PC-8801 N88-BASIC" (Shuwa); not NEC's drawing |
+| Sharp X1 | `x1_dram_strobes` | RAS from MREQ, CAS flip-flops' preset from MREQ and RFSH | CZ-800C schematic, sheet 1 |
+| Commodore 128 | `c128_bus_handover` | address bus between Z80 and 8502 through BUSAK; WR into U31's latch | schematic 310378 rev 7A |
+| Z-80 SoftCard | `softcard_bus_enable` | the card's bus enable from RFSH and BUSAK | rev E schematic |
+
+How each was chosen: for every machine the Z80's pins were followed on the schematic to whatever
+they reach without a buffer, and to every input that acts on an edge or a level at once (a
+flip-flop's clock, preset or clear, a latch, a decoder's enable, a strobe of an LSI part). The
+scenario is the one where a faster or stronger pin, or two pins changing on one clock edge, could
+make that input see something a slow NMOS pin would not.
+
+## Models, and what they leave out
+
+- **The pads** are the PDK's netlists with its ngspice models at tt 25 °C 5 V, ss 125 °C 4.5 V and
+  ff -40 °C 5.5 V. The core behind them is not simulated: its timing is OpenSTA's (`arrivals.json`),
+  and that no pad pin changes twice is `cones.py`'s.
+- **The board's logic** is macromodels (`bench.py`): an LS-TTL input (Schottky diode to an 18 kohm
+  pull-up, clamp, 3 pF, threshold 1.3 V), a gate as its logic function with a delay, a totem-pole
+  output (35 ohm low; 120 ohm and 1.4 V under the supply high), open collector, NMOS LSI outputs,
+  lossless lines. Delays are typical values; the 74LS132 is taken without its hysteresis. The
+  board's diodes and transistors stay at 25 °C at every corner.
+- **The NMOS Z80** that some scenarios compare against is a reference driver, not a characterised
+  part: twice the datasheet's guaranteed drive (2.0 mA at 0.4 V, 0.25 mA at 2.4 V) with a
+  source-follower pull-up. No typical output curves are published, and real parts are stronger:
+  on the Spectrum 128 the reference cannot hold RD at a TTL high against R124 and D27, which every
+  NMOS Z80 in a working machine does. Where a scenario compares, the true difference is smaller.
+- **Unknown parts.** The Ferranti ULAs' output strengths are not published: both ZX81 and Spectrum
+  scenarios run with a weak and a strong guess. The 8502's and 8257's outputs, the 4116's, the
+  Spectrum 128's PAL delay (25 ns) and the AY's input are estimates. Cable and bus capacitances are
+  estimates. Each is named in the scenario's `source`.
+- **Schematics.** The PC-8801's is a third-party trace with duplicate part numbers, read in part;
+  the Spectrum 128's is a redraw; the X1's has junctions that could not be resolved. The MSX is one
+  model of many.
+- **At the slow corner** ngspice stops as soon as a pad's pin is taken about 90 mV outside its
+  rails, so every pin there carries an ideal clamp from 30 mV outside each rail (`bench.py`).
+
+Not covered:
+
+- **Ground bounce.** Sixteen address pads switching through the one ground pin of a DIP-40 could
+  move a quiet pin or the clock. ngspice does not get through a single step of these pad models on
+  rails that are not ideal sources, so this was not simulated. The pads are at their weakest drive
+  with slow slew, which is what limits it.
+- **Crosstalk** between pins and between the board's tracks, but for the one case of NMI beside
+  MREQ (`spectrum_nmi_release`), where the coupling is a guess.
+- **Inputs sampled as they change** (WAIT, INT, BUSRQ, the data bus): that is a question of
+  the core's flip-flops, not of the pads. NMI is the exception, and is covered: the chip takes it
+  by its edge in a flip-flop clocked by the pad (`spectrum_nmi_release`, `nmi_window.py`).
+- **Circuits not simulated**, though read: the Spectrum's issue 2 RFSH resistor, the CPC464's
+  gate array and its 6845 (whose R/W is an address line), the TRS-80's RAM sequencer, the MSX's RAS / CAS gates and wait generator, the PC-8801's RAS / CAS
+  flip-flops and wait logic, the X1turbo's Z80 DMA, the SoftCard's R/W flip-flop on WR.
+- **Drive strength as such.** The pads source far more current at a TTL high than an NMOS Z80
+  (`spice/pads/`). Where a board puts a resistor between a pin and something that pulls the other
+  way, levels shift: `spectrum_data_bus` and `spectrum128_ay` give two cases. This directory does
+  not survey them.
+
+## Running it
+
+```
+make glitch-cones      # after the flow: final/nl/chip_top.nl.v
+make glitch-arrivals   # after the flow: the latest run, OpenSTA
+make glitch-rtl        # iverilog; about 12 minutes on 8 cores
+make glitch            # the PDK and ngspice (pinned, nix); about 16 minutes on 8 cores
+make glitch-results    # ... and write docs/glitch/ anew
+```
+
+A single scenario: `python3 glitch/run.py --only zx81_halt --corners tt --out build/glitch`;
+`--text` rewrites `docs/glitch/` from the text of `scenarios.py` without simulating;
+`--keep DIR` leaves the decks, logs and waveforms in DIR. After a change to the chip that moves
+`arrivals.json`, run `make glitch-results` and read the differences.
+
+To add a machine: follow its Z80's pins on the schematic, write the circuit as a function in
+`scenarios.py` (the others are ten to forty lines each), say in `source` what is from the drawing
+and what is assumed, and declare the verdict it should have. Give it its two sentences in `NOTES`
+(what could happen, what was found) and its schematic's link in `SCHEMATICS`: the results page and
+the [site](https://rejunity.github.io/z80-from-schematics/#boards) are written from those.
