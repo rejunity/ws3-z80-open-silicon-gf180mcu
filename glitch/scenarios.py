@@ -38,6 +38,14 @@ def watch(w, node, t0, t1, expect, what, lo=VIL, hi=VIH):
     return {"what": what, "expect": expect, "switched_at": sw, "min_V": mn, "max_V": mx, "verdict": v}
 
 
+def view(views, label, w, t0, t1, traces):
+    """One selectable plot of the site's figure: {the name a signal is shown by (and drawn by in circuits.py):
+    its node} of w from t0 to t1 ns. A second call with the same label adds another deck's traces to it."""
+    v = views.setdefault(label, {"t0": t0, "traces": {}})
+    for name, node in traces.items():
+        v["traces"][name] = bench.sample(w, [node], t0, t1, n=1500)[node]
+
+
 # The NMOS Z80 as a reference driver: twice the datasheet's guaranteed drive
 # (2.0 mA at 0.4 V, 0.25 mA at 2.4 V), the pull-up a source follower with
 # its square law, which gives 3.7 mA into a pin at 0 V and a rise of about
@@ -61,7 +69,7 @@ def nmos_z80(d, q, node):
           0.8 - 2.0 V band.""")
 def chip_data_release(ctx, corner, arr):
     skew, pad = arr.skew(corner, DATA, "off")
-    figs, watched, waves = {"longest push, ns": skew, "on pad": pad}, [], {}
+    figs, watched, waves, views = {"longest push, ns": skew, "on pad": pad}, [], {}, {}
     for up in (0, 1):
         for load in (10, 30, 100):
             d = Deck(ctx, corner, f"data_release_{up}_{load}")
@@ -74,11 +82,14 @@ def chip_data_release(ctx, corner, arr):
             rest = d.vio * (1 - up)
             end = bench.at(w, "pin", t1 + 49)
             figs[f"pin pushed {'up' if up else 'down'} by, V, {load} pF"] = round(abs(end - rest), 2)
+            view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"pin, was low" if up else "pin, was high": "pin"})
+            if up:
+                view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"enable, core side": "oe"})
             if load == 30:
                 watched.append(watch(w, "pin", t1 - 2, t1 + 49, 0, f"data pin at 30 pF, held {'low' if up else 'high'}"))
                 waves.setdefault("data pin let go, 30 pF", {})["pushed up" if up else "pushed down"] = \
                     bench.sample(w, ["pin"], t1 - 2, t1 + 20)["pin"]
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "30 pF"}
 
 
 @scenario("chip_address_takeup", "chip", "address pad taken up with a new address",
@@ -90,7 +101,7 @@ def chip_data_release(ctx, corner, arr):
           "the chip; a 10 kohm pull on the pin stands for whatever held the floating bus")
 def chip_address_takeup(ctx, corner, arr):
     lead = -arr.skew(corner, ADDR, "on")[0]
-    figs, watched, waves = {"smallest lead of the address over its enable, ns": round(lead, 2)}, [], {}
+    figs, watched, waves, views = {"smallest lead of the address over its enable, ns": round(lead, 2)}, [], {}, {}
     for new in (0, 1):
         for load in (10, 50):
             d = Deck(ctx, corner, f"addr_takeup_{new}_{load}")
@@ -104,10 +115,13 @@ def chip_address_takeup(ctx, corner, arr):
             mn, mx = bench.extremes(w, "pin", t1 - 2, t1 + 39)
             figs[f"pin resting {'high' if new else 'low'} moves by, V, {load} pF"] = round((d.vio - mn) if new else mx, 2)
             watched.append(watch(w, "pin", t1 - 2, t1 + 39, 0, f"address pin resting {'high' if new else 'low'}, {load} pF"))
+            view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"pin, rests high" if new else "pin, rests low": "pin"})
+            if new:
+                view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"enable, core side": "oe"})
             if load == 10:
                 waves.setdefault("address pin taken up, 10 pF", {})["rests high" if new else "rests low"] = \
                     bench.sample(w, ["pin"], t1 - 2, t1 + 20)["pin"]
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "10 pF"}
 
 
 @scenario("chip_strobe_grant", "chip", "MREQ IORQ RD WR let go and taken up in a bus grant",
@@ -123,7 +137,9 @@ def chip_strobe_grant(ctx, corner, arr):
     d.c("pin", 30)
     w = d.run(["oe", "pin"], 280)
     mn, mx = bench.extremes(w, "pin", 28, 279)
-    return {"figures": {"lowest level of the floating strobe, V": mn, "highest, V": mx},
+    views = {}
+    view(views, "a bus grant", w, 25, 260, {"strobe pin": "pin", "enable, core side": "oe"})
+    return {"views": views, "figures": {"lowest level of the floating strobe, V": mn, "highest, V": mx},
             "watch": [watch(w, "pin", 28, 279, 0, "strobe pin through the grant")],
             "waves": {"strobe pin let go and taken up": bench.sample(w, ["pin", "oe"], 25, 260)}}
 
@@ -157,7 +173,9 @@ def chip_busak_release(ctx, corner, arr):
             "the pad has let go (its line at 1.0 V) after the CLK pin's edge, ns": round(off - t0, 1),
             "BUSAK passes 1.3 V after the CLK pin's edge, ns": round(ack - t0, 1),
             "BUSAK is low after the bus is let go by, ns": round(ack - off, 1)}
-    return {"figures": figs,
+    views = {}
+    view(views, "the bus let go", w, t0, t0 + 40, {"BUSAK": "busak", "bus line": "line", "bus pad's enable, core side": "oe"})
+    return {"figures": figs, "views": views,
             "watch": [watch(w, "busak", t0 - 5, t0 + 59, 1, "BUSAK pin"),
                       watch(w, "line", t0 - 5, t0 + 59, 1, "the bus line, let go low and pulled up by 1 kohm")],
             "waves": {"BUSAK falling as a bus pad lets go": bench.sample(w, ["busak", "line", "oe"], t0, t0 + 40)}}
@@ -171,7 +189,7 @@ def chip_busak_release(ctx, corner, arr):
           reading="""The pad's hysteresis is the figure to hold a board's clock against: noise on a slow edge under
           it cannot make a second clock.""")
 def chip_clock_slow_edge(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for edge in (30, 200, 2000):
         d = Deck(ctx, corner, f"clk_edge_{edge}")
         ramp = edge / 0.8
@@ -189,9 +207,11 @@ def chip_clock_slow_edge(ctx, corner, arr):
             figs["hysteresis, V"] = round(figs["CLK level where the core clock rises, V"] - figs["where it falls, V"], 2)
         half = d.vdd / 2
         watched.append(watch(w, "y", 0, tend, 2, f"core clock, {edge} ns edges with 0.3 V of noise", half - 0.5, half + 0.5))
+        view(views, {30: "30 ns edge", 200: "200 ns edge", 2000: "2 µs edge"}[edge], w, t1 - 10, t1 + ramp + 20,
+             {"CLK pin": "clk", "core clock": "y"})
         if edge == 200:
             waves["CLK with 0.3 V of noise, 200 ns edge"] = bench.sample(w, ["clk", "y"], t1, t1 + ramp + 20)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "200 ns edge"}
 
 
 # ==================================================================== ZX81
@@ -221,7 +241,7 @@ def clock_stage(d, src, pin, rb, cb, rc, model="npnsw", cbe=None):
           the pin reaches, its edges, and whether the core's clock switches once per edge.""",
           "Sinclair drawing SRC 049 (TR2, R5, R6, C7); the ULA's output is a model, weak and strong")
 def zx81_clock(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     T = 1000 / 3.25
     for strong in (0, 1):
         d = Deck(ctx, corner, f"zx81_clock_{strong}")
@@ -240,9 +260,10 @@ def zx81_clock(ctx, corner, arr):
         figs[f"CLK rise 10-90 %, ns ({k} ULA)"] = round(bench.crossing(w, "clk", 0.9 * d.vio, True, r0) - r0, 1)
         half = d.vdd / 2
         watched.append(watch(w, "y", 20 + T, tend, 6, f"core clock over three periods ({k} ULA)", half - 0.5, half + 0.5))
+        view(views, f"{k} ULA", w, 20 + T, 20 + 2.6 * T, {"ULA output": "phib", "CLK pin": "clk", "core clock": "y"})
         if strong:
             waves["ZX81 clock at the CLK pin"] = bench.sample(w, ["phib", "clk", "y"], 20 + T, 20 + 2.6 * T)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "strong ULA"}
 
 
 @scenario("zx81_halt_nmi_wait", "ZX81", "HALT through TR1 onto the NMI and WAIT pins",
@@ -265,7 +286,7 @@ def zx81_clock(ctx, corner, arr):
           rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. A resistor of a few
           hundred ohms in series with HALT on an adapter removes the lift.""")
 def zx81_halt_nmi_wait(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for cpu in ("chip", "nmos"):
         for strong in (0, 1):
             d = Deck(ctx, corner, f"zx81_halt_{cpu}_{strong}")
@@ -290,6 +311,8 @@ def zx81_halt_nmi_wait(ctx, corner, arr):
             k = f"{'chip' if cpu == 'chip' else 'NMOS reference'}, {'strong' if strong else 'weak'} ULA"
             figs[f"NMI line lifted to, V, as HALT rises ({k})"] = bench.extremes(w, "nmi", 190, 400)[1]
             figs[f"NMI line 300 ns later, V, TR1 on ({k})"] = bench.at(w, "nmi", 510)
+            view(views, f"{'this chip' if cpu == 'chip' else 'NMOS Z80'}, {'strong' if strong else 'weak'} ULA", w, 195, 290,
+                 {"HALT": "halt", "NMI": "nmi", "WAIT": "wait", "NMI pad, core side": "ynmi"})
             if cpu == "chip":
                 half = d.vdd / 2
                 sw = bench.switches(w, "ynmi", 190, 400, half - 0.5, half + 0.5)
@@ -298,7 +321,7 @@ def zx81_halt_nmi_wait(ctx, corner, arr):
                 watched.append(watch(w, "ywait", 30, 759, 2, f"WAIT pad's core side ({k})", half - 0.5, half + 0.5))
                 if not strong:
                     waves["HALT rising with NMI low, weak ULA"] = bench.sample(w, ["halt", "nmi", "wait"], 195, 280)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "this chip, weak ULA"}
 
 
 # ========================================================= ZX Spectrum 48K
@@ -309,7 +332,7 @@ def zx81_halt_nmi_wait(ctx, corner, arr):
           15 pF: levels, edges, and one switch of the core's clock per edge.""",
           "Sinclair service manual drawing, issue 3B (TR3, R24, R25, R73, C67); the ULA's output is a model")
 def spectrum_clock(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     T = 1000 / 3.5
     for strong in (0, 1):
         d = Deck(ctx, corner, f"spectrum_clock_{strong}")
@@ -333,9 +356,10 @@ def spectrum_clock(ctx, corner, arr):
         half = d.vdd / 2
         watched.append(watch(w, "y", 20 + T * 0.75, tend, 11, f"core clock, six periods and a hold ({k} ULA)",
                              half - 0.5, half + 0.5))
+        view(views, f"{k} ULA", w, 20 + T, 20 + 3.2 * T, {"ULA output": "phib", "CLK pin": "clk", "core clock": "y"})
         if strong:
             waves["Spectrum clock at the CLK pin"] = bench.sample(w, ["phib", "clk", "y"], 20 + T, 20 + 3.2 * T)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "strong ULA"}
 
 
 @scenario("spectrum_data_bus", "ZX Spectrum 48K", "data bus behind R1-R8: the end of a write, and a write against the video RAM",
@@ -348,7 +372,7 @@ def spectrum_clock(ctx, corner, arr):
           "from its datasheet's 4.2 mA at 0.4 V")
 def spectrum_data_bus(ctx, corner, arr):
     skew, pad = arr.skew(corner, DATA, "off")
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for up in (0, 1):
         d = Deck(ctx, corner, f"spectrum_data_end_{up}")
         t1 = 40.0
@@ -367,6 +391,7 @@ def spectrum_data_bus(ctx, corner, arr):
         watched.append(watch(w, "dula", t1 - 2, t1 + 30, 0, f"data line, ULA side, written {'low' if up else 'high'}"))
         waves.setdefault("end of a write on the Spectrum's data bus", {})[f"CPU side, was {'low' if up else 'high'}"] = \
             bench.sample(w, ["dcpu"], t1 - 2, t1 + 40)["dcpu"]
+        view(views, f"a write ends, line {'low' if up else 'high'}", w, t1 - 2, t1 + 40, {"CPU side": "dcpu", "ULA side": "dula"})
     for cpu in ("chip", "nmos"):
         d = Deck(ctx, corner, f"spectrum_data_fight_{cpu}")
         if cpu == "chip":
@@ -383,9 +408,10 @@ def spectrum_data_bus(ctx, corner, arr):
         d.nmos_out("qr", "dula", ron=95.0, isat=0.015)          # a 4116 output holding a 0
         w = d.run(["dcpu", "dula"], 60)
         figs[f"ULA side reads a RAM 0 at, V, CPU writing 1 ({'chip' if cpu == 'chip' else 'NMOS reference'})"] = bench.at(w, "dula", 59)
+        view(views, f"{'this chip' if cpu == 'chip' else 'NMOS Z80'} writes 1, RAM drives 0", w, 20, 59, {"CPU side": "dcpu", "ULA side": "dula"})
         if cpu == "chip":
             figs["current through R, mA (chip)"] = round((bench.at(w, "dcpu", 59) - bench.at(w, "dula", 59)) / 0.47, 1)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views}
 
 
 @scenario("spectrum_upper_ram", "ZX Spectrum 48K", "upper RAM's RAS, address select and CAS through an opcode fetch",
@@ -426,7 +452,10 @@ def spectrum_upper_ram(ctx, corner, arr):
     figs = {"select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": round(sel - ras, 1),
             "CAS falls after the select, ns": round(cas - sel, 1),
             "CAS through the refresh, lowest, V": bench.extremes(w, "cas", r3 + 60, tend)[0]}
-    return {"figures": figs,
+    views = {}
+    view(views, "the fetch starts", w, f1, f1 + 90, {"MREQ": "mreq", "RD": "rd", "RAS": "ras", "select": "sel", "CAS": "cas"})
+    view(views, "the fetch ends", w, r3, r3 + 90, {"MREQ": "mreq", "A15": "a15", "RAS": "ras", "select": "sel", "CAS": "cas"})
+    return {"figures": figs, "views": views,
             "watch": [watch(w, "ras", t0 - 5, tend, 4, "RAS"), watch(w, "sel", t0 - 5, tend, 2, "address select"),
                       watch(w, "cas", t0 - 5, tend, 2, "CAS")],
             "waves": {"the fetch's start: MREQ and RD fall together": bench.sample(w, ["mreq", "rd", "ras", "sel", "cas"], f1, f1 + 90),
@@ -489,6 +518,13 @@ def nmi_figures(figs, k, rows, dip):
     return second, again
 
 
+def nmi_view(views, label, w, te, rows):
+    """the release timing in the middle of those that give a second NMI, or a second edge, or of all"""
+    pick = [r for r in rows if r["second"]] or [r for r in rows if r["again"]] or [rows[8]]
+    i = pick[len(pick) // 2]["i"]
+    view(views, label, w, te - 40, te + 80, {"MREQ": "mreq", "NMI line": f"nmi{i}", "NMI pad, core side": f"y{i}"})
+
+
 def nmi_watch(what, rows):
     """One NMI release should give the chip no NMI: watched over all release timings"""
     second = [r for r in rows if r["second"]]
@@ -521,17 +557,18 @@ def nmi_watch(what, rows):
           is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more
           coupling (chip_nmi_schmitt).""")
 def spectrum_nmi_release(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for cc in (1, 2, 4):
         w, te, rows, dip = nmi_release(ctx, corner, arr, f"c_10k_{cc}", IN_C, 10000, cc)
         second, again = nmi_figures(figs, f"{cc} pF", rows, dip)
+        nmi_view(views, f"{cc} pF", w, te, rows)
         if cc >= 2:
             watched.append(nmi_watch(f"NMIs from one release, {cc} pF to MREQ", rows))
         if cc == 2:
             pick = second or again or [rows[6]]
             i = pick[len(pick) // 2]["i"]
             waves["NMI let go as MREQ falls, 2 pF between them"] = bench.sample(w, ["mreq", f"nmi{i}", f"y{i}"], te - 40, te + 80)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "2 pF"}
 
 
 @scenario("spectrum_nmi_release_pullup", "ZX Spectrum 48K", "the same with a stronger pull-up on NMI",
@@ -543,16 +580,17 @@ def spectrum_nmi_release(ctx, corner, arr):
           gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a
           second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.""")
 def spectrum_nmi_release_pullup(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for rup in (2200,):
         for cc in (2, 4):
             k = f"{rup / 1000:g}k, {cc} pF"
             w, te, rows, dip = nmi_release(ctx, corner, arr, f"c_{rup}_{cc}", IN_C, rup, cc)
             nmi_figures(figs, k, rows, dip)
             watched.append(nmi_watch(f"NMIs from one release ({k})", rows))
+            nmi_view(views, f"{cc} pF", w, te, rows)
             if rup == 2200 and cc == 2:
                 waves["NMI let go on 2.2k as MREQ falls, 2 pF"] = bench.sample(w, ["mreq", "nmi8", "y8"], te - 40, te + 80)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "2 pF"}
 
 
 @scenario("chip_nmi_schmitt", "ZX Spectrum 48K", "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
@@ -565,14 +603,15 @@ def spectrum_nmi_release_pullup(ctx, corner, arr):
           three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does
           not remove the second NMI.""")
 def chip_nmi_schmitt(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for cc in (2, 4, 8):
         w, te, rows, dip = nmi_release(ctx, corner, arr, f"s_10k_{cc}", IN_S, 10000, cc, vth=1.8)
         nmi_figures(figs, f"{cc} pF", rows, dip)
         watched.append(nmi_watch(f"NMIs from one release, {cc} pF to MREQ", rows))
+        nmi_view(views, f"{cc} pF", w, te, rows)
         if cc == 2:
             waves["Schmitt pad: NMI let go as MREQ falls, 2 pF"] = bench.sample(w, ["mreq", "nmi8", "y8"], te - 40, te + 80)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "4 pF"}
 
 
 # ================================================== the chip alone, continued
@@ -592,7 +631,7 @@ CONTROL = ["M1", "MREQ", "IORQ", "RD", "WR", "RFSH", "HALT", "BUSAK"]
           and a gate that acts on both being high sees them so for the time given. Only a rising pin with several
           times the load of the falling one turns the order round.""")
 def chip_same_edge_order(ctx, corner, arr):
-    figs, watched, waves, x = {}, [], {}, {}
+    figs, watched, waves, views, x = {}, [], {}, {}, {}
     t0 = 20.0
     lo = min(arr.span(corner, p, "A", "rise", tr)[0] for p in CONTROL for tr in "rf")
     hi = max(arr.span(corner, p, "A", "rise", tr)[1] for p in CONTROL for tr in "rf")
@@ -606,13 +645,14 @@ def chip_same_edge_order(ctx, corner, arr):
             x[up, load] = bench.crossing(w, "pin", 1.3, bool(up), t0) - t0
             figs[f"{'rising' if up else 'falling'} pin at 1.3 V, ns after the CLK pin's edge, {load} pF"] = round(x[up, load], 1)
             watched.append(watch(w, "pin", t0 - 2, t0 + 109, 1, f"{'rising' if up else 'falling'} pin, {load} pF"))
+            view(views, f"{load} pF", w, t0, t0 + 70, {"rising pin" if up else "falling pin": "pin"})
             if load == 50:
                 waves.setdefault("a rising and a falling pad from one clock edge, 50 pF", {})["rising" if up else "falling"] = \
                     bench.sample(w, ["pin"], t0, t0 + 60)["pin"]
     figs["both high for, ns, equal loads of 50 pF"] = round(x[0, 50] - x[1, 50], 1)
     figs["both high for, ns, falling pin 100 pF and rising pin 15 pF"] = round(x[0, 100] - x[1, 15], 1)
     figs["both low for, ns, rising pin 100 pF and falling pin 15 pF (under 0: never)"] = round(x[1, 100] - x[0, 15], 1)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "50 pF"}
 
 
 # ======================================================= ZX Spectrum 128K
@@ -636,7 +676,7 @@ def chip_same_edge_order(ctx, corner, arr):
           BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in
           series with RD and A14 on an adapter brings the pulse and the resting level down.""")
 def spectrum128_ay(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     t1, t2 = 30.0, 230.0
     for cpu in ("chip", "nmos"):
         d = Deck(ctx, corner, f"s128_ay_{cpu}")
@@ -668,7 +708,9 @@ def spectrum128_ay(ctx, corner, arr):
         waves.setdefault("BDIR at the end of an AY read", {})[k] = bench.sample(w, ["bdir"], t2 - 5, t2 + 90)["bdir"]
         if cpu == "chip":
             waves["BDIR at the end of an AY read"]["RD pin (chip)"] = bench.sample(w, ["rd"], t2 - 5, t2 + 90)["rd"]
-    return {"figures": figs, "watch": watched, "waves": waves}
+        view(views, "a register read ends", w, t2 - 5, t2 + 90,
+             {"RD": "rd", "BDIR": "bdir", "PSG": "psg"} if cpu == "chip" else {"BDIR, NMOS Z80": "bdir"})
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views}
 
 
 # ==================================================================== MSX
@@ -680,7 +722,7 @@ def spectrum128_ay(ctx, corner, arr):
           heavier one, and the 74LS367 typical (10 ns) and fast (4 ns).""",
           "Philips VG8020 service manual (U22 74LS138 pins 4 and 6, U40 74LS367)")
 def msx_inta_decode(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     t1 = 30.0
     for tpd in (10, 4):
         d = Deck(ctx, corner, f"msx_inta_{tpd}")
@@ -698,9 +740,10 @@ def msx_inta_decode(ctx, corner, arr):
         figs[f"IORQ is high before M1's copy by, ns (74LS367 {tpd} ns)"] = round(b - a, 1)
         figs[f"Y4, lowest, V (74LS367 {tpd} ns)"] = bench.extremes(w, "y4", t1, t1 + 89)[0]
         watched.append(watch(w, "y4", t1 - 5, t1 + 89, 0, f"decoder output Y4 (74LS367 {tpd} ns)"))
+        view(views, f"74LS367 {tpd} ns", w, t1, t1 + 60, {"IORQ": "iorq", "M1": "m1", "M1 buffered": "m1d", "Y4": "y4"})
         if tpd == 4:
             waves["end of an interrupt acknowledge at U22"] = bench.sample(w, ["iorq", "m1d", "y4"], t1, t1 + 60)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "74LS367 4 ns"}
 
 
 # ------------------------------------------------ latches clocked by the end of a write
@@ -714,7 +757,7 @@ def write_latch(ctx, corner, arr, tag, half_t, chain, need):
     the latch's clock passes 1.3 V the data pin first moves 0.1 V, against
     the hold time the latch needs."""
     pad = arr.skew(corner, DATA, "off")[1]
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     for v in (0, 1):
         d = Deck(ctx, corner, f"{tag}_{v}")
         t0 = 60.0
@@ -739,9 +782,10 @@ def write_latch(ctx, corner, arr, tag, half_t, chain, need):
         figs[f"data pin still at its level after the latch's clock for, ns (a {v} written)"] = hold
         watched.append({"what": f"a {v} written: data held past the latch's clock for the {need} ns it needs", "expect": 0,
                         "switched_at": [], "min_V": 0.0, "max_V": 0.0, "verdict": "clean" if hold >= need else "double"})
+        view(views, f"a {v} written", w, t0 - 5, tend, {"IORQ": "iorq", "WR": "wr", "latch clock": ck, "data pin": "dbus"})
         if v:
             waves["the end of the write: strobes, latch clock, data pin"] = bench.sample(w, ["iorq", "wr", ck, "dbus"], t0 - 5, tend)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "a 1 written"}
 
 
 OR2 = "1-(1-hi(v({0})))*(1-hi(v({1})))"
@@ -755,7 +799,7 @@ OR2 = "1-(1-hi(v({0})))*(1-hi(v({1})))"
           cable's round trip comes back as a step that can cross a threshold twice.""",
           "Amstrad CPC464 service manual (expansion connector wired to the Z80 pins); cable and loads are assumptions")
 def cpc464_expansion_line(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     t1, t2 = 30.0, 150.0
     for td in (3, 6):
         d = Deck(ctx, corner, f"cpc_line_{td}")
@@ -770,9 +814,10 @@ def cpc464_expansion_line(ctx, corner, arr):
         figs[f"far end, lowest / highest, V ({td} ns of cable)"] = f"{mn:.2f} / {mx:.2f}"
         watched.append(watch(w, "far", t1 - 5, t2 + 109, 2, f"far end of {td} ns of cable"))
         watched.append(watch(w, "near", t1 - 5, t2 + 109, 2, f"the pin, {td} ns of cable"))
+        view(views, f"{td / 6:g} m of cable", w, t1, t1 + 80, {"pin": "near", "far end": "far"})
         if td == 6:
             waves["IORQ into 1 m of ribbon"] = bench.sample(w, ["near", "far"], t1, t1 + 80)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "1 m of cable"}
 
 
 @scenario("cpc464_printer_latch", "Amstrad CPC464", "printer latch IC106 clocked by the end of an I/O write",
@@ -810,7 +855,10 @@ def trs80_halt_nmi(ctx, corner, arr):
     d.in_pad(IN_C, "nmi", "ynmi")
     w = d.run(["halt", "z53", "nmi", "ynmi"], t2 + 110)
     half = d.vdd / 2
-    return {"figures": {"NMI falls after HALT, ns": round(bench.crossing(w, "nmi", 1.3, False, t1) - bench.crossing(w, "halt", 1.3, False, t1), 1)},
+    views = {}
+    view(views, "HALT and back", w, t1, t2 + 80, {"HALT": "halt", "NMI": "nmi", "NMI pad, core side": "ynmi"})
+    return {"views": views,
+            "figures": {"NMI falls after HALT, ns": round(bench.crossing(w, "nmi", 1.3, False, t1) - bench.crossing(w, "halt", 1.3, False, t1), 1)},
             "watch": [watch(w, "nmi", t1 - 5, t2 + 109, 2, "NMI pin"),
                       watch(w, "ynmi", t1 - 5, t2 + 109, 2, "NMI pad's core side", half - 0.5, half + 0.5)],
             "waves": {"HALT into NMI": bench.sample(w, ["halt", "nmi"], t1, t2 + 80)}}
@@ -858,7 +906,9 @@ def pc8801_dma_handover(ctx, corner, arr):
     w = d.run(["mreq", "memr", "oe"], t2 + 60)
     figs = {"MREQ let go, lowest before the 8257 drives, V": bench.extremes(w, "mreq", t1, t1 + 78)[0],
             "MREQ after the 8257 lets go, lowest, V": bench.extremes(w, "mreq", t1 + 290, t2 + 59)[0]}
-    return {"figures": figs,
+    views = {}
+    view(views, "a DMA cycle", w, t1 - 5, t2 + 50, {"MREQ": "mreq", "LS244 output": "memr", "chip's enable, core side": "oe"})
+    return {"figures": figs, "views": views,
             "watch": [watch(w, "mreq", t1 - 5, t2 + 59, 2, "MREQ line"), watch(w, "memr", t1 - 5, t2 + 59, 2, "LS244 output")],
             "waves": {"MREQ through a DMA cycle": bench.sample(w, ["mreq", "memr"], t1 - 5, t2 + 50)}}
 
@@ -883,7 +933,11 @@ def x1_dram_strobes(ctx, corner, arr):
     d.gate("rfn", "1-hi(v(rfsh))", ["rfsh"], tpd=10)
     d.gate("pre", "(1-hi(v(mreq)))*(1-hi(v(rfn)))", ["mreq", "rfn"], tpd=10)
     w = d.run(["mreq", "rfsh", "ras", "rfn", "pre"], 640, tmax=0.1)
-    return {"figures": {"preset during the refresh, highest, V": bench.extremes(w, "pre", 350, 560)[1]},
+    views, sig = {}, {"MREQ": "mreq", "RFSH": "rfsh", "RAS": "ras", "RFSH inverted": "rfn", "preset": "pre"}
+    view(views, "the opcode read ends", w, 265, 330, sig)
+    view(views, "the whole fetch", w, 20, 639, sig)
+    return {"views": views,
+            "figures": {"preset during the refresh, highest, V": bench.extremes(w, "pre", 350, 560)[1]},
             "watch": [watch(w, "ras", 20, 639, 5, "RAS (74F32)"), watch(w, "pre", 20, 639, 3, "preset of the CAS flip-flops (74LS27)")],
             "waves": {"MREQ, RFSH and the preset as the opcode read ends": bench.sample(w, ["mreq", "rfsh", "pre"], 265, 330)}}
 
@@ -904,7 +958,7 @@ def x1_dram_strobes(ctx, corner, arr):
           the current given through both drivers. Either way the line changes once, and no strobe is active then.
           WR is let go high and taken up high and the latch does not move.""")
 def c128_bus_handover(ctx, corner, arr):
-    figs, watched, waves = {}, [], {}
+    figs, watched, waves, views = {}, [], {}, {}
     t1, t2 = 30.0, 250.0
     for cpu in ("chip", "nmos"):
         d = Deck(ctx, corner, f"c128_{cpu}")
@@ -949,6 +1003,8 @@ def c128_bus_handover(ctx, corner, arr):
         w = d.run(["busak", "aec", "a0", "a1", "p0", "p1"] + (["wr", "l3"] if cpu == "chip" else []), t2 + 160, tmax=0.1)
         k = "chip" if cpu == "chip" else "NMOS reference"
         tf = t2 + 45                                             # both drive
+        view(views, "this chip" if cpu == "chip" else "NMOS Z80", w, t2 - 10, t2 + 150,
+             {"BUSAK": "busak", "AEC": "aec", "line, Z80 drives 0": "a0", "line, Z80 drives 1": "a1"})
         figs[f"Z80 drives 1 against the 8502's 0: line, V ({k})"] = bench.at(w, "a1", tf)
         figs[f"Z80 drives 0 against the 8502's 1: line, V ({k})"] = bench.at(w, "a0", tf)
         if cpu == "chip":
@@ -961,7 +1017,7 @@ def c128_bus_handover(ctx, corner, arr):
                         watch(w, "l3", t1 - 5, t2 + 159, 0, "U31's write latch", 0.3, 0.7)]
             figs["WR let go, lowest, V"] = bench.extremes(w, "wr", t1, t2 + 159)[0]
             waves["address lines handed back to the Z80"] = bench.sample(w, ["a0", "a1", "aec"], t2 - 10, t2 + 150)
-    return {"figures": figs, "watch": watched, "waves": waves}
+    return {"figures": figs, "watch": watched, "waves": waves, "views": views}
 
 
 # ================================================= Z-80 SoftCard (Apple II)
@@ -1000,7 +1056,9 @@ def softcard_bus_enable(ctx, corner, arr):
             "U1's output during that, lowest, V": bench.extremes(w, "u1_8", t2, t2 + 129)[0],
             "buffer enable (high: off) during that, lowest, V": bench.extremes(w, "act", t2, t2 + 129)[0],
             "DMA line during that, lowest, V": bench.extremes(w, "dma", t2, t2 + 129)[0]}
-    return {"figures": figs,
+    views = {}
+    view(views, "a bus grant", w, t2, t2 + 70, {"RFSH": "rfsh", "BUSAK": "busak", "U1 output": "u1_8", "buffer enable": "act"})
+    return {"figures": figs, "views": views,
             "watch": [watch(w, "u1_8", t1 - 5, t2 + 129, 1, "U1 pin 8, NAND of RFSH and BUSAK"),
                       watch(w, "act", t1 - 5, t2 + 129, 1, "buffer enable"),
                       watch(w, "dma", t1 - 5, t2 + 129, 1, "Apple's DMA line")],
@@ -1028,111 +1086,120 @@ SCHEMATICS = {
     "Z-80 SoftCard (Apple II)": [("rev E schematic", "https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Interface%20Cards/Z80%20Cards/Microsoft%20SoftCard/")],
 }
 
-# Each scenario in two sentences: the glitch that could happen there, and
-# what the simulation found (the figures are the range over tt, ss and ff).
+# Each scenario in a few words for the results page and the site: the name on
+# its tab, the question, and the answer the simulation gave (figures are the
+# range over tt, ss and ff). The long form is each scenario's `what` and
+# `reading`.
 NOTES = {
     "chip_data_release": (
-        "The data pads' enable falls on the same clock edge on which the data behind them changes: the pad could "
-        "drive the new value before it lets go.",
-        "It does, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, half a clock after "
-        "WR has risen."),
+        "Data pad let go",
+        "Does a data pad drive the next value before it lets go?",
+        "Yes, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF and floats there, half a clock after WR has "
+        "risen. No logic level is reached."),
     "chip_address_takeup": (
-        "The address pads are turned on as a new address arrives: the old address could be driven first.",
-        "The address is at the pad 0.1 to 4.2 ns before its enable; the pin moves under 0.1 V."),
+        "Address taken up",
+        "Is the old address driven first when the address pads turn on?",
+        "No: the address is at the pad 0.1 to 4.2 ns before its enable, and the pin moves under 0.1 V."),
     "chip_strobe_grant": (
-        "A strobe let go for a bus grant, or taken up after it, could dip: the 6510's R/W on a C64.",
-        "MREQ, IORQ, RD and WR are let go high and taken up high; the pin stays at the supply."),
+        "Strobes in a bus grant",
+        "Do MREQ, IORQ, RD and WR dip when they are let go and taken back?",
+        "No: let go high and taken up high, the pin stays at the supply."),
     "chip_busak_release": (
-        "BUSAK falls on the clock edge on which the chip lets its bus go: it could tell another bus master to "
-        "drive while a pad is still driving.",
-        "With BUSAK at its earliest on 15 pF and the last pad at its latest, BUSAK passes 1.3 V 0.8 to 2.4 ns "
-        "after that pad has let go."),
+        "BUSAK against the bus",
+        "Does BUSAK say \"the bus is yours\" while a bus pad still drives?",
+        "No: BUSAK is low 0.8 to 2.4 ns after the last pad has let go."),
     "chip_clock_slow_edge": (
-        "A slow or noisy CLK edge could clock the core twice.",
-        "One core clock per edge with edges of 30 ns to 2 us and 0.3 V of noise; the pad's hysteresis is 0.30 to 0.35 V."),
+        "Slow, noisy CLK",
+        "Can a slow or noisy CLK edge clock the core twice?",
+        "No: one core clock per edge at 30 ns to 2 µs with 0.3 V of noise. The pad's hysteresis is 0.30 to 0.35 V."),
     "chip_same_edge_order": (
-        "Two pins that change on one clock edge in opposite directions (MREQ rising as RFSH falls): a gate on both "
-        "could see a sliver.",
-        "A rising pin passes 1.3 V 4 to 8 ns before a falling one at equal loads: both are high that long, and never "
-        "both low unless the rising pin carries several times the load."),
-    "chip_nmi_schmitt": (
-        "The same, with the Schmitt pad a later chip could give NMI in place of this one's plain input.",
-        "None with 2 pF at any corner; with 4 pF at the typical and fast corners, with 8 pF at all three: the "
-        "Schmitt pad doubles the coupling it takes."),
+        "Two pins, one edge",
+        "Two pins change on one clock edge in opposite directions: which gets there first?",
+        "The rising one, by 4 to 8 ns at equal loads: both are high that long, and never both low."),
     "zx81_clock": (
-        "The transistor clock stage's edges at the CLK pad: a second core clock.",
-        "Full swing, 14 ns rise; one core clock per edge."),
+        "Clock",
+        "Does TR2's clock stage give the core one clock per edge?",
+        "Yes: full swing, 14 ns rise."),
     "zx81_halt_nmi_wait": (
-        "HALT's edge goes through C1 and TR1 into the NMI line while the ULA holds it low: a second falling edge on NMI.",
-        "The line is lifted to 1.7 to 2.8 V for 19 to 36 ns (weak ULA model) and the pad's core side follows. The chip "
-        "takes no second NMI: no clock edge sees so short a high, and its NMI latch is held clear during the response "
-        "(nmi_window.py)."),
+        "HALT into NMI",
+        "HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI?",
+        "Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: "
+        "no clock edge sees so short a high (checked on the RTL)."),
     "spectrum_clock": (
-        "The transistor clock stage's edges at the CLK pad, and the ULA holding the clock: a second core clock.",
-        "Full swing, 8 ns rise; one core clock per edge, through the hold too."),
+        "Clock",
+        "One core clock per edge from TR3, also while the ULA holds the clock?",
+        "Yes: full swing, 8 ns rise."),
     "spectrum_data_bus": (
-        "The data pads behind R1-R8: the push at the end of a write, and the CPU writing a 1 while the video RAM "
-        "drives a 0 for the ULA on the other side.",
-        "No extra switching. The ULA reads the RAM's 0 at 0.6 to 0.9 V against the chip (0.2 V against the NMOS "
-        "reference), with 6 to 9 mA through the resistor."),
+        "Data bus",
+        "Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM?",
+        "No. With the RAM driving 0 against the chip's 1 the ULA reads 0.6 to 0.9 V (0.2 V with an NMOS Z80), "
+        "6 to 9 mA through the resistor."),
     "spectrum_upper_ram": (
-        "RAS, the address multiplexers' select and CAS of the upper 32K are gates and two RC delays on MREQ, RD, WR "
-        "and A15: pins that change on one clock edge with a different skew could make a sliver of CAS or cut the "
-        "row address short.",
-        "RAS falls and rises twice, the select and CAS once. The select follows RAS by 26 to 29 ns and CAS the "
-        "select by 44 to 50 ns; nothing but RAS moves in the refresh."),
+        "Upper RAM",
+        "MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select or CAS?",
+        "No: RAS switches twice a fetch, the select and CAS once. The select follows RAS by 26 to 29 ns, CAS "
+        "the select by 44 to 50 ns."),
     "spectrum_nmi_release": (
-        "NMI rises slowly on R28 when it is let go; MREQ falling beside it can take it back under the pad's "
-        "threshold: a second NMI from one press.",
-        "With 1 pF between the tracks, never. With 2 pF, for 8 to 12 ns of release timing at the typical and fast "
-        "corners, one or two releases in a hundred; with 4 pF for 24 ns or more at every corner. The coupling is a "
-        "guess, and what an NMOS Z80 does with so short a dip is not known."),
+        "NMI let go",
+        "NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI?",
+        "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); "
+        "never at 1 pF. The coupling is a guess."),
     "spectrum_nmi_release_pullup": (
-        "The same, with the pull-up an adapter could add.",
-        "On 2.2k no release timing gives a second NMI, with 2 pF or with 4 pF."),
+        "with 2.2 kΩ",
+        "Does a 2.2 kΩ pull-up on NMI cure it?",
+        "Yes: no second NMI with 2 or 4 pF between the tracks."),
+    "chip_nmi_schmitt": (
+        "with a Schmitt pad",
+        "Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it?",
+        "Only in part: none at 2 pF, a second NMI again from 4 pF."),
     "spectrum128_ay": (
-        "RD reaches the sound chip's BDIR through R124 and D27, and the PAL pulls it down one delay late: a BDIR "
-        "pulse at the end of every register read.",
-        "BDIR goes to 3.4 to 5.0 V and stays over 2.0 V for 15 to 20 ns with the chip; the NMOS reference stays "
-        "under 1.7 V, but is too weak a reference here. BDIR rests at 0.8 V. What the AY does with it is not known."),
+        "Sound chip's BDIR",
+        "RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every "
+        "register read?",
+        "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and "
+        "rests at 0.8 V. What the AY does with it is not known."),
     "msx_inta_decode": (
-        "At the end of an interrupt acknowledge IORQ and M1 rise on one clock edge, and M1 reaches the decoder "
-        "through a buffer: were IORQ the later, an I/O select would pulse.",
-        "IORQ is high 7 to 9 ns before M1's copy (1 to 3 ns with a 4 ns buffer); no select moves."),
+        "Interrupt acknowledge",
+        "IORQ and M1 rise on one clock edge and M1 passes a buffer: does the I/O decoder pulse?",
+        "No: IORQ is high 1 to 9 ns before M1's copy, and no select moves."),
     "cpc464_expansion_line": (
-        "IORQ runs unbuffered down the expansion cable: reflections of the pad's edge could cross the threshold "
-        "twice at the far end.",
-        "It over- and undershoots, to -0.5 and 6.1 V at the fast corner, and switches once per edge."),
+        "Expansion cable",
+        "IORQ runs unbuffered down a ribbon cable: do reflections cross the threshold twice?",
+        "No: it over- and undershoots to -0.5 and 6.1 V and switches once per edge."),
     "cpc464_printer_latch": (
-        "The printer latch is clocked by the end of the write, two gates after WR and IORQ rise: it holds the "
-        "right byte only if the CPU keeps its data that long.",
-        "With both gates at their slowest the data pin is still at its level 66 to 69 ns after the latch's clock; "
-        "the latch needs 5."),
-    "trs80_port_ff_latch": (
-        "The cassette and video-mode latch is clocked by the end of the write, three gates after WR and IORQ "
-        "rise: it holds the right bits only if the CPU keeps its data that long.",
-        "With the gates at their slowest the data pin is still at its level 205 to 209 ns after the latch's clock; "
-        "the latch needs 5."),
+        "Printer latch",
+        "The latch is clocked two gates after the write ends: is the data still there?",
+        "Yes: for 66 to 69 ns after the latch's clock. The latch needs 5."),
     "trs80_halt_nmi": (
-        "HALT drives the CPU's own NMI through two gates: any glitch on HALT is an NMI.",
-        "NMI follows HALT by about 27 ns, once each way."),
+        "HALT into NMI",
+        "HALT drives the CPU's own NMI through two gates: any extra edge?",
+        "No: NMI follows HALT by about 27 ns, once each way."),
+    "trs80_port_ff_latch": (
+        "Port FF latch",
+        "The latch is clocked three gates after the write ends: is the data still there?",
+        "Yes: for 205 to 209 ns after the latch's clock. The latch needs 5."),
     "pc8801_dma_handover": (
-        "MREQ is let go to the 8257 DMA controller and taken back: a dip while neither drives it would be a "
-        "memory cycle.",
-        "MREQ stays at the supply while it floats; the buffer behind it shows only the 8257's own pulse."),
+        "MREQ to the 8257",
+        "MREQ is let go to the DMA controller and taken back: does it dip while nobody drives it?",
+        "No: it stays at the supply, and the buffer behind it shows only the 8257's own pulse."),
     "x1_dram_strobes": (
-        "RAS comes from MREQ, the CAS flip-flops' preset from MREQ and RFSH, which change on one clock edge: a "
-        "sliver would be an extra RAM cycle.",
-        "RAS and the preset switch as often as the fetch asks; the preset stays at 0 V through the refresh."),
+        "DRAM strobes",
+        "MREQ rises as RFSH falls on one clock edge: a sliver on RAS or on the CAS flip-flops' preset?",
+        "No: both switch as often as the fetch asks, and the preset stays at 0 V through the refresh."),
     "c128_bus_handover": (
-        "BUSAK turns the 8502's address drivers off and on through a 7406 and a 74LS08, the closest relative of the "
-        "C64's AEC race: both CPUs can drive the address bus, and a dip on WR sets a write latch.",
-        "Taking the bus back, the chip drives against the 8502 for about 70 ns: a high sits at 0.8 to 4.1 V with 11 "
-        "to 20 mA. Each line changes once; WR and the write latch do not move."),
+        "Bus hand-over",
+        "The Z80 and the 8502 share the address bus through BUSAK and AEC: a line switching twice, or a false write?",
+        "No: each line changes once. Taking the bus back, the chip drives against the 8502 for about 70 ns "
+        "(11 to 20 mA); WR and the write latch do not move."),
     "softcard_bus_enable": (
-        "The card's bus enable is a NAND of RFSH and BUSAK, which change on one clock edge at a bus grant.",
-        "Both are high for 1.7 to 3.7 ns; the NAND's output does not answer."),
+        "Bus enable",
+        "RFSH rises as BUSAK falls on one clock edge: does the NAND of the two turn the card's buffers on?",
+        "No: both are high for 1.7 to 3.7 ns, and the NAND does not answer."),
 }
-for _n, (_risk, _found) in NOTES.items():
-    ALL[_n]["risk"], ALL[_n]["found"] = _risk, _found
+# scenarios that try a remedy on another one's circuit: not this chip on this board
+WHATIF = {"spectrum_nmi_release_pullup": "spectrum_nmi_release", "chip_nmi_schmitt": "spectrum_nmi_release"}
+for _n, (_tab, _ask, _answer) in NOTES.items():
+    ALL[_n]["tab"], ALL[_n]["ask"], ALL[_n]["answer"] = _tab, _ask, _answer
+    if _n in WHATIF:
+        ALL[_n]["whatif"] = WHATIF[_n]
 assert set(NOTES) == set(ALL), set(NOTES) ^ set(ALL)

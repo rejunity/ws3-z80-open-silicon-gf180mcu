@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""circuits.py - the part of each machine that scenarios.py simulates, drawn.
+
+One small schematic a scenario (draw.py), with a probe wherever the
+scenario's plots show a signal: SIGNALS[name] is the order of those signals,
+which is the order of their colours in the plots and here. Only the parts
+that make the case are drawn: stray capacitances and loads that the decks
+carry are in scenarios.py.
+
+usage: circuits.py OUT    one <scenario>.circuit.svg each into OUT (run.py does this)
+"""
+import os, sys
+
+import draw
+
+C = {}
+
+
+def circuit(name, signals, w=470, h=200):
+    def reg(fn):
+        C[name] = (signals, w, h, fn)
+        return fn
+    return reg
+
+
+def signals(name):
+    return C[name][0]
+
+
+def svg(name, title=""):
+    sig, w, h, fn = C[name]
+    s = draw.Sheet(w, h, sig, title)
+    fn(s)
+    return s.svg()
+
+
+# ------------------------------------------------------------ the chip alone
+def one_pad(s, pin, data, enable, pins, en_sig, load, pull=None):
+    """a bus pad from the core's side: its data and its enable, the pin, a load"""
+    s.box(8, 28, 196, 116, "RZ80", chip=True)
+    g = s.gate("tri", 118, 100)
+    s.wire((26, 100), g["i"][0])
+    s.text(26, 94, data, cls="m")
+    s.wire((26, 62), (129, 62), g["en"])
+    s.text(26, 56, enable, cls="m")
+    s.probe((100, 62), en_sig, "")
+    s.wire(g["o"], (340, 100))
+    s.text(209, 94, pin)
+    s.probe((270, 100), pins, "")
+    if pull:
+        s.pull((296, 100), pull[0], rail=pull[1])
+    s.load((340 if pull else 310, 100), load)
+
+
+@circuit("chip_data_release", ["pin, was low", "pin, was high", "enable, core side"], h=160)
+def _(s):
+    one_pad(s, "D0-D7", "data: changes", "enable: falls 1-4 ns later", ["pin, was low", "pin, was high"],
+            "enable, core side", "10 / 30 / 100 pF")
+
+
+@circuit("chip_address_takeup", ["pin, rests low", "pin, rests high", "enable, core side"], h=160)
+def _(s):
+    one_pad(s, "A0-A15", "address: changes", "enable: rises 0.1-4 ns later", ["pin, rests low", "pin, rests high"],
+            "enable, core side", "10 / 50 pF", pull=("10 kΩ", "new level"))
+
+
+@circuit("chip_strobe_grant", ["strobe pin", "enable, core side"], h=160)
+def _(s):
+    one_pad(s, "MREQ IORQ RD WR", "data: stays high", "enable: off, then on", ["strobe pin"], "enable, core side", "30 pF")
+
+
+@circuit("chip_busak_release", ["BUSAK", "bus line", "bus pad's enable, core side"], h=200)
+def _(s):
+    s.box(8, 20, 196, 170, "RZ80", chip=True)
+    g = s.gate("buf", 118, 62)
+    s.wire((26, 62), g["i"][0])
+    s.text(26, 56, "BUSAK: falls", cls="m")
+    s.wire(g["o"], (300, 62))
+    s.text(209, 56, "BUSAK")
+    s.probe((258, 62), "BUSAK", "")
+    s.load((300, 62), "15 pF")
+    t = s.gate("tri", 118, 150)
+    s.wire((26, 150), t["i"][0])
+    s.text(26, 144, "data: low", cls="m")
+    s.wire((26, 114), (129, 114), t["en"])
+    s.text(26, 108, "enable: falls", cls="m")
+    s.probe((100, 114), "bus pad's enable, core side", "")
+    s.wire(t["o"], (380, 150))
+    s.text(209, 144, "a bus pin")
+    s.probe((290, 150), "bus line", "")
+    s.pull((380, 150), "1 kΩ")
+
+
+@circuit("chip_clock_slow_edge", ["CLK pin", "core clock"], h=150)
+def _(s):
+    s._('<circle class="w f" cx="62" cy="80" r="15"/><path class="w" d="M52,86 h4 l10,-12 h6"/>')
+    s.text(62, 112, "30 ns - 2 µs edges", "middle", "m")
+    s.text(62, 123, "+ 0.3 V of noise", "middle", "m")
+    p = s.chip(182, 34, 200, 92, left=[("CLK", 46)], above=True)
+    s.wire((77, 80), p["CLK"])
+    s.probe((128, 80), "CLK pin")
+    g = s.gate("buf", 262, 80, "Schmitt-trigger pad", schmitt=True, below=True)
+    s.wire((182, 80), g["i"][0])
+    s.wire(g["o"], (366, 80))
+    s.probe((330, 80), "core clock")
+
+
+@circuit("chip_same_edge_order", ["rising pin", "falling pin"], h=170)
+def _(s):
+    p = s.chip(8, 30, 62, 110, right=[("MREQ", 30), ("RFSH", 90)])
+    g = s.gate("nand", 330, 90, "a gate on both", dash=True)
+    s.wire(p["MREQ"], (300, 60), (300, 83), g["i"][0])
+    s.wire(p["RFSH"], (300, 120), (300, 97), g["i"][1])
+    s.probe((125, 60), "rising pin")
+    s.probe((125, 120), "falling pin")
+    s.load((210, 60), "15 / 50 / 100 pF")
+    s.load((210, 120), "the same")
+
+
+# ------------------------------------------------------------- clock stages
+def clock_stage(s, rb, cb, rc, tr, pull=None):
+    u = s.box(8, 92, 56, 40, "ULA", right=[("φ", 13)])
+    s.wire(u["φ"], (118, 105))
+    if pull:
+        s.pull((98, 105), pull, side=-1)
+    s.probe((86, 105), "ULA output", "ULA output", dy=17)
+    s.res(150, 105, rb, side=-1)
+    s.cap(150, 76, cb)
+    s.wire((130, 105), (118, 105), (118, 76), (130, 76))
+    s.wire((170, 76), (182, 76), (182, 105), (170, 105))
+    s.dot((118, 105))
+    s.dot((182, 105))
+    t = s.npn(212, 105, tr)
+    s.wire((182, 105), t["b"])
+    s.gnd(t["e"])
+    s.wire(t["c"], (220, 70))
+    s.dot((220, 70))
+    s.pull((220, 70), rc, side=-1)
+    p = s.chip(322, 30, 140, 80, left=[("CLK", 40)], above=True)
+    s.wire((220, 70), p["CLK"])
+    s.load((270, 70), "15 pF")
+    s.probe((298, 70), "CLK pin")
+    g = s.gate("buf", 384, 70, schmitt=True)
+    s.wire((322, 70), g["i"][0])
+    s.wire(g["o"], (452, 70))
+    s.probe((432, 70), "core clock", "core clock", dy=18)
+
+
+@circuit("zx81_clock", ["ULA output", "CLK pin", "core clock"], h=165)
+def _(s):
+    clock_stage(s, "R6 2.2 kΩ", "C7 47 pF", "R5 330 Ω", "TR2\nZTX313")
+
+
+@circuit("spectrum_clock", ["ULA output", "CLK pin", "core clock"], h=165)
+def _(s):
+    clock_stage(s, "R24 1 kΩ", "C67 100 pF", "R25 180 Ω", "TR3\nZTX313", pull="R73 1 kΩ")
+
+
+# --------------------------------------------------------------------- ZX81
+@circuit("zx81_halt_nmi_wait", ["HALT", "NMI", "WAIT", "NMI pad, core side"], h=235)
+def _(s):
+    p = s.chip(8, 60, 70, 165, right=[("WAIT", 20), ("HALT", 70), ("NMI", 135)])
+    s.wire(p["HALT"], (120, 130))
+    s.probe((104, 130), "HALT")
+    s.res(152, 130, "R1 10 kΩ", side=-1)
+    s.cap(152, 102, "C1 47 pF")
+    s.wire((132, 130), (120, 130), (120, 102), (132, 102))
+    s.wire((172, 102), (184, 102), (184, 130), (172, 130))
+    s.dot((120, 130))
+    s.dot((184, 130))
+    t = s.npn(214, 130, "TR1")
+    s.wire((184, 130), t["b"])
+    s.wire(t["c"], (222, 80))
+    s.dot((222, 80))
+    s.wire(p["WAIT"], (290, 80))
+    s.pull((290, 80), "R17 1 kΩ")
+    s.probe((256, 80), "WAIT")
+    u = s.box(350, 170, 70, 50, "ULA", left=[("NMI", 25)])
+    s.wire(t["e"], (222, 195))
+    s.dot((222, 195))
+    s.wire(p["NMI"], u["NMI"])
+    s.probe((285, 195), "NMI")
+    s.probe((22, 195), "NMI pad, core side", "core side", dx=-8, dy=18, a="start")
+
+
+# ---------------------------------------------------------- ZX Spectrum 48K
+@circuit("spectrum_data_bus", ["CPU side", "ULA side"], h=200)
+def _(s):
+    p = s.chip(8, 60, 62, 70, right=[("D0-D7", 35)])
+    s.wire(p["D0-D7"], (212, 95))
+    s.probe((106, 95), "CPU side")
+    s.pull((142, 95), "R9-R16\n8.2 kΩ")
+    s.load((188, 95), "60 pF")
+    s.text(100, 150, "ROM, upper RAM,", cls="m")
+    s.text(100, 161, "edge connector", cls="m")
+    s.res(232, 95, "R1-R8 470 Ω")
+    s.wire((252, 95), (332, 95))
+    s.probe((300, 95), "ULA side")
+    s.load((275, 95), "40 pF")
+    r = s.box(344, 44, 112, 34, "4116: drives a 0", left=[("", 17)])
+    u = s.box(344, 124, 112, 34, "ULA: reads", left=[(" ", 17)])
+    s.wire(r[""], (332, 61), (332, 141), u[" "])
+    s.dot((332, 95))
+
+
+@circuit("spectrum_upper_ram", ["MREQ", "RD", "A15", "RAS", "select", "CAS"], w=545, h=245)
+def _(s):
+    p = s.chip(8, 30, 62, 195, right=[("MREQ", 30), ("RD", 113), ("A15", 170)])
+    a = s.gate("or", 130, 60, "IC23")
+    s.wire(p["MREQ"], (112, 60), (112, 53), a["i"][0])
+    s.wire((112, 60), (112, 67), a["i"][1])
+    s.dot((112, 60))
+    s.probe((97, 60), "MREQ")
+    s.wire(a["o"], (452, 60), (452, 93))
+    s.probe((300, 60), "RAS")
+    s.dot((180, 60))
+    s.wire((180, 60), (180, 100), (192, 100))
+    s.res(212, 100, "R71 220 Ω")
+    s.load((244, 100), "C63 47 pF", side=-1)
+    b = s.gate("nand", 130, 150, "IC24", below=True)
+    s.wire(p["RD"], b["i"][0])
+    s.probe((100, 143), "RD")
+    s.wire((114, 157), b["i"][1])
+    s.text(111, 168, "WR", "end", "m")
+    c = s.gate("nand", 200, 193, "IC24", below=True)
+    s.wire(b["o"], (182, 150), (182, 186), c["i"][0])
+    s.wire(p["A15"], c["i"][1])
+    s.probe((120, 200), "A15")
+    d = s.gate("or", 300, 107, "IC23")
+    s.wire((232, 100), d["i"][0])
+    s.wire(c["o"], (272, 193), (272, 114), d["i"][1])
+    s.wire(d["o"], (348, 107), (348, 150), (358, 150))
+    s.probe((348, 129), "select", dx=9, dy=4, a="start")
+    s.res(378, 150, "R70 220 Ω", side=-1)
+    s.load((410, 150), "C64 100 pF")
+    g = s.gate("or", 470, 100, "IC23")
+    s.wire((398, 150), (440, 150), (440, 107), g["i"][1])
+    s.wire((452, 93), g["i"][0])
+    s.wire(g["o"], (535, 100))
+    s.probe((517, 100), "CAS")
+
+
+def nmi_line(s, rup, cc, schmitt):
+    p = s.chip(8, 40, 100, 150, right=[("MREQ", 30), ("NMI", 110)], above=True)
+    g = s.gate("buf", 80, 150, schmitt=schmitt, flip=True)
+    s.wire((108, 150), g["i"][0])
+    s.wire(g["o"], (24, 150))
+    s.probe((36, 150), "NMI pad, core side", "core side", dx=-10, dy=18, a="start")
+    s.text(58, 181, "Schmitt-trigger pad" if schmitt else "plain input pad", "middle", "m")
+    s.wire(p["MREQ"], (440, 70))
+    s.probe((160, 70), "MREQ")
+    s.load((410, 70), "30 pF")
+    s.wire(p["NMI"], (392, 150))
+    s.probe((215, 150), "NMI line")
+    s.cap(262, 104, f"{cc} pF\nbetween the tracks", v=True, dash=True, lead=34, side=-1)
+    s.wire((262, 138), (262, 150), dash=True)
+    s.dot((262, 70))
+    s.dot((262, 150))
+    s.pull((330, 150), rup)
+    s.load((160, 150), "15 pF")
+    s.switch((392, 150), "a button or an\nopen collector\nlets go")
+
+
+@circuit("spectrum_nmi_release", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
+def _(s):
+    nmi_line(s, "R28 10 kΩ", "1 / 2 / 4", False)
+
+
+@circuit("spectrum_nmi_release_pullup", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
+def _(s):
+    nmi_line(s, "2.2 kΩ", "2 / 4", False)
+
+
+@circuit("chip_nmi_schmitt", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
+def _(s):
+    nmi_line(s, "R28 10 kΩ", "2 / 4 / 8", True)
+
+
+# --------------------------------------------------------- ZX Spectrum 128K
+@circuit("spectrum128_ay", ["RD", "BDIR", "PSG", "BDIR, NMOS Z80"], h=200)
+def _(s):
+    p = s.chip(8, 30, 62, 160, right=[("RD", 30), ("IORQ", 120)])
+    s.wire(p["RD"], (142, 60))
+    s.probe((112, 60), "RD")
+    s.res(162, 60, "R124 470 Ω")
+    a = s.box(330, 35, 120, 50, "AY-3-8912", left=[("BDIR", 25)])
+    s.wire((182, 60), a["BDIR"])
+    s.probe((282, 60), ["BDIR", "BDIR, NMOS Z80"], "BDIR")
+    s.dot((232, 60))
+    s.wire((232, 60), (232, 86))
+    s.diode(232, 102, "D27", v=True)
+    q = s.box(130, 125, 72, 50, "PAL", "25 ns", left=[(" ", 25)], right=[("", 25)])
+    s.wire(p["IORQ"], q[" "])
+    s.wire((214, 150), (232, 150), (232, 118))
+    s.probe((250, 150), "PSG", dy=4, dx=10, a="start")
+    s.wire((232, 150), (250, 150))
+
+
+# ---------------------------------------------------------------------- MSX
+@circuit("msx_inta_decode", ["IORQ", "M1", "M1 buffered", "Y4"], h=195)
+def _(s):
+    p = s.chip(8, 30, 62, 130, right=[("IORQ", 30), ("M1", 100)])
+    u = s.box(270, 35, 84, 142, "U22", "74LS138", left=[("enable, low", 25), ("enable, high", 95)], right=[("Y4", 60)])
+    s.wire(p["IORQ"], u["enable, low"])
+    s.probe((120, 60), "IORQ")
+    g = s.gate("buf", 150, 130, "U40 74LS367", below=True)
+    s.wire(p["M1"], g["i"][0])
+    s.probe((112, 130), "M1")
+    s.wire(g["o"], u["enable, high"])
+    s.probe((218, 130), "M1 buffered")
+    a = s.box(396, 70, 66, 50, "PSG", left=[("BDIR", 25)])
+    s.wire(u["Y4"], a["BDIR"])
+    s.probe((375, 95), "Y4")
+
+
+# ----------------------------------------------------------- Amstrad CPC464
+@circuit("cpc464_expansion_line", ["pin", "far end"], h=150)
+def _(s):
+    p = s.chip(8, 40, 62, 70, right=[("IORQ", 35)])
+    s.wire(p["IORQ"], (170, 75))
+    s.probe((106, 75), "pin")
+    s.load((142, 75), "20 pF,\n2 LS inputs", side=-1)
+    s.tline(170, 75, 330, "ribbon cable, 100 Ω, 0.5 / 1 m")
+    g = s.gate("buf", 410, 75, "2 LS inputs", dash=True)
+    s.wire((330, 75), g["i"][0])
+    s.probe((350, 75), "far end")
+    s.load((385, 75), "15 pF")
+
+
+def write_latch(s, bufs, g1, g2, other, ic, part):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 60), ("D0-D7", 140)])
+    x = 82
+    if bufs:
+        a, b = s.gate("buf", 122, 60), s.gate("buf", 122, 90, bufs, below=True)
+        s.wire(p["WR"], a["i"][0])
+        s.wire(p["IORQ"], b["i"][0])
+        x = 144
+    o1 = s.gate("or", x + 68, 75, g1)
+    s.wire((x, 60), (x + 46, 60), (x + 46, 68), o1["i"][0])
+    s.wire((x, 90), (x + 46, 90), (x + 46, 82), o1["i"][1])
+    s.probe((102, 60), "WR")
+    s.probe((102, 90), "IORQ", dy=17)
+    o2 = s.gate("or", x + 148, 82, g2)
+    s.wire(o1["o"], o2["i"][0])
+    s.wire((x + 136, 89), o2["i"][1])
+    s.text(x + 133, 100, other, "end", "m")
+    u = s.box(360, 50, 100, 150, ic, part, left=[("CLK", 32), ("D", 120)])
+    s.wire(o2["o"], u["CLK"])
+    s.probe((332, 82), "latch clock", dy=18, a="end", dx=8)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
+
+
+@circuit("cpc464_printer_latch", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    write_latch(s, None, "IC112 74LS32", "IC112", "A12", "IC106", "74LS273\nprinter port")
+
+
+# ----------------------------------------------------------- TRS-80 Model I
+@circuit("trs80_port_ff_latch", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    write_latch(s, "74LS367", "Z25 74LS32", "Z36", "port FF", "Z59", "74LS175\ncassette")
+
+
+@circuit("trs80_halt_nmi", ["HALT", "NMI", "NMI pad, core side"], h=195)
+def _(s):
+    p = s.chip(8, 30, 84, 150, right=[("HALT", 35), ("NMI", 120)])
+    a = s.gate("nand", 180, 72, "Z53 74LS132")
+    s.wire(p["HALT"], a["i"][0])
+    s.probe((128, 65), "HALT")
+    s.wire((160, 79), a["i"][1])
+    s.text(157, 92, "reset switch", "end", "m")
+    b = s.gate("nor", 270, 72, "Z37 74LS02")
+    s.wire(a["o"], (250, 72), (250, 65), b["i"][0])
+    s.wire((250, 72), (250, 79), b["i"][1])
+    s.dot((250, 72))
+    s.wire(b["o"], (340, 72), (340, 150), p["NMI"])
+    s.probe((225, 150), "NMI")
+    s.probe((24, 150), "NMI pad, core side", "core side", dx=-10, dy=18, a="start")
+
+
+# -------------------------------------------------------------- NEC PC-8801
+@circuit("pc8801_dma_handover", ["MREQ", "LS244 output", "chip's enable, core side"], h=195)
+def _(s):
+    p = s.chip(8, 44, 84, 76, right=[("MREQ", 36)])
+    s.probe((24, 80), "chip's enable, core side", "enable", dx=-10, dy=18, a="start")
+    g = s.gate("buf", 320, 80, "LS244", below=True)
+    s.wire(p["MREQ"], g["i"][0])
+    s.probe((128, 80), "MREQ")
+    s.pull((170, 80), "5.1 kΩ")
+    u = s.box(196, 128, 88, 46, "8257", "DMA controller", top=[("MEMR", 44)])
+    s.wire(u["MEMR"], (240, 80))
+    s.dot((240, 80))
+    s.wire(g["o"], (430, 80))
+    s.probe((385, 80), "LS244 output")
+    s.text(430, 96, "to the board", "end", "m")
+
+
+# ----------------------------------------------------------------- Sharp X1
+@circuit("x1_dram_strobes", ["MREQ", "RFSH", "RAS", "RFSH inverted", "preset"], h=200)
+def _(s):
+    p = s.chip(8, 30, 62, 150, right=[("MREQ", 30), ("RFSH", 120)])
+    a = s.gate("or", 200, 53, "IC73 74F32")
+    s.wire(p["MREQ"], a["i"][1])
+    s.wire((180, 60), (180, 46), a["i"][0])
+    s.dot((180, 60))
+    s.probe((112, 60), "MREQ")
+    r = s.box(344, 35, 116, 36, "8 x DRAM", left=[("RAS", 18)])
+    s.wire(a["o"], r["RAS"])
+    s.probe((290, 53), "RAS")
+    b = s.gate("inv", 132, 150, "IC69 74LS540", below=True)
+    s.wire(p["RFSH"], b["i"][0])
+    s.probe((106, 150), "RFSH")
+    c = s.gate("nor", 262, 125, "IC47 74LS27", ins=3)
+    s.wire((150, 60), (150, 116), c["i"][0])
+    s.dot((150, 60))
+    s.wire(b["o"], (232, 150), (232, 125), c["i"][1])
+    s.probe((196, 150), "RFSH inverted")
+    s.wire((246, 134), c["i"][2])
+    s.wire((246, 134), (246, 168))
+    s.text(246, 180, "ROM select", "middle", "m")
+    f = s.box(344, 105, 116, 40, "IC89 74S74", "CAS flip-flops", left=[("PRE", 20)])
+    s.wire(c["o"], f["PRE"])
+    s.probe((316, 125), "preset")
+
+
+# ------------------------------------------------------------ Commodore 128
+@circuit("c128_bus_handover", ["BUSAK", "AEC", "line, Z80 drives 0", "line, Z80 drives 1"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("BUSAK", 30), ("A0-A15", 140)])
+    a = s.gate("inv", 122, 60, "U37 7406", below=True)
+    s.wire(p["BUSAK"], a["i"][0])
+    s.probe((102, 60), "BUSAK")
+    s.pull((190, 60), "RP2 1 kΩ")
+    b = s.gate("and", 240, 67, "U61 74LS08", below=True)
+    s.wire(a["o"], b["i"][0])
+    s.wire((224, 74), b["i"][1])
+    u = s.box(352, 40, 108, 160, "8502", "lets go 40 ns\nafter AEC", left=[("AEC", 27), ("A0-A15", 130)])
+    s.wire(b["o"], u["AEC"])
+    s.probe((305, 67), "AEC")
+    s.wire(p["A0-A15"], u["A0-A15"])
+    s.probe((150, 170), ["line, Z80 drives 0", "line, Z80 drives 1"], "address line")
+    s.load((240, 170), "60 pF")
+
+
+# ---------------------------------------------------------- Z-80 SoftCard
+@circuit("softcard_bus_enable", ["RFSH", "BUSAK", "U1 output", "buffer enable"], h=205)
+def _(s):
+    p = s.chip(8, 30, 62, 80, right=[("RFSH", 25), ("BUSAK", 55)])
+    a = s.gate("nand", 150, 70, "U1 74LS00")
+    s.wire(p["RFSH"], (126, 55), (126, 63), a["i"][0])
+    s.wire(p["BUSAK"], (126, 85), (126, 77), a["i"][1])
+    s.probe((104, 55), "RFSH")
+    s.probe((104, 85), "BUSAK", dy=17)
+    o = s.gate("or", 310, 77, "U3 74LS32")
+    s.wire(a["o"], o["i"][0])
+    s.probe((205, 70), "U1 output", dy=18)
+    s.dot((232, 70))
+    u = s.box(248, 140, 84, 40, "U1, U2", "DMA request", left=[(" ", 20)], right=[("", 20)])
+    s.wire((232, 70), (232, 160), u[" "])
+    s.wire((344, 160), (452, 160))
+    s.text(452, 176, "Apple's DMA line", "end", "m")
+    s.pull((410, 160), "1 kΩ")
+    s.dot((366, 160))
+    s.wire((366, 160), (366, 118), (288, 118), (288, 84), o["i"][1])
+    s.wire(o["o"], (452, 77))
+    s.probe((400, 77), "buffer enable")
+    s.text(452, 93, "U13's enable", "end", "m")
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    for name in C:
+        open(os.path.join(out, name + ".circuit.svg"), "w").write(svg(name, name))

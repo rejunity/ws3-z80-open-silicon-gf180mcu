@@ -8,6 +8,9 @@ Runs every scenario of scenarios.py at the three process corners in ngspice
   README.md      the table of them, with what each scenario is and where its
                  circuit comes from
   <scenario>.svg the waveforms the verdict was read from
+  <scenario>.circuit.svg  the circuit simulated, drawn (circuits.py)
+  <scenario>.json         the waveforms as numbers, every corner and every
+                          variant simulated, for the site's plots
 
 A scenario watches nodes: how often each switches at TTL levels (under
 0.8 V / over 2.0 V) in a window against how often it should, and how far it
@@ -36,10 +39,10 @@ import argparse, concurrent.futures, json, os, sys, tempfile, time, traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "spice"))
-import bench, scenarios, svgplot  # noqa: E402
+import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
-META = ("machine", "title", "what", "source", "expect", "reading", "risk", "found")
+META = ("machine", "title", "what", "source", "expect", "reading", "tab", "ask", "answer", "whatif")
 MACHINES = ["chip", "ZX81", "ZX Spectrum 48K", "ZX Spectrum 128K", "MSX (Philips VG8020)", "Amstrad CPC464",
             "TRS-80 Model I", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "any board"]
 
@@ -60,7 +63,7 @@ def differs(new, old, path=""):
     out = []
     if isinstance(new, dict):
         for k, v in new.items():
-            if k in ("waves", "seconds"):
+            if k in ("waves", "seconds", "views", "view"):
                 continue
             if not isinstance(old, dict) or k not in old:
                 out.append(f"{path}/{k}: new")
@@ -97,6 +100,49 @@ def plot(name, sc, res, out):
                       w=520, h=300, title=f"{sc['machine']}: {sc['title']}")
 
 
+def thin(pts, eps=0.012):
+    """the points a plot needs: none of those left out is over eps V off the line drawn without it"""
+    keep, stack = {0, len(pts) - 1}, [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ta, va), (tb, vb) = pts[a], pts[b]
+        worst, at = eps, None
+        for i in range(a + 1, b):
+            t, v = pts[i]
+            d = abs(v - (va + (vb - va) * (t - ta) / (tb - ta) if tb > ta else va))
+            if d > worst:
+                worst, at = d, i
+        if at is not None:
+            keep.add(at)
+            stack += [(a, at), (at, b)]
+    return [pts[i] for i in sorted(keep)]
+
+
+def waveforms(name, res, out):
+    """<scenario>.json: {"signals": [in the order of their colours], "default": a view's label,
+    "corners": {corner: [{"label", "traces": [{"name", "t": [ns from the view's start], "v": [V]}]}]}}"""
+    sig = circuits.signals(name)
+    doc = {"signals": sig, "default": None, "corners": {}}
+    for corner, r in res.items():
+        views = r.get("views") or {}
+        doc["default"] = r.get("view") or next(iter(views), None)
+        doc["corners"][corner] = []
+        for label, v in views.items():
+            traces = []
+            for nm in sorted(v["traces"], key=sig.index):          # (a name circuits.py does not draw stops here)
+                pts = thin(v["traces"][nm])
+                traces.append({"name": nm, "t": [round(t - v["t0"], 2) for t, _ in pts], "v": [round(y, 3) for _, y in pts]})
+            doc["corners"][corner].append({"label": label, "traces": traces})
+    with open(os.path.join(out, name + ".json"), "w") as f:
+        json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
+        f.write("\n")
+
+
+def drawings(doc, out):
+    for name, s in doc["scenarios"].items():
+        open(os.path.join(out, name + ".circuit.svg"), "w").write(circuits.svg(name, f"{s['machine']}: {s['title']}"))
+
+
 def fig(v):
     return f"{v:.2f}" if isinstance(v, float) else str(v)
 
@@ -122,8 +168,10 @@ def readme(doc, out):
             if s["machine"] != m:
                 continue
             L += ["", f"## {name}", "", f"**{m}: {s['title']}.** {s['what']}", "", f"Circuit: {s['source']}", ""]
-            if s.get("risk"):
-                L += [f"What could happen: {s['risk']}", "", f"Found: {s['found']}", ""]
+            if s.get("ask"):
+                L += [f"{s['ask']} {s['answer']}", ""]
+            if os.path.exists(os.path.join(out, name + ".circuit.svg")):
+                L += [f"![the circuit simulated]({name}.circuit.svg)", ""]
             if os.path.exists(os.path.join(out, name + ".svg")):
                 L += [f"![{name}]({name}.svg)", ""]
             corners = [k for k in ("tt", "ss", "ff") if k in s["corners"] and "error" not in s["corners"][k]]
@@ -207,19 +255,27 @@ def main():
                     print(f"  differs from results.json: {n} {k} {b}")
                 rc = rc or (1 if bad else 0)
         if not same:
-            plot(n, s, {k: r for k, r in entry["corners"].items() if "error" not in r}, a.out)
+            ok = {k: r for k, r in entry["corners"].items() if "error" not in r}
+            plot(n, s, ok, a.out)
+            if set(ok) == {"tt", "ss", "ff"}:
+                waveforms(n, ok, a.out)
         for k in corners:
-            entry["corners"][k].pop("waves", None)
+            for x in ("waves", "views", "view"):
+                entry["corners"][k].pop(x, None)
         doc["scenarios"][n] = entry
     doc["scenarios"] = {n: doc["scenarios"][n] for n in scenarios.ALL if n in doc["scenarios"]}
     for n, e in doc["scenarios"].items():           # the text of scenarios that were not run this time, too
+        for k in ("risk", "found"):
+            e.pop(k, None)
         e.update({k: scenarios.ALL[n][k] for k in META if k in scenarios.ALL[n]})
+    doc["palette"] = draw.PALETTE
     doc["machines"] = [{"name": m, "schematics": [list(x) for x in scenarios.SCHEMATICS.get(m, [])]} for m in MACHINES
                        if any(e["machine"] == m for e in doc["scenarios"].values())]
     if not same:
         with open(old_path, "w") as f:
             json.dump(doc, f, indent=1)
             f.write("\n")
+        drawings(doc, a.out)
         readme(doc, a.out)
     print("glitch: " + ("FAIL" if rc else "PASS, every scenario is as declared"))
     return rc

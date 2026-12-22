@@ -51,9 +51,9 @@ Schematics the boards were read from:
 
 Circuit: the chip (final netlist, OpenSTA arrivals, PDK pad netlist); no board
 
-What could happen: The data pads' enable falls on the same clock edge on which the data behind them changes: the pad could drive the new value before it lets go.
+Does a data pad drive the next value before it lets go? Yes, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF and floats there, half a clock after WR has risen. No logic level is reached.
 
-Found: It does, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, half a clock after WR has risen.
+![the circuit simulated](chip_data_release.circuit.svg)
 
 ![chip_data_release](chip_data_release.svg)
 
@@ -81,9 +81,9 @@ The pin is pushed for 1.4 to 3.8 ns and moves 0.5 to 0.6 V at 30 pF, under 0.2 V
 
 Circuit: the chip; a 10 kohm pull on the pin stands for whatever held the floating bus
 
-What could happen: The address pads are turned on as a new address arrives: the old address could be driven first.
+Is the old address driven first when the address pads turn on? No: the address is at the pad 0.1 to 4.2 ns before its enable, and the pin moves under 0.1 V.
 
-Found: The address is at the pad 0.1 to 4.2 ns before its enable; the pin moves under 0.1 V.
+![the circuit simulated](chip_address_takeup.circuit.svg)
 
 ![chip_address_takeup](chip_address_takeup.svg)
 
@@ -108,9 +108,9 @@ Found: The address is at the pad 0.1 to 4.2 ns before its enable; the pin moves 
 
 Circuit: the chip; no board
 
-What could happen: A strobe let go for a bus grant, or taken up after it, could dip: the 6510's R/W on a C64.
+Do MREQ, IORQ, RD and WR dip when they are let go and taken back? No: let go high and taken up high, the pin stays at the supply.
 
-Found: MREQ, IORQ, RD and WR are let go high and taken up high; the pin stays at the supply.
+![the circuit simulated](chip_strobe_grant.circuit.svg)
 
 ![chip_strobe_grant](chip_strobe_grant.svg)
 
@@ -129,9 +129,9 @@ Found: MREQ, IORQ, RD and WR are let go high and taken up high; the pin stays at
 
 Circuit: the chip (final netlist, OpenSTA arrivals, PDK pad netlist); no board
 
-What could happen: BUSAK falls on the clock edge on which the chip lets its bus go: it could tell another bus master to drive while a pad is still driving.
+Does BUSAK say "the bus is yours" while a bus pad still drives? No: BUSAK is low 0.8 to 2.4 ns after the last pad has let go.
 
-Found: With BUSAK at its earliest on 15 pF and the last pad at its latest, BUSAK passes 1.3 V 0.8 to 2.4 ns after that pad has let go.
+![the circuit simulated](chip_busak_release.circuit.svg)
 
 ![chip_busak_release](chip_busak_release.svg)
 
@@ -156,9 +156,9 @@ BUSAK reaches a TTL low 0.8 to 2.4 ns after the last pad has let go, on a light 
 
 Circuit: the chip; no board
 
-What could happen: A slow or noisy CLK edge could clock the core twice.
+Can a slow or noisy CLK edge clock the core twice? No: one core clock per edge at 30 ns to 2 µs with 0.3 V of noise. The pad's hysteresis is 0.30 to 0.35 V.
 
-Found: One core clock per edge with edges of 30 ns to 2 us and 0.3 V of noise; the pad's hysteresis is 0.30 to 0.35 V.
+![the circuit simulated](chip_clock_slow_edge.circuit.svg)
 
 ![chip_clock_slow_edge](chip_clock_slow_edge.svg)
 
@@ -182,9 +182,9 @@ The pad's hysteresis is the figure to hold a board's clock against: noise on a s
 
 Circuit: the chip; no board
 
-What could happen: Two pins that change on one clock edge in opposite directions (MREQ rising as RFSH falls): a gate on both could see a sliver.
+Two pins change on one clock edge in opposite directions: which gets there first? The rising one, by 4 to 8 ns at equal loads: both are high that long, and never both low.
 
-Found: A rising pin passes 1.3 V 4 to 8 ns before a falling one at equal loads: both are high that long, and never both low unless the rising pin carries several times the load.
+![the circuit simulated](chip_same_edge_order.circuit.svg)
 
 ![chip_same_edge_order](chip_same_edge_order.svg)
 
@@ -218,9 +218,9 @@ A rising pin passes 1.3 V before a falling one with the same load: the active-lo
 
 Circuit: Sinclair drawing SRC 049 (TR2, R5, R6, C7); the ULA's output is a model, weak and strong
 
-What could happen: The transistor clock stage's edges at the CLK pad: a second core clock.
+Does TR2's clock stage give the core one clock per edge? Yes: full swing, 14 ns rise.
 
-Found: Full swing, 14 ns rise; one core clock per edge.
+![the circuit simulated](zx81_clock.circuit.svg)
 
 ![zx81_clock](zx81_clock.svg)
 
@@ -242,9 +242,9 @@ Found: Full swing, 14 ns rise; one core clock per edge.
 
 Circuit: Sinclair drawing SRC 049 (TR1 ZTX313, R1, C1, R17); the ULA's NMI output is a model
 
-What could happen: HALT's edge goes through C1 and TR1 into the NMI line while the ULA holds it low: a second falling edge on NMI.
+HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI? Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL).
 
-Found: The line is lifted to 1.7 to 2.8 V for 19 to 36 ns (weak ULA model) and the pad's core side follows. The chip takes no second NMI: no clock edge sees so short a high, and its NMI latch is held clear during the response (nmi_window.py).
+![the circuit simulated](zx81_halt_nmi_wait.circuit.svg)
 
 ![zx81_halt_nmi_wait](zx81_halt_nmi_wait.svg)
 
@@ -276,9 +276,9 @@ The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line
 
 Circuit: Sinclair service manual drawing, issue 3B (TR3, R24, R25, R73, C67); the ULA's output is a model
 
-What could happen: The transistor clock stage's edges at the CLK pad, and the ULA holding the clock: a second core clock.
+One core clock per edge from TR3, also while the ULA holds the clock? Yes: full swing, 8 ns rise.
 
-Found: Full swing, 8 ns rise; one core clock per edge, through the hold too.
+![the circuit simulated](spectrum_clock.circuit.svg)
 
 ![spectrum_clock](spectrum_clock.svg)
 
@@ -300,9 +300,9 @@ Found: Full swing, 8 ns rise; one core clock per edge, through the hold too.
 
 Circuit: Sinclair service manual drawing, issue 3B (R1-R8 470R, R9-R16 8k2); capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V
 
-What could happen: The data pads behind R1-R8: the push at the end of a write, and the CPU writing a 1 while the video RAM drives a 0 for the ULA on the other side.
+Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM? No. With the RAM driving 0 against the chip's 1 the ULA reads 0.6 to 0.9 V (0.2 V with an NMOS Z80), 6 to 9 mA through the resistor.
 
-Found: No extra switching. The ULA reads the RAM's 0 at 0.6 to 0.9 V against the chip (0.2 V against the NMOS reference), with 6 to 9 mA through the resistor.
+![the circuit simulated](spectrum_data_bus.circuit.svg)
 
 ![spectrum_data_bus](spectrum_data_bus.svg)
 
@@ -327,9 +327,9 @@ Found: No extra switching. The ULA reads the RAM's 0 at 0.6 to 0.9 V against the
 
 Circuit: Sinclair service manual drawing, issue 3B, and its Fig. 1.2 (IC23 74LS32, IC24 74LS00, R70, R71, C63, C64; IC15-IC22 4532 / 3732); gate delays 10 ns; capacitances of the RAS and CAS lines are assumptions
 
-What could happen: RAS, the address multiplexers' select and CAS of the upper 32K are gates and two RC delays on MREQ, RD, WR and A15: pins that change on one clock edge with a different skew could make a sliver of CAS or cut the row address short.
+MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select or CAS? No: RAS switches twice a fetch, the select and CAS once. The select follows RAS by 26 to 29 ns, CAS the select by 44 to 50 ns.
 
-Found: RAS falls and rises twice, the select and CAS once. The select follows RAS by 26 to 29 ns and CAS the select by 44 to 50 ns; nothing but RAS moves in the refresh.
+![the circuit simulated](spectrum_upper_ram.circuit.svg)
 
 ![spectrum_upper_ram](spectrum_upper_ram.svg)
 
@@ -351,9 +351,9 @@ Found: RAS falls and rises twice, the select and CAS once. The select follows RA
 
 Circuit: Sinclair service manual drawing, issue 3B (R28 10k; NMI at the CPU and edge connector only); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them)
 
-What could happen: NMI rises slowly on R28 when it is let go; MREQ falling beside it can take it back under the pad's threshold: a second NMI from one press.
+NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI? Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. The coupling is a guess.
 
-Found: With 1 pF between the tracks, never. With 2 pF, for 8 to 12 ns of release timing at the typical and fast corners, one or two releases in a hundred; with 4 pF for 24 ns or more at every corner. The coupling is a guess, and what an NMOS Z80 does with so short a dip is not known.
+![the circuit simulated](spectrum_nmi_release.circuit.svg)
 
 ![spectrum_nmi_release](spectrum_nmi_release.svg)
 
@@ -385,9 +385,9 @@ Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI a
 
 Circuit: as spectrum_nmi_release; the pull-up is the remedy tried
 
-What could happen: The same, with the pull-up an adapter could add.
+Does a 2.2 kΩ pull-up on NMI cure it? Yes: no second NMI with 2 or 4 pF between the tracks.
 
-Found: On 2.2k no release timing gives a second NMI, with 2 pF or with 4 pF.
+![the circuit simulated](spectrum_nmi_release_pullup.circuit.svg)
 
 ![spectrum_nmi_release_pullup](spectrum_nmi_release_pullup.svg)
 
@@ -415,9 +415,9 @@ On 2.2k the line is well past the threshold by the time MREQ moves it: no releas
 
 Circuit: as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s
 
-What could happen: The same, with the Schmitt pad a later chip could give NMI in place of this one's plain input.
+Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it? Only in part: none at 2 pF, a second NMI again from 4 pF.
 
-Found: None with 2 pF at any corner; with 4 pF at the typical and fast corners, with 8 pF at all three: the Schmitt pad doubles the coupling it takes.
+![the circuit simulated](chip_nmi_schmitt.circuit.svg)
 
 ![chip_nmi_schmitt](chip_nmi_schmitt.svg)
 
@@ -450,9 +450,9 @@ With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none a
 
 Circuit: Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates
 
-What could happen: RD reaches the sound chip's BDIR through R124 and D27, and the PAL pulls it down one delay late: a BDIR pulse at the end of every register read.
+RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read? Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known.
 
-Found: BDIR goes to 3.4 to 5.0 V and stays over 2.0 V for 15 to 20 ns with the chip; the NMOS reference stays under 1.7 V, but is too weak a reference here. BDIR rests at 0.8 V. What the AY does with it is not known.
+![the circuit simulated](spectrum128_ay.circuit.svg)
 
 ![spectrum128_ay](spectrum128_ay.svg)
 
@@ -481,9 +481,9 @@ The board makes this pulse with any Z80: the question is its height. The chip's 
 
 Circuit: Philips VG8020 service manual (U22 74LS138 pins 4 and 6, U40 74LS367)
 
-What could happen: At the end of an interrupt acknowledge IORQ and M1 rise on one clock edge, and M1 reaches the decoder through a buffer: were IORQ the later, an I/O select would pulse.
+IORQ and M1 rise on one clock edge and M1 passes a buffer: does the I/O decoder pulse? No: IORQ is high 1 to 9 ns before M1's copy, and no select moves.
 
-Found: IORQ is high 7 to 9 ns before M1's copy (1 to 3 ns with a 4 ns buffer); no select moves.
+![the circuit simulated](msx_inta_decode.circuit.svg)
 
 ![msx_inta_decode](msx_inta_decode.svg)
 
@@ -505,9 +505,9 @@ Found: IORQ is high 7 to 9 ns before M1's copy (1 to 3 ns with a 4 ns buffer); n
 
 Circuit: Amstrad CPC464 service manual (expansion connector wired to the Z80 pins); cable and loads are assumptions
 
-What could happen: IORQ runs unbuffered down the expansion cable: reflections of the pad's edge could cross the threshold twice at the far end.
+IORQ runs unbuffered down a ribbon cable: do reflections cross the threshold twice? No: it over- and undershoots to -0.5 and 6.1 V and switches once per edge.
 
-Found: It over- and undershoots, to -0.5 and 6.1 V at the fast corner, and switches once per edge.
+![the circuit simulated](cpc464_expansion_line.circuit.svg)
 
 ![cpc464_expansion_line](cpc464_expansion_line.svg)
 
@@ -529,9 +529,9 @@ Found: It over- and undershoots, to -0.5 and 6.1 V at the fast corner, and switc
 
 Circuit: Amstrad CPC464 service manual (IC112 74LS32 pins 1-3 and 11-13, IC106 74LS273); gate delays are the datasheet's maxima; bus capacitances are assumptions
 
-What could happen: The printer latch is clocked by the end of the write, two gates after WR and IORQ rise: it holds the right byte only if the CPU keeps its data that long.
+The latch is clocked two gates after the write ends: is the data still there? Yes: for 66 to 69 ns after the latch's clock. The latch needs 5.
 
-Found: With both gates at their slowest the data pin is still at its level 66 to 69 ns after the latch's clock; the latch needs 5.
+![the circuit simulated](cpc464_printer_latch.circuit.svg)
 
 ![cpc464_printer_latch](cpc464_printer_latch.svg)
 
@@ -553,9 +553,9 @@ Found: With both gates at their slowest the data pin is still at its level 66 to
 
 Circuit: TRS-80 Model I technical manual, sheet 1 (Z53 pins 1-3, Z37 pins 11-13, Z40 pin 17)
 
-What could happen: HALT drives the CPU's own NMI through two gates: any glitch on HALT is an NMI.
+HALT drives the CPU's own NMI through two gates: any extra edge? No: NMI follows HALT by about 27 ns, once each way.
 
-Found: NMI follows HALT by about 27 ns, once each way.
+![the circuit simulated](trs80_halt_nmi.circuit.svg)
 
 ![trs80_halt_nmi](trs80_halt_nmi.svg)
 
@@ -574,9 +574,9 @@ Found: NMI follows HALT by about 27 ns, once each way.
 
 Circuit: TRS-80 Technical Reference Handbook, sheet 2 (Z25 and Z36 74LS32, Z59 74LS175; the strobes through the 74LS367 buffers of sheet 1); gate delays are the datasheet's maxima; bus capacitances are assumptions
 
-What could happen: The cassette and video-mode latch is clocked by the end of the write, three gates after WR and IORQ rise: it holds the right bits only if the CPU keeps its data that long.
+The latch is clocked three gates after the write ends: is the data still there? Yes: for 205 to 209 ns after the latch's clock. The latch needs 5.
 
-Found: With the gates at their slowest the data pin is still at its level 205 to 209 ns after the latch's clock; the latch needs 5.
+![the circuit simulated](trs80_port_ff_latch.circuit.svg)
 
 ![trs80_port_ff_latch](trs80_port_ff_latch.svg)
 
@@ -598,9 +598,9 @@ Found: With the gates at their slowest the data pin is still at its level 205 to
 
 Circuit: PC-8801 schematic as traced by Shuwa (8257 on the Z80's pins, 5.1 kohm pull-ups, LS244); the 8257's output is a model
 
-What could happen: MREQ is let go to the 8257 DMA controller and taken back: a dip while neither drives it would be a memory cycle.
+MREQ is let go to the DMA controller and taken back: does it dip while nobody drives it? No: it stays at the supply, and the buffer behind it shows only the 8257's own pulse.
 
-Found: MREQ stays at the supply while it floats; the buffer behind it shows only the 8257's own pulse.
+![the circuit simulated](pc8801_dma_handover.circuit.svg)
 
 ![pc8801_dma_handover](pc8801_dma_handover.svg)
 
@@ -620,9 +620,9 @@ Found: MREQ stays at the supply while it floats; the buffer behind it shows only
 
 Circuit: Sharp X1 (CZ-800C) schematic, sheet 1 (IC73 74F32, IC47 74LS27, IC69 74LS540, IC89 74S74)
 
-What could happen: RAS comes from MREQ, the CAS flip-flops' preset from MREQ and RFSH, which change on one clock edge: a sliver would be an extra RAM cycle.
+MREQ rises as RFSH falls on one clock edge: a sliver on RAS or on the CAS flip-flops' preset? No: both switch as often as the fetch asks, and the preset stays at 0 V through the refresh.
 
-Found: RAS and the preset switch as often as the fetch asks; the preset stays at 0 V through the refresh.
+![the circuit simulated](x1_dram_strobes.circuit.svg)
 
 ![x1_dram_strobes](x1_dram_strobes.svg)
 
@@ -641,9 +641,9 @@ Found: RAS and the preset switch as often as the fetch asks; the preset stays at
 
 Circuit: C128 schematic 310378 rev 7A (U37, U61, U31, RP2 1k, RP7 3k3); the 8502's outputs and its AEC delay are models
 
-What could happen: BUSAK turns the 8502's address drivers off and on through a 7406 and a 74LS08, the closest relative of the C64's AEC race: both CPUs can drive the address bus, and a dip on WR sets a write latch.
+The Z80 and the 8502 share the address bus through BUSAK and AEC: a line switching twice, or a false write? No: each line changes once. Taking the bus back, the chip drives against the 8502 for about 70 ns (11 to 20 mA); WR and the write latch do not move.
 
-Found: Taking the bus back, the chip drives against the 8502 for about 70 ns: a high sits at 0.8 to 4.1 V with 11 to 20 mA. Each line changes once; WR and the write latch do not move.
+![the circuit simulated](c128_bus_handover.circuit.svg)
 
 ![c128_bus_handover](c128_bus_handover.svg)
 
@@ -671,9 +671,9 @@ The fight is the board's own, with any Z80: what changes is its outcome. The ref
 
 Circuit: Microsoft SoftCard rev E schematic (U1 74LS00, U3 74LS32, U2 74LS05, U13 74LS367); the Apple's DMA pull-up (1 kohm) and capacitance (60 pF) are assumptions
 
-What could happen: The card's bus enable is a NAND of RFSH and BUSAK, which change on one clock edge at a bus grant.
+RFSH rises as BUSAK falls on one clock edge: does the NAND of the two turn the card's buffers on? No: both are high for 1.7 to 3.7 ns, and the NAND does not answer.
 
-Found: Both are high for 1.7 to 3.7 ns; the NAND's output does not answer.
+![the circuit simulated](softcard_bus_enable.circuit.svg)
 
 ![softcard_bus_enable](softcard_bus_enable.svg)
 

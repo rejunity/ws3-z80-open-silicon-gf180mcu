@@ -10,6 +10,13 @@ This directory asks the same of this chip on the machines it will be plugged int
 the board's logic behind it, switch twice where it should switch once, or move when it should hold?
 What it found is in [`docs/glitch/README.md`](../docs/glitch/README.md), which `run.py` writes.
 
+For each scenario `run.py` leaves in `docs/glitch/`: its verdicts and figures (`results.json`), its
+circuit drawn (`<name>.circuit.svg`, from `circuits.py` with `draw.py`'s symbols; a dot on every node
+that is plotted, in its trace's colour), its waveforms as a figure of the three corners
+(`<name>.svg`) and as numbers (`<name>.json`: the same windows, thinned to what a plot shows), which
+the [site](https://rejunity.github.io/z80-from-schematics/#boards) draws as one plot with a switch
+for the corner and for the case.
+
 ## The checks
 
 | | Asks | On | Run by |
@@ -125,6 +132,9 @@ A single scenario: `python3 glitch/run.py --only zx81_halt --corners tt --out bu
 
 To add a machine: follow its Z80's pins on the schematic, write the circuit as a function in
 `scenarios.py` (the others are ten to forty lines each), say in `source` what is from the drawing
-and what is assumed, and declare the verdict it should have. Give it its two sentences in `NOTES`
-(what could happen, what was found) and its schematic's link in `SCHEMATICS`: the results page and
-the [site](https://rejunity.github.io/z80-from-schematics/#boards) are written from those.
+and what is assumed, and declare the verdict it should have. Have it return, besides its figures,
+the windows to plot (`view()`: a label, a window, the traces by name). Give it its line in `NOTES`
+(a name for its tab, the question, the answer), its drawing in `circuits.py` with the same trace
+names as its probes, and its schematic's link in `SCHEMATICS`: the results page and the
+[site](https://rejunity.github.io/z80-from-schematics/#boards) are written from those. A scenario
+that tries a remedy for another's finding says so in `WHATIF`, and is not counted as an issue.
