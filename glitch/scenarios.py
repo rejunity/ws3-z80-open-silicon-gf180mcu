@@ -17,9 +17,14 @@ ADDR = [f"A{i}" for i in range(16)]
 
 
 def scenario(name, machine, title, what, source, expect="clean", reading=None):
+    """machine: the board the circuit is on, or several that have the same circuit, part for part (the
+    first is the one whose drawing is quoted; the others are in "also")"""
     def reg(fn):
-        ALL[name] = {"fn": fn, "machine": machine, "title": title, "what": " ".join(what.split()),
+        on = [machine] if isinstance(machine, str) else list(machine)
+        ALL[name] = {"fn": fn, "machine": on[0], "title": title, "what": " ".join(what.split()),
                      "source": " ".join(source.split()), "expect": expect}
+        if on[1:]:
+            ALL[name]["also"] = on[1:]
         if reading:
             ALL[name]["reading"] = " ".join(reading.split())
         return fn
@@ -324,13 +329,22 @@ def zx81_halt_nmi_wait(ctx, corner, arr):
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "this chip, weak ULA"}
 
 
-# ========================================================= ZX Spectrum 48K
-@scenario("spectrum_clock", "ZX Spectrum 48K", "clock stage TR3 into the CLK pad, with the clock held",
-          """Issue 3B: the ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF
-          across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Two periods, then the ULA
-          holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and
-          15 pF: levels, edges, and one switch of the core's clock per edge.""",
-          "Sinclair service manual drawing, issue 3B (TR3, R24, R25, R73, C67); the ULA's output is a model")
+# ============================================================ ZX Spectrum
+# The 16K/48K board by issue, the 128K and Amstrad's +2 and +2A. A circuit
+# that is the same on several of them, part for part, is one scenario on
+# all of those; what an issue has of its own is a scenario of its own.
+I2, I3, I6A = "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum Issue 6A"
+S128, P2, P2A = "ZX Spectrum 128K", "ZX Spectrum +2", "ZX Spectrum +2A"
+
+
+@scenario("spectrum_clock", (I3, I2, I6A), "clock stage TR3 into the CLK pad, with the clock held",
+          """The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it;
+          the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has
+          its "mandatory modification" (as built: spectrum2_clock); issue 6A with a Ferranti ULA. Two periods,
+          then the ULA holds the clock high for a contended access (three periods), then two more. Into the
+          chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.""",
+          "Sinclair service manual drawings, issues 2 (the modification's box), 3, 3B and 6A (TR3, R24, R25, R73, "
+          "C67); the ULA's output is a model")
 def spectrum_clock(ctx, corner, arr):
     figs, watched, waves, views = {}, [], {}, {}
     T = 1000 / 3.5
@@ -362,14 +376,15 @@ def spectrum_clock(ctx, corner, arr):
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "strong ULA"}
 
 
-@scenario("spectrum_data_bus", "ZX Spectrum 48K", "data bus behind R1-R8: the end of a write, and a write against the video RAM",
+@scenario("spectrum_data_bus", (I3, I2, I6A, S128, P2), "data bus behind R1-R8: the end of a write, and a write against the video RAM",
           """The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an
           8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the
           pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1
           while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS
           reference.""",
-          "Sinclair service manual drawing, issue 3B (R1-R8 470R, R9-R16 8k2); capacitances estimated; the 4116's output "
-          "from its datasheet's 4.2 mA at 0.4 V")
+          "Sinclair service manual drawings, issues 2, 3, 3B and 6A, and the 128K's (R1-R8 470R, R9-R16 8k2); the +2 has "
+          "the same as networks RN2 and RN3; capacitances estimated; the 4116's output from its datasheet's 4.2 mA at "
+          "0.4 V (the 128K and the +2 have 4164s there)")
 def spectrum_data_bus(ctx, corner, arr):
     skew, pad = arr.skew(corner, DATA, "off")
     figs, watched, waves, views = {}, [], {}, {}
@@ -414,7 +429,7 @@ def spectrum_data_bus(ctx, corner, arr):
     return {"figures": figs, "watch": watched, "waves": waves, "views": views}
 
 
-@scenario("spectrum_upper_ram", "ZX Spectrum 48K", "upper RAM's RAS, address select and CAS through an opcode fetch",
+@scenario("spectrum_upper_ram", (I3, I2), "upper RAM's RAS, address select and CAS through an opcode fetch",
           """The upper 32K gets all its strobes from the CPU's pins: RAS is MREQ through IC23 (74LS32); the address
           multiplexers' select is IC23's OR of MREQ delayed by R71 / C63 (220 ohm, 47 pF) and IC24's NAND of A15
           with the NAND of WR and RD; CAS is IC23's OR of RAS and the select delayed by R70 / C64 (220 ohm,
@@ -422,8 +437,10 @@ def spectrum_data_bus(ctx, corner, arr):
           RD fall on one clock edge, MREQ and RD rise as A15 falls on another, then MREQ's refresh pulse. RAS must
           fall and rise twice, the select and CAS once; and the select must leave the row address on the RAMs
           long enough after RAS.""",
-          "Sinclair service manual drawing, issue 3B, and its Fig. 1.2 (IC23 74LS32, IC24 74LS00, R70, R71, C63, "
-          "C64; IC15-IC22 4532 / 3732); gate delays 10 ns; capacitances of the RAS and CAS lines are assumptions")
+          "Sinclair service manual drawings, issues 2 and 3, and Fig. 1.2 (IC23 74LS32, IC24 74LS00, R70, R71, C63, "
+          "C64 100 pF; IC15-IC22 4532 / 3732). The issue 2 drawing has RAS and CAS crossed at the RAMs, taken as a "
+          "slip of the pen; C64 is overstruck on the 3B drawing and 180 pF from issue 4. Gate delays 10 ns; "
+          "capacitances of the RAS and CAS lines are assumptions")
 def spectrum_upper_ram(ctx, corner, arr):
     d = Deck(ctx, corner, "spectrum_upper_ram")
     T, t0 = 1000 / 3.5, 30.0
@@ -532,7 +549,7 @@ def nmi_watch(what, rows):
             "min_V": 0.0, "max_V": 0.0, "verdict": "double" if second else "clean"}
 
 
-@scenario("spectrum_nmi_release", "ZX Spectrum 48K", "NMI let go on its 10k pull-up while MREQ falls beside it",
+@scenario("spectrum_nmi_release", (I3, I2, I6A, S128, P2, P2A), "NMI let go on its 10k pull-up while MREQ falls beside it",
           """NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a
           snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond
           through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks
@@ -540,7 +557,8 @@ def nmi_watch(what, rows):
           with 1, 2 and 4 pF to MREQ: does the NMI pad's core side fall a second time, and has the chip's
           falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI
           from one press.""",
-          "Sinclair service manual drawing, issue 3B (R28 10k; NMI at the CPU and edge connector only); the coupling "
+          "Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every "
+          "one of these boards (R28; R26 on the +2, R1 on the +2A); the coupling "
           "capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge "
           "connector (pins 17 and 19, HALT between them)",
           expect="double",
@@ -571,7 +589,7 @@ def spectrum_nmi_release(ctx, corner, arr):
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "2 pF"}
 
 
-@scenario("spectrum_nmi_release_pullup", "ZX Spectrum 48K", "the same with a stronger pull-up on NMI",
+@scenario("spectrum_nmi_release_pullup", (I3, I2, I6A, S128, P2, P2A), "the same with a stronger pull-up on NMI",
           """spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter;
           a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold
           five times faster. 2 and 4 pF to MREQ.""",
@@ -593,7 +611,7 @@ def spectrum_nmi_release_pullup(ctx, corner, arr):
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "2 pF"}
 
 
-@scenario("chip_nmi_schmitt", "ZX Spectrum 48K", "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
+@scenario("chip_nmi_schmitt", (I3, I2, I6A, S128, P2, P2A), "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
           """spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not
           this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.""",
           "as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s",
@@ -612,6 +630,331 @@ def chip_nmi_schmitt(ctx, corner, arr):
         if cc == 2:
             waves["Schmitt pad: NMI let go as MREQ falls, 2 pF"] = bench.sample(w, ["mreq", "nmi8", "y8"], te - 40, te + 80)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "4 pF"}
+
+
+# ======================================= ZX Spectrum: what single boards have
+def clock_run(d, k, T, figs, watched, views, src, edges=13):
+    """a clock stage's deck, built up to the CLK pin: the pad, the run, the figures every clock scenario gives"""
+    d.c("clk", 15)
+    d.in_pad(IN_S, "clk", "y")
+    tend = 20 + 9.5 * T
+    w = d.run([src, "clk", "y"], tend)
+    mn, mx = bench.extremes(w, "clk", 20 + T, tend)
+    figs[f"CLK pin low / high, V ({k})"] = f"{mn:.2f} / {mx:.2f}"
+    r0 = bench.crossing(w, "clk", 0.1 * d.vio, True, 20 + T)
+    r1 = bench.crossing(w, "clk", 0.9 * d.vio, True, r0) if r0 else None
+    figs[f"CLK rise 10-90 %, ns ({k})"] = round(r1 - r0, 1) if r1 else "-"
+    half = d.vdd / 2
+    sw = bench.switches(w, "y", 20 + T * 4.4, tend, half - 0.5, half + 0.5)      # after the hold: a low and a high time
+    if len(sw) >= 3:
+        figs[f"core clock low / high, ns of {T:.0f} ({k})"] = f"{sw[1] - sw[0]:.0f} / {sw[2] - sw[1]:.0f}"
+    watched.append(watch(w, "y", 10, tend, edges, f"core clock, seven periods and a hold ({k})", half - 0.5, half + 0.5))
+    view(views, k, w, 20 + T, 20 + 3.2 * T, {"ULA output": src, "CLK pin": "clk", "core clock": "y"})
+    return w
+
+
+def held_clock(T):
+    """the CPU clock's levels: low T/2, high T/2, eight times; the third high lasts 3 T more: [(ns, level)]"""
+    ev, t = [], 20.0
+    for i in range(8):
+        ev += [(t, 0), (t + T / 2, 1)]
+        t += T + (3 * T if i == 2 else 0)
+    return ev
+
+
+@scenario("spectrum2_clock", I2, "clock stage TR3 as issue 2 was built: a diode across R24",
+          """Issue 2 before its "mandatory modification": the ULA's phi-CPU-bar reaches TR3's base through R24 3k3
+          with D14 (1N4148) across it, anode at the ULA, and has no pull-up; R25 180 ohm is the collector's load
+          as later. The diode turns TR3 on hard and only 3k3 turns it off: the clock's rising edge waits for the
+          transistor to come out of saturation. Sinclair's manual calls it "this very unreliable circuit" and
+          replaces it (spectrum_clock). The same clock with a hold as there, into the chip's CLK pad and 15 pF.""",
+          "Sinclair service manual drawing, issue 2 (TR3, R24 3k3, D14, R25; no R73); the ULA's output is a model; the "
+          "transistor is a 2N2369-class model with 12 ns of storage, not a characterised ZTX313")
+def spectrum2_clock(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = 1000 / 3.5
+    for strong in (0, 1):
+        d = Deck(ctx, corner, f"spectrum2_clock_{strong}")
+        d.drive("q", 0, [(x, 1 - v) for x, v in held_clock(T)], tr=4)
+        ula_out(d, "q", "phib", strong)
+        d.r("phib", "tb", 3300)
+        d.diode("phib", "tb")
+        d.npn("clk", "tb", "0")
+        d.r("vcc", "clk", 180)
+        clock_run(d, "strong ULA" if strong else "weak ULA", T, figs, watched, views, "phib")
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "strong ULA"}
+
+
+@scenario("spectrum2_rfsh_ras", I2, "RFSH tied to the lower RAM's RAS through R57",
+          """On issues 1 and 2 the CPU's RFSH pin, with C54 470 pF on it, is joined by R57 330 ohm to the ULA's RAS
+          output, which is the RAS of the eight 4116s (and, through R32, the select of their address
+          multiplexers): each refresh cycle of the CPU pulls RAS low. Two outputs on one net. While RFSH is high
+          and the ULA takes RAS low for the screen, the CPU's pin feeds current into the ULA's output: an NMOS
+          Z80's high is a milliamp or two once C54 has emptied into the ULA, the chip's pad is the 5 V rail
+          behind 90 ohm for as long as RAS is low. The ULA's RAS output is taken as a transistor to ground with
+          a 3k3 pull-up that can sink 30 mA, or only 12 mA: a RAS pulse of 150 ns from the ULA with RFSH high,
+          then RFSH low for a refresh. How low does RAS get in the ULA's pulse and how soon (the 4116 wants
+          0.8 V), and what do RFSH's edges look like on 470 pF?""",
+          "Sinclair service manual drawing, issue 2 (R57 330R, C54 470 pF on pin 28, R32 330R drawn and 100R listed); "
+          "later issues have neither part. The ULA's RAS output is not published: that it is a pull-down with a "
+          "weak pull-up is inferred from the manual's own modification for National RAMs (1k from RAS to +12 V, R57 "
+          "removed); what it can sink is two guesses. 60 pF on the RAS net",
+          expect="runt",
+          reading="""With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to
+          13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to
+          8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A
+          ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS
+          under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow
+          corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks
+          there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by
+          the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54.""")
+def spectrum2_rfsh_ras(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1, t2, tf, tr = 40.0, 190.0, 330.0, 620.0          # the ULA's RAS falls, rises; the CLK edges that move RFSH
+    for cpu in ("chip", "nmos"):
+        for strong in (0, 1):
+            d = Deck(ctx, corner, f"spectrum2_rfsh_{cpu}_{strong}")
+            if cpu == "chip":
+                d.pin(arr, "RFSH", "rfsh", 1, [(tf, "rise", 0), (tr, "rise", 1)])
+            else:
+                d.drive("qr", 1, [(tf + 10, 0), (tr + 10, 1)], tr=3)
+                nmos_z80(d, "qr", "rfsh")
+            d.c("rfsh", 470 + 15)
+            d.r("rfsh", "ras", 330)
+            d.drive("qu", 1, [(t1, 0), (t2, 1)], tr=4)
+            d.add(f"B{d.uid()} ras 0 I = (1-v(qu))*{0.03 if strong else 0.012}*tanh(v(ras)/{0.9 if strong else 0.36})",
+                  f"R{d.uid()} ras 0 10Meg")
+            d.r("vcc", "ras", 3300)
+            d.c("ras", 60)
+            d.r("ras", "msel", 330)
+            d.ls_in("msel", 2)
+            w = d.run(["rfsh", "ras"], tr + 200, tmax=0.1)
+            k = f"{'chip' if cpu == 'chip' else 'NMOS reference'}, ULA sinks {30 if strong else 12} mA"
+            low = bench.at(w, "ras", t2 - 5)
+            got = bench.crossing(w, "ras", VIL, False, t1)
+            figs[f"RAS at the end of the ULA's pulse, RFSH high, V ({k})"] = low
+            figs[f"RAS under 0.8 V after the ULA's edge, ns ({k})"] = round(got - t1, 1) if got and got < t2 else "never"
+            figs[f"into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end ({k})"] = "{:.1f} / {:.1f}".format(
+                *((bench.at(w, "rfsh", x) - bench.at(w, "ras", x)) / 0.33 for x in (t1 + 20, t2 - 5)))
+            figs[f"RAS in the CPU's refresh, V ({k})"] = bench.at(w, "ras", tr - 5)
+            if cpu == "chip":
+                f0 = bench.crossing(w, "rfsh", 0.9 * d.vio, False, tf)
+                f1 = bench.crossing(w, "rfsh", 0.1 * d.vio, False, tf)
+                figs[f"RFSH pin falling 90-10 % on C54, ns ({k})"] = round(f1 - f0, 1) if f0 and f1 else "-"
+                watched.append({"what": f"RAS at a low level by the end of the ULA's pulse ({k})", "expect": 0, "switched_at": [],
+                                "min_V": bench.extremes(w, "ras", t1 + 40, t2 - 2)[0], "max_V": low,
+                                "verdict": "clean" if low <= VIL else "runt"})
+                watched.append(watch(w, "rfsh", tf - 5, tr + 199, 2, f"RFSH pin on C54 ({k})"))
+            view(views, k, w, 0, tr + 200, {"RFSH": "rfsh", "RAS": "ras"})
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "chip, ULA sinks 12 mA"}
+
+
+@scenario("spectrum_iorq_gate", (I3, I2, I6A, S128, P2), "IORQ to the ULA behind R27, with TR6 from A0",
+          """The ULA must see IORQ only for even ports. The CPU's IORQ reaches it through R27 470 ohm, and TR6
+          (ZTX313), base straight on A0 and collector on +5 V, holds the ULA's side up whenever A0 is high: two
+          CPU pins on one net, and the IORQ pin sinking what TR6 delivers. An I/O cycle at an odd port (the
+          ULA's IORQ must stay high) and at an even one (it must follow), the chip against the NMOS reference.
+          Some issue 2 boards have, in TR6's place, 4k7 from +12 V on A0 and a diode from A0 to the ULA's side,
+          with R27 680 ohm: then the +12 V rail feeds the A0 pin whenever it is high.""",
+          "Sinclair service manual drawings: R27 and TR6 on issues 2 to 6A and the 128K; R65 and TR7 (2N3904) on the "
+          "+2; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with "
+          "the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated")
+def spectrum_iorq_gate(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1, t2 = 40.0, 240.0
+    for tag, k, cpu, a0, diode in (("odd", "odd port", "chip", 1, 0), ("even", "even port", "chip", 0, 0),
+                                   ("odd_nmos", "odd port, NMOS Z80", "nmos", 1, 0),
+                                   ("odd_d", "odd port, issue 2's diode", "chip", 1, 1), ("even_d", "even port, issue 2's diode", "chip", 0, 1)):
+        d = Deck(ctx, corner, f"spectrum_iorq_{tag}")
+        if cpu == "chip":
+            d.pin(arr, "IORQ", "iorq", 1, [(t1, "rise", 0), (t2, "fall", 1)])
+            d.core("a0c", a0, [])
+            d.bi_t("a0", "a0c", "hi")
+        else:
+            d.drive("qi", 1, [(t1 + 10, 0), (t2 + 10, 1)], tr=3)
+            nmos_z80(d, "qi", "iorq")
+            d.add("V_qa qa 0 1")
+            nmos_z80(d, "qa", "a0")
+        d.c("iorq", 30)
+        d.c("a0", 50)
+        d.r("iorq", "iorqula", 680 if diode else 470)
+        d.c("iorqula", 15)
+        if diode:
+            d.add("V_p12 p12 0 12")
+            d.r("p12", "a0", 4700)
+            d.diode("a0", "iorqula")
+        else:
+            d.npn("vcc", "a0", "iorqula")
+        w = d.run(["iorq", "a0", "iorqula"], t2 + 120, tmax=0.1)
+        figs[f"IORQ at the ULA while the CPU's is low, V ({k})"] = bench.at(w, "iorqula", t2 - 5)
+        figs[f"into the IORQ pin then, mA ({k})"] = round((bench.at(w, "iorqula", t2 - 5) - bench.at(w, "iorq", t2 - 5)) / (0.68 if diode else 0.47), 1)
+        if diode:
+            figs[f"A0 pin with IORQ high, V ({k})"] = bench.at(w, "a0", t1 - 5)
+            figs[f"from the +12 V rail into the A0 pin then, mA ({k})"] = round((12 - bench.at(w, "a0", t1 - 5)) / 4.7, 1)
+        if cpu == "chip":
+            watched.append(watch(w, "iorqula", t1 - 10, t2 + 119, 0 if a0 else 2, f"IORQ at the ULA, {k}"))
+        view(views, k, w, t1 - 10, t2 + 110, {"IORQ": "iorq", "A0": "a0", "IORQ at the ULA": "iorqula"})
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "odd port"}
+
+
+@scenario("spectrum6a_upper_ram", (I6A, S128, P2), "upper RAM's RAS and CAS from the ZX8401 through an opcode fetch",
+          """From issue 5 one Mullard chip, the ZX8401, replaces the six 74LS that made the upper RAM's strobes, and
+          the 128K and the +2 keep it. RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with
+          R89 8k2 to +5 V and C103 25 pF, is the chip's "delayed MREQ"; the chip also takes MREQ, RD and A15
+          straight from the CPU and WR through two more inverters, and gives CAS onto 180 pF (C105) and the
+          eight RAMs. C103 is on the 6A drawing but "not used" in its parts list, and fitted on the +2 (C61).
+          On the 128K and the +2 the chip's A15 comes through the PAL. The same opcode fetch and refresh as
+          spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS
+          for the row address.""",
+          "Sinclair service manual, supplement 1 and the issue 6A drawing (IC27 ZX8401, IC28 74LS04, R88, R89, C103, "
+          "C105); the 128K's and the +2's drawings (R68, R69, C61, C80 there). What is inside the ZX8401 is J. L. "
+          "Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF "
+          "of pin and track; the PAL as 25 ns")
+def spectrum6a_upper_ram(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T, t0 = 1000 / 3.5, 30.0
+    f1, r3, f3, f4, r1 = t0 + T / 2, t0 + 2 * T, t0 + 2.5 * T, t0 + 3.5 * T, t0 + 4 * T
+    for tag, k, cdl, pal in (("c103", "with C103", 25, 0), ("noc", "without C103", 6, 0), ("pal", "128K and +2: A15 through the PAL", 25, 1)):
+        d = Deck(ctx, corner, f"spectrum6a_ram_{tag}")
+        d.pin(arr, "A15", "a15", 0, [(t0, "rise", 1), (r3, "rise", 0), (r1, "rise", 1)])
+        d.pin(arr, "MREQ", "mreq", 1, [(f1, "fall", 0), (r3, "rise", 1), (f3, "fall", 0), (f4, "fall", 1)])
+        d.pin(arr, "RD", "rd", 1, [(f1, "fall", 0), (r3, "rise", 1)])
+        for n in ("a15", "mreq", "rd"):
+            d.c(n, 30)
+        d.gate("mi", "1-hi(v(mreq))", ["mreq"], tpd=10)
+        d.gate("ras", "1-hi(v(mi))", ["mi"], tpd=10)
+        d.c("ras", 40)
+        d.r("ras", "dm", 1000)
+        d.r("vcc", "dm", 8200)
+        d.c("dm", cdl)
+        if pal:
+            d.gate("a15u", "hi(v(a15))", ["a15"], tpd=25)
+        a15 = "a15u" if pal else "a15"
+        # inside the ZX8401: select = delayed MREQ OR NOT (A15 AND NOT (WR AND RD)); CAS = MREQ OR select
+        d.gate("p6", "1-hi(v(rd))", ["rd"], tpd=10, load=False)                 # WR, through its inverters, is high
+        d.gate("p8", f"1-hi(v(p6))*hi(v({a15}))", ["p6", a15], tpd=10, load=False)
+        d.gate("sel", OR2.format("dm", "p8"), ["dm", "p8"], tpd=10, load=False)
+        d.gate("mb", "hi(v(mreq))", ["mreq"], tpd=10, load=False)
+        d.gate("cas", OR2.format("mb", "sel"), ["mb", "sel"], tpd=10, load=False)
+        d.c("cas", 180 + 40)
+        tend = r1 + 60
+        w = d.run(["a15", "mreq", "rd", "ras", "dm", "sel", "cas"], tend, tmax=0.1)
+        ras, cas = bench.crossing(w, "ras", 1.3, False, f1), bench.crossing(w, "cas", 1.3, False, f1)
+        sel = bench.crossing(w, "sel", 1.3, False, f1)
+        figs[f"address select (inside the ZX8401) falls after RAS: the row address stays that long, ns ({k})"] = round(sel - ras, 1) if ras and sel else "-"
+        figs[f"CAS falls after RAS, ns ({k})"] = round(cas - ras, 1) if ras and cas else "-"
+        figs[f"delayed MREQ, low level, V ({k})"] = bench.at(w, "dm", r3 - 5)
+        figs[f"CAS through the refresh, lowest, V ({k})"] = bench.extremes(w, "cas", r3 + 150, tend)[0]
+        watched += [watch(w, "ras", t0 - 5, tend, 4, f"RAS ({k})"), watch(w, "cas", t0 - 5, tend, 2, f"CAS ({k})")]
+        tr = {"MREQ": "mreq", "RD": "rd", "RAS": "ras", "MREQ delayed": "dm", "CAS": "cas"}
+        if not pal:
+            view(views, f"{k}: the fetch starts", w, f1, f1 + 110, tr)
+        if tag != "noc":
+            view(views, f"{k}: the fetch ends" if not pal else k, w, r3, r3 + 110, {**tr, "A15": "a15"})
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "with C103: the fetch starts"}
+
+
+def hcu04(d, a, y):
+    """one section of a 74HCU04: an unbuffered inverter (gain 15 about half the supply), 5 ns, 50 ohm out"""
+    m, n = d.uid("hu"), d.uid("hv")
+    d.add(f"B{d.uid()} {m} 0 V = v(vcc)*0.5*(1-tanh((v({a})-v(vcc)/2)*6))", f"R{d.uid()} {m} {n} 1k",
+          f"C{d.uid()} {n} 0 {5 / 0.693:.3f}p", f"E{d.uid()} {n}b 0 {n} 0 1", f"R{d.uid()} {n}b {y} 50",
+          f"C{d.uid()} {a} 0 4p", f"C{d.uid()} {y} 0 4p")
+
+
+@scenario("plus2_clock", P2, "clock from the ULA through a 74HCU04 and R59 into the CLK pad",
+          """Amstrad's +2 has no transistor in the clock: the ULA's phi-CPU, with 1k5 to +5 V, goes into one section
+          of IC12 (74HCU04, an unbuffered CMOS inverter), and that through R59 47 ohm to the CPU's pin. The same
+          clock with a hold as spectrum_clock, at 3.55 MHz, into the chip's CLK pad and 15 pF: levels, edges, one
+          switch of the core's clock per edge.""",
+          "Amstrad Spectrum +2 service manual, Z70500 issue 3 (IC12 M74HCU04, R59 47R; the 1k5 pull-up's number, "
+          "R101, only from I. Worsley's redraw); the ULA's output and the inverter are models")
+def plus2_clock(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = 1000 / 3.5469
+    for strong in (0, 1):
+        d = Deck(ctx, corner, f"plus2_clock_{strong}")
+        d.drive("q", 0, [(x, 1 - v) for x, v in held_clock(T)], tr=4)
+        ula_out(d, "q", "phib", strong)
+        d.r("vcc", "phib", 1500)
+        hcu04(d, "phib", "phi")
+        d.c("phi", 8)                                   # the next section's input (the edge connector's clock) and track
+        d.r("phi", "clk", 47)
+        clock_run(d, "strong ULA" if strong else "weak ULA", T, figs, watched, views, "phib")
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "strong ULA"}
+
+
+@scenario("plus2a_clock", P2A, "clock from the gate array through R45 into the CLK pad",
+          """On the +2A (and the +3, one board) the gate array's clock output reaches the CPU's pin through R45
+          47 ohm and nothing else. The same clock with a hold, at 3.55 MHz, into the chip's CLK pad and 15 pF.""",
+          "Amstrad Spectrum +3 / +2A service manual, Z70830 (gate array pin 87, R45 47R); the gate array's output is "
+          "not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken")
+def plus2a_clock(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = 1000 / 3.5469
+    for strong in (0, 1):
+        d = Deck(ctx, corner, f"plus2a_clock_{strong}")
+        d.drive("q", 0, held_clock(T), tr=4)
+        d.add(f"B{d.uid()} qv 0 V = v(q)*v(vcc)")
+        d.r("qv", "nzck", 25 if strong else 100)
+        d.c("nzck", 10)                                 # the pin, the track and the 74HCU04 that makes the edge connector's clock
+        d.r("nzck", "clk", 47)
+        clock_run(d, "strong gate array" if strong else "weak gate array", T, figs, watched, views, "nzck", edges=12)
+    for v in views.values():
+        v["traces"] = {("gate array output" if n == "ULA output" else n): p for n, p in v["traces"].items()}
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "strong gate array"}
+
+
+@scenario("plus2a_int_wait", P2A, "INT and WAIT pulled low by the gate array through diodes",
+          """On the +2A the gate array does not drive INT and WAIT: each has a pull-up (R5 10k on INT, R6 1k on
+          WAIT) and a 1N4148 from the CPU's pin to the gate array's output, so that the expansion connector can
+          pull them too. The CPU's pin never sees less than the gate array's low plus a diode, and rises on the
+          resistor when the gate array lets go. One low pulse on each, with 25 pF of pin, track and connector:
+          the low level at the pin, and whether the pad's core side falls and rises once.""",
+          "Amstrad Spectrum +3 / +2A service manual, Z70830 (R5, R6, D3, D4; gate array pins 88 and 89); the gate "
+          "array's output is taken as 50 ohm to ground")
+def plus2a_int_wait(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1, t2 = 30.0, 330.0
+    for name, rup in (("INT", 10000), ("WAIT", 1000)):
+        d = Deck(ctx, corner, f"plus2a_{name.lower()}")
+        d.drive("q", 1, [(t1, 0), (t2, 1)], tr=4)
+        d.add(f"B{d.uid()} qv 0 V = v(q)*v(vcc)")
+        d.r("qv", "ga", 50)
+        d.c("ga", 5)
+        d.diode("pin", "ga")
+        d.r("vcc", "pin", rup)
+        d.c("pin", 25)
+        d.in_pad(IN_C, "pin", "y")
+        tend = t2 + 600
+        w = d.run(["ga", "pin", "y"], tend, tmax=0.1)
+        half = d.vdd / 2
+        figs[f"{name} pin held low at, V"] = bench.at(w, "pin", t2 - 5)
+        up = bench.crossing(w, "y", half, True, t2)
+        figs[f"{name}: core side high after the gate array lets go, ns"] = round(up - t2, 1) if up else "-"
+        if name == "INT" and up:
+            figs["the pad takes its pin as high from, V (INT's slow rise)"] = bench.at(w, "pin", up)
+        watched.append(watch(w, "y", t1 - 10, tend, 2, f"{name} pad, core side", half - 0.5, half + 0.5))
+        view(views, name, w, t1 - 10, t2 + 300, {"gate array output": "ga", f"{name} pin": "pin", f"{name} pad, core side": "y"})
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "INT"}
+
+
+@scenario("plus2a_printer_latch", P2A, "printer latch IC14 clocked by the gate array at the end of an I/O write",
+          """The +2A's printer port is IC14 (74HCT273) on the data bus, clocked by the gate array's PRNT output. If
+          PRNT ends with the write, as such strobes do, the latch takes the bus one gate array delay after IORQ
+          and WR rise and relies on the CPU holding its data, as on the CPC464. At 3.55 MHz: how long is the
+          data still there when the latch's clock arrives, against the 5 ns taken for the 74HCT273?""",
+          "Amstrad Spectrum +3 / +2A service manual, Z70830 and the +2B's sheet (IC14 74HCT273, clock from gate array "
+          "pin 34 PRNT, D inputs straight from the bus). PRNT's polarity and timing are not given anywhere: the "
+          "end of IORQ or WR plus 30 ns is an assumption")
+def plus2a_printer_latch(ctx, corner, arr):
+    def chain(d):
+        q = d.logic(OR2.format("wr", "iorq"), 30)
+        d.add(f"B{d.uid()} lckv 0 V = v({q})*v(vcc)")
+        d.r("lckv", "lck", 50)
+        d.c("lck", 10)
+        return "lck"
+    return write_latch(ctx, corner, arr, "plus2a_printer", 1000 / 3.5469 / 2, chain, 5)
 
 
 # ================================================== the chip alone, continued
@@ -656,15 +999,16 @@ def chip_same_edge_order(ctx, corner, arr):
 
 
 # ======================================================= ZX Spectrum 128K
-@scenario("spectrum128_ay", "ZX Spectrum 128K", "sound chip's BDIR behind R124 and D27 at the end of a register read",
+@scenario("spectrum128_ay", (S128, P2), "sound chip's BDIR behind R124 and D27 at the end of a register read",
           """The AY-3-8912's BDIR is RD through R124 470 ohm, held down by D27 (1N4148) into the PAL's PSG output:
           a diode-resistor AND (BC1 is the same from A14 with R125 and D26). While a register is read RD is low
           and PSG high. At the end RD and IORQ rise from one clock edge, and PSG falls one PAL delay (25 ns taken)
           after IORQ: until then BDIR follows RD up. On the AY that is BDIR = BC1 = 1, 'latch address', with the
           register's own value on the bus. The chip's RD pad against the NMOS reference: how high BDIR gets and for
           how long, and where BDIR rests afterwards (RD high, PSG low, the current through R124 and D27).""",
-          "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's "
-          "10 pF and RD's other loads (40 pF) are estimates",
+          "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the +2's drawing has the same as R23, "
+          "R22, D13, D12 and PAL IC7; the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are "
+          "estimates",
           expect="double",
           reading="""The board makes this pulse with any Z80: the question is its height. The chip's pad takes
           BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak
@@ -1071,10 +1415,19 @@ def softcard_bus_enable(ctx, corner, arr):
 SCHEMATICS = {
     "ZX81": [("Sinclair circuit diagram", "https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX81/Service%20and%20Assembly%20Manual/ZX81%20Circuit%20Diagram.gif"),
              ("service manual", "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZX81_ServiceManualAndAssemblyInstructions.pdf")],
-    "ZX Spectrum 48K": [("service manual", "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf"),
-                        ("circuit diagrams, issues 2, 3, 3B", "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/")],
+    "ZX Spectrum Issue 2": [("circuit diagram, issue 2", "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/"),
+                            ("service manual", "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf")],
+    "ZX Spectrum Issue 3": [("circuit diagrams, issues 3 and 3B", "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/"),
+                            ("service manual", "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf")],
+    "ZX Spectrum Issue 6A": [("circuit diagram, issue 6A", "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/ZX%20Spectrum%20Issue%206A%20-%20Schaltbild.gif"),
+                             ("service manual with its supplements", "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Repair/ZX-Spectrum-Service-Manual.pdf"),
+                             ("the ZX8401 reconstructed (J. L. Novellon), not Mullard's", "https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html")],
     "ZX Spectrum 128K": [("circuit diagrams (I. Worsley's redraw)", "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/"),
                          ("service manual", "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/")],
+    "ZX Spectrum +2": [("Amstrad service manual, Z70500", "https://spectrumforeveryone.com/wp-content/uploads/2017/11/ZXSpectrum1282_ServiceManual.pdf"),
+                       ("circuit diagram (I. Worsley's redraw)", "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2/Repair/Circuit%20Diagrams/")],
+    "ZX Spectrum +2A": [("circuit diagram, +2A / +3", "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Circuit%20Diagrams/XL/"),
+                        ("Amstrad service manuals, +2A / +3 and the +2B / +3B amendment", "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Service%20Manuals/")],
     "MSX (Philips VG8020)": [("Philips VG 8020/00 service manual", "https://archive.org/details/philipsvg8020sm")],
     "Amstrad CPC464": [("Amstrad service manual, 1985", "https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics")],
     "TRS-80 Model I": [("Technical Reference Handbook, 2nd edition", "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_2nd_1982_Radio_Shack"),
@@ -1195,11 +1548,78 @@ NOTES = {
         "Bus enable",
         "RFSH rises as BUSAK falls on one clock edge: does the NAND of the two turn the card's buffers on?",
         "No: both are high for 1.7 to 3.7 ns, and the NAND does not answer."),
+    "spectrum2_clock": (
+        "Clock, as built",
+        "TR3 is turned on through a diode and off through 3.3 kΩ: one core clock per edge?",
+        "Yes, one per edge, but late and lopsided: the pin rises in 44 to 48 ns and the clock's high lasts "
+        "121 to 129 ns of 143 with a weak ULA output, 74 to 80 ns with a strong one (the Z80A asks 30 ns and "
+        "110 ns). That is the transistor model's storage time, not a measured ZTX313. Sinclair's "
+        "modification, the tab Clock, removes it."),
+    "spectrum2_rfsh_ras": (
+        "RFSH onto RAS",
+        "RFSH is tied to the lower RAM's RAS through 330 Ω: can the ULA still pull RAS low against the chip's pad?",
+        "It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. "
+        "If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 "
+        "mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns."),
+    "spectrum_iorq_gate": (
+        "IORQ gate",
+        "TR6 holds the ULA's IORQ high from A0 while the IORQ pin pulls it down through R27: does it stay high at "
+        "an odd port?",
+        "Yes: 3.8 to 4.8 V at the ULA (2.4 to 3.3 V with the NMOS reference), the IORQ pin sinking 7 to 10 "
+        "mA; at an even port it follows, once each way. With issue 2's diode 3.4 to 4.6 V, and the +12 V rail "
+        "feeds 1.5 mA back through the A0 pad, lifting the pin 0.03 to 0.11 V over its supply."),
+    "spectrum6a_upper_ram": (
+        "Upper RAM",
+        "The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or CAS?",
+        "No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns "
+        "without; the row address stays 47 to 55 ns, or 18 to 20 ns. The same with A15 through the PAL. All "
+        "with 10 ns taken for each gate inside the ZX8401."),
+    "plus2_clock": (
+        "Clock",
+        "One core clock per edge from the 74HCU04 and R59?",
+        "Yes: full swing, 17 ns rise, low and high 131 and 151 ns."),
+    "plus2a_clock": (
+        "Clock",
+        "One core clock per edge from the gate array through R45?",
+        "Yes: full swing, 4 to 8 ns rise."),
+    "plus2a_int_wait": (
+        "INT and WAIT",
+        "The gate array pulls INT and WAIT low through diodes: a low enough level, and one edge each way?",
+        "Yes for this chip, one edge each way. INT rests at 0.57 V, WAIT at 0.83 to 0.89 V: over a TTL low of "
+        "0.8 V, and the pad reads a low up to 1.4 V. Let go, INT is seen high after 25 to 32 ns on its 10 kΩ."),
+    "plus2a_printer_latch": (
+        "Printer latch",
+        "IC14 takes the data bus when the gate array's strobe ends, after the write: is the data still there?",
+        "Yes: the latch's clock comes 43 to 58 ns after the clock edge that ends the write and the data stays "
+        "another 99 to 102 ns; the latch needs 5. When the strobe ends is assumed, it is not on the drawing."),
 }
 # scenarios that try a remedy on another one's circuit: not this chip on this board
+# what a reader should know of a board before its circuits: which build, what was not read from a drawing
+ABOUT = {
+    "ZX Spectrum Issue 2": "As built, and with Sinclair's \"mandatory modification\", which makes its clock stage issue 3's. "
+                           "Boards with the 5C102 ULA and its added 74LS00 are not simulated.",
+    "ZX Spectrum Issue 3": "Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF).",
+    "ZX Spectrum Issue 6A": "With a Ferranti ULA. With a Saga ULA the drawing's link LK1 puts the ULA's clock straight on the "
+                            "CPU's pin, without TR3: inferred from the drawing's marks, stated nowhere, and not simulated. "
+                            "What is inside the ZX8401 is a third party's reconstruction.",
+    "ZX Spectrum 128K": "Its clock stage has 100 pF more on TR3's base (C129) and is not simulated.",
+    "ZX Spectrum +2": "The grey +2, board Z70500: a 128K with Amstrad's clock buffer.",
+    "ZX Spectrum +2A": "Board Z70830, the +3's without the disk parts; the +2B (Z70833) is the same on these nets. The data bus "
+                       "split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: "
+                       "what the CPU's pins meet there is not published.",
+}
 WHATIF = {"spectrum_nmi_release_pullup": "spectrum_nmi_release", "chip_nmi_schmitt": "spectrum_nmi_release"}
 for _n, (_tab, _ask, _answer) in NOTES.items():
     ALL[_n]["tab"], ALL[_n]["ask"], ALL[_n]["answer"] = _tab, _ask, _answer
     if _n in WHATIF:
         ALL[_n]["whatif"] = WHATIF[_n]
 assert set(NOTES) == set(ALL), set(NOTES) ^ set(ALL)
+# the order the results are listed in: a board's own variant of a circuit beside the one it replaces
+for _n, _prev in (("spectrum2_clock", "spectrum_clock"), ("plus2_clock", "spectrum2_clock"), ("plus2a_clock", "plus2_clock"),
+                  ("spectrum_iorq_gate", "spectrum_data_bus"), ("spectrum6a_upper_ram", "spectrum_upper_ram"),
+                  ("spectrum2_rfsh_ras", "spectrum6a_upper_ram"), ("spectrum128_ay", "chip_nmi_schmitt"),
+                  ("plus2a_int_wait", "spectrum128_ay"), ("plus2a_printer_latch", "plus2a_int_wait"),
+                  ("chip_same_edge_order", "chip_clock_slow_edge")):
+    _names = [x for x in ALL if x != _n]
+    _names.insert(_names.index(_prev) + 1, _n)
+    ALL = {x: ALL[x] for x in _names}

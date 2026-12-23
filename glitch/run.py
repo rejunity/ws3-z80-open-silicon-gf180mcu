@@ -42,8 +42,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "spice"))
 import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
-META = ("machine", "title", "what", "source", "expect", "reading", "tab", "ask", "answer", "whatif")
-MACHINES = ["chip", "ZX81", "ZX Spectrum 48K", "ZX Spectrum 128K", "MSX (Philips VG8020)", "Amstrad CPC464",
+META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer", "whatif")
+MACHINES = ["chip", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum Issue 6A", "ZX Spectrum 128K",
+            "ZX Spectrum +2", "ZX Spectrum +2A", "MSX (Philips VG8020)", "Amstrad CPC464",
             "TRS-80 Model I", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "any board"]
 
 
@@ -84,6 +85,22 @@ def differs(new, old, path=""):
     return out
 
 
+def boards(s):
+    """the machines a scenario's circuit is on"""
+    return [s["machine"]] + list(s.get("also") or [])
+
+
+def named(s):
+    """those machines as a title's first words: "ZX Spectrum Issue 2, Issue 3, +2: ..." """
+    on = boards(s)
+    first = on[0].split()
+    for n in range(len(first), 0, -1):                       # the longest run of first words they all share
+        head = " ".join(first[:n]) + " "
+        if all(m.startswith(head) for m in on):
+            return on[0] + "".join(", " + m[len(head):] for m in on[1:])
+    return ", ".join(on)
+
+
 def plot(name, sc, res, out):
     charts = []
     for corner, r in res.items():
@@ -97,7 +114,7 @@ def plot(name, sc, res, out):
     if charts:
         n = max(1, len(charts) // max(1, len(res)))
         svgplot.write(os.path.join(out, name + ".svg"), charts, cols=min(3, n) if n > 1 else min(3, len(charts)),
-                      w=520, h=300, title=f"{sc['machine']}: {sc['title']}")
+                      w=520, h=300, title=f"{named(sc)}: {sc['title']}")
 
 
 def thin(pts, eps=0.012):
@@ -140,7 +157,7 @@ def waveforms(name, res, out):
 
 def drawings(doc, out):
     for name, s in doc["scenarios"].items():
-        open(os.path.join(out, name + ".circuit.svg"), "w").write(circuits.svg(name, f"{s['machine']}: {s['title']}"))
+        open(os.path.join(out, name + ".circuit.svg"), "w").write(circuits.svg(name, f"{named(s)}: {s['title']}"))
 
 
 def fig(v):
@@ -155,19 +172,20 @@ def readme(doc, out):
          "| Machine | Scenario | tt | ss | ff | Expected |", "|---|---|---|---|---|---|"]
     for m in MACHINES:
         for name, s in doc["scenarios"].items():
-            if s["machine"] != m:
+            if m not in boards(s):
                 continue
             v = [s["corners"].get(k, {}).get("verdict", "-") for k in ("tt", "ss", "ff")]
             L.append(f"| {m} | [{s['title']}](#{name}) | {v[0]} | {v[1]} | {v[2]} | {s['expect']} |")
     L += ["", "Schematics the boards were read from:", ""]
     for m in doc.get("machines", []):
-        if m["schematics"]:
-            L.append(f"- {m['name']}: " + ", ".join(f"[{label}]({url})" for label, url in m["schematics"]))
+        if m["schematics"] or m.get("note"):
+            L.append(f"- {m['name']}: " + ", ".join(f"[{label}]({url})" for label, url in m["schematics"])
+                     + (". " + m["note"] if m.get("note") else ""))
     for m in MACHINES:
         for name, s in doc["scenarios"].items():
             if s["machine"] != m:
                 continue
-            L += ["", f"## {name}", "", f"**{m}: {s['title']}.** {s['what']}", "", f"Circuit: {s['source']}", ""]
+            L += ["", f"## {name}", "", f"**{named(s)}: {s['title']}.** {s['what']}", "", f"Circuit: {s['source']}", ""]
             if s.get("ask"):
                 L += [f"{s['ask']} {s['answer']}", ""]
             if os.path.exists(os.path.join(out, name + ".circuit.svg")):
@@ -265,12 +283,13 @@ def main():
         doc["scenarios"][n] = entry
     doc["scenarios"] = {n: doc["scenarios"][n] for n in scenarios.ALL if n in doc["scenarios"]}
     for n, e in doc["scenarios"].items():           # the text of scenarios that were not run this time, too
-        for k in ("risk", "found"):
+        for k in ("risk", "found", "also", "whatif", "reading"):
             e.pop(k, None)
         e.update({k: scenarios.ALL[n][k] for k in META if k in scenarios.ALL[n]})
     doc["palette"] = draw.PALETTE
-    doc["machines"] = [{"name": m, "schematics": [list(x) for x in scenarios.SCHEMATICS.get(m, [])]} for m in MACHINES
-                       if any(e["machine"] == m for e in doc["scenarios"].values())]
+    doc["machines"] = [{"name": m, "schematics": [list(x) for x in scenarios.SCHEMATICS.get(m, [])],
+                        **({"note": " ".join(scenarios.ABOUT[m].split())} if m in scenarios.ABOUT else {})}
+                       for m in MACHINES if any(m in boards(e) for e in doc["scenarios"].values())]
     if not same:
         with open(old_path, "w") as f:
             json.dump(doc, f, indent=1)

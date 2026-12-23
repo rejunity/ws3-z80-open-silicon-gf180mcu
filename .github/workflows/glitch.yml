@@ -4,10 +4,11 @@
 #           RTL, against glitch/census.json; a second NMI edge as the chip
 #           leaves HALT (iverilog)
 #   boards  the pads at transistor level (the PDK's pad netlists, pinned
-#           ngspice) on the circuits of the ZX81, ZX Spectrum 48K and 128K, an
-#           MSX, the CPC464, TRS-80 Model I, PC-8801, Sharp X1, Commodore 128
-#           and Z-80 SoftCard, one job per process corner; every verdict and
-#           figure against docs/glitch/results.json
+#           ngspice) on the circuits of the ZX81, the ZX Spectrum (issues 2,
+#           3 and 6A, 128K, +2, +2A), an MSX, the CPC464, TRS-80 Model I,
+#           PC-8801, Sharp X1, Commodore 128 and Z-80 SoftCard, one job per
+#           process corner; every verdict and figure against
+#           docs/glitch/results.json
 # The two checks that need the built chip -- every pad pin one XOR of two
 # opposite-edge flip-flops (glitch/cones.py), and the pads' data against their
 # enables at every corner (glitch/arrivals.py against glitch/arrivals.json,

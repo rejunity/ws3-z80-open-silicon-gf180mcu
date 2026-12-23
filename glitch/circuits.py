@@ -118,14 +118,31 @@ def _(s):
 
 
 # ------------------------------------------------------------- clock stages
-def clock_stage(s, rb, cb, rc, tr, pull=None):
+def cpu_clock(s, y, x0):
+    """this chip's CLK pin with its 15 pF and the pad behind it; the line comes in at (x0, y)"""
+    p = s.chip(322, y - 40, 140, 80, left=[("CLK", 40)], above=True)
+    s.wire((x0, y), p["CLK"])
+    s.load((270, y), "15 pF")
+    s.probe((298, y), "CLK pin")
+    g = s.gate("buf", 384, y, schmitt=True)
+    s.wire((322, y), g["i"][0])
+    s.wire(g["o"], (452, y))
+    s.probe((432, y), "core clock", "core clock", dy=18)
+
+
+def clock_stage(s, rb, cb, rc, tr, pull=None, diode=False):
     u = s.box(8, 92, 56, 40, "ULA", right=[("φ", 13)])
     s.wire(u["φ"], (118, 105))
     if pull:
         s.pull((98, 105), pull, side=-1)
     s.probe((86, 105), "ULA output", "ULA output", dy=17)
     s.res(150, 105, rb, side=-1)
-    s.cap(150, 76, cb)
+    if diode:
+        s.diode(150, 76, cb)
+        s.wire((130, 76), (134, 76))
+        s.wire((166, 76), (170, 76))
+    else:
+        s.cap(150, 76, cb)
     s.wire((130, 105), (118, 105), (118, 76), (130, 76))
     s.wire((170, 76), (182, 76), (182, 105), (170, 105))
     s.dot((118, 105))
@@ -136,14 +153,7 @@ def clock_stage(s, rb, cb, rc, tr, pull=None):
     s.wire(t["c"], (220, 70))
     s.dot((220, 70))
     s.pull((220, 70), rc, side=-1)
-    p = s.chip(322, 30, 140, 80, left=[("CLK", 40)], above=True)
-    s.wire((220, 70), p["CLK"])
-    s.load((270, 70), "15 pF")
-    s.probe((298, 70), "CLK pin")
-    g = s.gate("buf", 384, 70, schmitt=True)
-    s.wire((322, 70), g["i"][0])
-    s.wire(g["o"], (452, 70))
-    s.probe((432, 70), "core clock", "core clock", dy=18)
+    cpu_clock(s, 70, 220)
 
 
 @circuit("zx81_clock", ["ULA output", "CLK pin", "core clock"], h=165)
@@ -154,6 +164,32 @@ def _(s):
 @circuit("spectrum_clock", ["ULA output", "CLK pin", "core clock"], h=165)
 def _(s):
     clock_stage(s, "R24 1 kΩ", "C67 100 pF", "R25 180 Ω", "TR3\nZTX313", pull="R73 1 kΩ")
+
+
+@circuit("spectrum2_clock", ["ULA output", "CLK pin", "core clock"], h=165)
+def _(s):
+    clock_stage(s, "R24 3.3 kΩ", "D14", "R25 180 Ω", "TR3\nZTX313", diode=True)
+
+
+@circuit("plus2_clock", ["ULA output", "CLK pin", "core clock"], h=150)
+def _(s):
+    u = s.box(8, 72, 56, 40, "ULA", right=[("φ", 13)])
+    g = s.gate("inv", 150, 85, "IC12 74HCU04", below=True)
+    s.wire(u["φ"], g["i"][0])
+    s.pull((108, 85), "1.5 kΩ", side=-1)
+    s.probe((88, 85), "ULA output", "ULA output", dy=17)
+    s.wire(g["o"], (200, 85))
+    s.res(220, 85, "R59 47 Ω")
+    cpu_clock(s, 85, 240)
+
+
+@circuit("plus2a_clock", ["gate array output", "CLK pin", "core clock"], h=150)
+def _(s):
+    u = s.box(8, 65, 86, 40, "gate array", right=[("", 20)])
+    s.wire(u[""], (200, 85))
+    s.probe((140, 85), "gate array output", "gate array output", dy=17)
+    s.res(220, 85, "R45 47 Ω")
+    cpu_clock(s, 85, 240)
 
 
 # --------------------------------------------------------------------- ZX81
@@ -183,7 +219,7 @@ def _(s):
     s.probe((22, 195), "NMI pad, core side", "core side", dx=-8, dy=18, a="start")
 
 
-# ---------------------------------------------------------- ZX Spectrum 48K
+# ------------------------------------------------------- ZX Spectrum's boards
 @circuit("spectrum_data_bus", ["CPU side", "ULA side"], h=200)
 def _(s):
     p = s.chip(8, 60, 62, 70, right=[("D0-D7", 35)])
@@ -238,6 +274,104 @@ def _(s):
     s.wire((452, 93), g["i"][0])
     s.wire(g["o"], (535, 100))
     s.probe((517, 100), "CAS")
+
+
+@circuit("spectrum6a_upper_ram", ["MREQ", "RD", "A15", "RAS", "MREQ delayed", "CAS"], w=560, h=262)
+def _(s):
+    p = s.chip(8, 30, 62, 222, right=[("MREQ", 30), ("RD", 160), ("A15", 180)])
+    a = s.gate("inv", 142, 60)
+    b = s.gate("inv", 192, 60, "IC28 74LS04")
+    s.wire(p["MREQ"], a["i"][0])
+    s.wire(a["o"], b["i"][0])
+    s.probe((92, 60), "MREQ")
+    s.wire(b["o"], (550, 60))
+    s.probe((330, 60), "RAS")
+    s.text(550, 52, "RAS of the RAMs", "end", "m")
+    u = s.box(384, 100, 100, 150, "ZX8401", "IC27", left=[("MREQDL", 25), ("MREQ", 70), ("RD", 90), ("A15", 110)],
+              right=[("CAS", 25)])
+    s.dot((110, 60))
+    s.wire((110, 60), (110, 170), u["MREQ"])
+    s.dot((236, 60))
+    s.wire((236, 60), (236, 125), (242, 125))
+    s.res(262, 125, "R88 1 kΩ", side=-1)
+    s.wire((282, 125), u["MREQDL"])
+    s.pull((300, 125), "R89\n8.2 kΩ")
+    s.load((340, 125), "C103\n25 pF", side=-1)
+    s.probe((358, 125), "MREQ delayed", "")
+    s.wire(p["RD"], u["RD"])
+    s.probe((150, 190), "RD")
+    s.wire(p["A15"], u["A15"])
+    s.probe((190, 210), "A15", dy=17)
+    s.text(215, 227, "through the PAL on the 128K, +2", cls="m")
+    s.wire(u["CAS"], (550, 125))
+    s.load((506, 125), "C105\n180 pF")
+    s.probe((534, 125), "CAS")
+
+
+@circuit("spectrum2_rfsh_ras", ["RFSH", "RAS"], h=190)
+def _(s):
+    p = s.chip(8, 60, 62, 70, right=[("RFSH", 35)])
+    s.wire(p["RFSH"], (172, 95))
+    s.probe((104, 95), "RFSH")
+    s.load((140, 95), "C54 470 pF")
+    s.res(192, 95, "R57 330 Ω")
+    s.wire((212, 95), (322, 95))
+    s.probe((262, 95), "RAS")
+    u = s.box(344, 30, 112, 40, "ULA", "RAS output", left=[("", 20)])
+    r = s.box(344, 120, 112, 40, "8 × 4116", "lower RAM: RAS", left=[(" ", 20)])
+    s.wire(u[""], (322, 50), (322, 140), r[" "])
+    s.dot((322, 95))
+
+
+@circuit("spectrum_iorq_gate", ["IORQ", "A0", "IORQ at the ULA"], h=200)
+def _(s):
+    p = s.chip(8, 40, 62, 140, right=[("A0", 30), ("IORQ", 110)])
+    t = s.npn(236, 70, "TR6\nZTX313")
+    s.wire(p["A0"], t["b"])
+    s.probe((112, 70), "A0")
+    s.wire(t["c"], (t["c"][0], 36))
+    s.vcc((t["c"][0], 36))
+    s.wire(p["IORQ"], (150, 150))
+    s.probe((112, 150), "IORQ")
+    s.res(170, 150, "R27 470 Ω")
+    u = s.box(350, 125, 100, 50, "ULA", left=[("IORQ", 25)])
+    s.wire((190, 150), u["IORQ"])
+    s.wire(t["e"], (t["e"][0], 150))
+    s.dot((t["e"][0], 150))
+    s.probe((300, 150), "IORQ at the ULA", "IORQ at the ULA")
+    s.text(130, 190, "some issue 2 boards: a diode from A0, and 4.7 kΩ from +12 V on A0", cls="m")
+
+
+@circuit("plus2a_int_wait", ["gate array output", "INT pin", "WAIT pin", "INT pad, core side", "WAIT pad, core side"], h=190)
+def _(s):
+    p = s.chip(8, 60, 140, 90, right=[("INT, WAIT", 45)], above=True)
+    g = s.gate("buf", 62, 105, flip=True)
+    s.wire((148, 105), g["i"][0])
+    s.wire(g["o"], (20, 105))
+    s.probe((32, 105), ["INT pad, core side", "WAIT pad, core side"], "core side", dx=-10, dy=18, a="start")
+    s.wire(p["INT, WAIT"], (314, 105))
+    s.probe((180, 105), ["INT pin", "WAIT pin"], "the pin", dy=17)
+    s.pull((224, 105), "R5 10 kΩ (INT)\nR6 1 kΩ (WAIT)")
+    s.load((270, 105), "25 pF")
+    s.diode(330, 105, "D3, D4")
+    u = s.box(394, 85, 68, 40, "gate array", left=[("", 20)])
+    s.wire((346, 105), u[""])
+    s.probe((366, 105), "gate array output", "", dy=17)
+
+
+@circuit("plus2a_printer_latch", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 60), ("D0-D7", 140)])
+    g = s.box(170, 40, 96, 96, "gate array", "30 ns taken", left=[("WR", 20), ("IORQ", 50)], right=[("PRNT", 42)])
+    s.wire(p["WR"], g["WR"])
+    s.wire(p["IORQ"], g["IORQ"])
+    s.probe((112, 60), "WR")
+    s.probe((112, 90), "IORQ", dy=17)
+    u = s.box(360, 50, 100, 150, "IC14", "74HCT273\nprinter port", left=[("CLK", 32), ("D", 120)])
+    s.wire(g["PRNT"], u["CLK"])
+    s.probe((316, 82), "latch clock", dy=18)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
 
 
 def nmi_line(s, rup, cc, schmitt):

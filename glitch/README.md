@@ -49,12 +49,20 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | chip | `chip_same_edge_order` | a rising and a falling pad from one clock edge: which is first at a TTL input | - |
 | ZX81 | `zx81_clock` | TR2 clock stage (R5, R6, C7) | Sinclair drawing SRC 049 |
 | ZX81 | `zx81_halt_nmi_wait` | HALT through R1, C1 and TR1 onto NMI and WAIT | Sinclair drawing SRC 049 |
-| ZX Spectrum 48K | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual, issue 3B |
-| ZX Spectrum 48K | `spectrum_data_bus` | data bus behind R1-R8 against the video RAM | service manual, issue 3B |
-| ZX Spectrum 48K | `spectrum_upper_ram` | upper RAM's RAS, address select and CAS from MREQ, RD, WR and A15 (IC23, IC24, R70 / C64, R71 / C63) | service manual, issue 3B, Fig. 1.2 |
-| ZX Spectrum 48K | `spectrum_nmi_release`, `spectrum_nmi_release_pullup` | NMI let go on R28 (10k) as MREQ falls on a neighbouring track; the same with 2.2k | service manual, issue 3B; the coupling is a guess |
-| ZX Spectrum 48K | `chip_nmi_schmitt` | the same with a Schmitt pad on NMI: what a later chip could change | - |
-| ZX Spectrum 128K | `spectrum128_ay` | sound chip's BDIR from RD through R124 and D27 | I. Worsley's redraw (rev 2.0), service manual text |
+| ZX Spectrum issues 2 (modified), 3, 6A | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual |
+| ZX Spectrum issue 2 | `spectrum2_clock` | the clock stage as issue 2 was built: R24 3k3 with D14 across it, no pull-up | service manual, issue 2 drawing |
+| ZX Spectrum issue 2 | `spectrum2_rfsh_ras` | RFSH with C54 joined to the lower RAM's RAS by R57 | service manual, issue 2 drawing; the ULA's RAS output is a guess |
+| ZX Spectrum issues 2, 3, 6A, 128K, +2 | `spectrum_data_bus` | data bus behind R1-R8 against the video RAM | service manuals |
+| ZX Spectrum issues 2, 3, 6A, 128K, +2 | `spectrum_iorq_gate` | IORQ to the ULA through R27 with TR6 from A0; issue 2's diode in TR6's place | service manuals |
+| ZX Spectrum issues 2, 3 | `spectrum_upper_ram` | upper RAM's RAS, address select and CAS from MREQ, RD, WR and A15 (IC23, IC24, R70 / C64, R71 / C63) | service manual, Fig. 1.2 |
+| ZX Spectrum issue 6A, 128K, +2 | `spectrum6a_upper_ram` | the same from the ZX8401: RAS through two 74LS04, a delayed MREQ on R88 / R89 / C103, CAS on C105 | service manuals; inside the ZX8401 a third party's reconstruction |
+| ZX Spectrum issues 2, 3, 6A, 128K, +2, +2A | `spectrum_nmi_release`, `spectrum_nmi_release_pullup` | NMI let go on its 10k pull-up as MREQ falls on a neighbouring track; the same with 2.2k | service manuals; the coupling is a guess |
+| the same | `chip_nmi_schmitt` | the same with a Schmitt pad on NMI: what a later chip could change | - |
+| ZX Spectrum 128K, +2 | `spectrum128_ay` | sound chip's BDIR from RD through R124 and D27 | I. Worsley's redraw (rev 2.0), service manual text |
+| ZX Spectrum +2 | `plus2_clock` | clock through a 74HCU04 and R59 | Amstrad service manual, Z70500 |
+| ZX Spectrum +2A | `plus2a_clock` | clock from the gate array through R45 | Amstrad service manual, Z70830 |
+| ZX Spectrum +2A | `plus2a_int_wait` | INT and WAIT pulled low by the gate array through D3 and D4 | Amstrad service manual, Z70830 |
+| ZX Spectrum +2A | `plus2a_printer_latch` | printer latch IC14 clocked by the gate array at the end of an I/O write | Amstrad service manual, Z70830; the strobe's timing is assumed |
 | MSX | `msx_inta_decode` | I/O decoder U22 from IORQ and buffered M1 | Philips VG8020 service manual |
 | Amstrad CPC464 | `cpc464_expansion_line` | IORQ down the unbuffered expansion connector | Amstrad service manual (1985) |
 | Amstrad CPC464 | `cpc464_printer_latch` | printer latch IC106 clocked two gates after the end of an I/O write | Amstrad service manual (1985) |
@@ -64,6 +72,11 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | Sharp X1 | `x1_dram_strobes` | RAS from MREQ, CAS flip-flops' preset from MREQ and RFSH | CZ-800C schematic, sheet 1 |
 | Commodore 128 | `c128_bus_handover` | address bus between Z80 and 8502 through BUSAK; WR into U31's latch | schematic 310378 rev 7A |
 | Z-80 SoftCard | `softcard_bus_enable` | the card's bus enable from RFSH and BUSAK | rev E schematic |
+
+A circuit that several boards share is one scenario, listed under each of them (`scenario()` takes
+the boards; `ABOUT` says which build of a board was read). The Spectrum's boards differ on the
+CPU's pins in few places: the clock stage, the upper RAM's strobes, issue 2's RFSH resistor, and
+what Amstrad's gate array took inside itself on the +2A.
 
 How each was chosen: for every machine the Z80's pins were followed on the schematic to whatever
 they reach without a buffer, and to every input that acts on an edge or a level at once (a
@@ -87,11 +100,16 @@ make that input see something a slow NMOS pin would not.
   on the Spectrum 128 the reference cannot hold RD at a TTL high against R124 and D27, which every
   NMOS Z80 in a working machine does. Where a scenario compares, the true difference is smaller.
 - **Unknown parts.** The Ferranti ULAs' output strengths are not published: both ZX81 and Spectrum
-  scenarios run with a weak and a strong guess. The 8502's and 8257's outputs, the 4116's, the
-  Spectrum 128's PAL delay (25 ns) and the AY's input are estimates. Cable and bus capacitances are
+  scenarios run with a weak and a strong guess, and `spectrum2_rfsh_ras`, whose verdict hangs on
+  what the ULA's RAS output can sink, with 12 and 30 mA. The ZX8401's inside is a third party's
+  reconstruction with 10 ns taken for each gate. The +2A's gate array is an output resistance and
+  a delay: its strobe to the printer latch is assumed to end with the write. The 74HCU04 is a
+  gain and a delay. The 8502's and 8257's outputs, the 4116's, the Spectrum 128's PAL delay
+  (25 ns) and the AY's input are estimates. Cable and bus capacitances are
   estimates. Each is named in the scenario's `source`.
 - **Schematics.** The PC-8801's is a third-party trace with duplicate part numbers, read in part;
-  the Spectrum 128's is a redraw; the X1's has junctions that could not be resolved. The MSX is one
+  the Spectrum 128's is a redraw; the Spectrum issue 6A's parts list and drawing disagree on C103
+  (both are run), and its build with a Saga ULA (link LK1) is inferred and not simulated; the X1's has junctions that could not be resolved. The MSX is one
   model of many.
 - **At the slow corner** ngspice stops as soon as a pad's pin is taken about 90 mV outside its
   rails, so every pin there carries an ideal clamp from 30 mV outside each rail (`bench.py`).
@@ -107,7 +125,8 @@ Not covered:
 - **Inputs sampled as they change** (WAIT, INT, BUSRQ, the data bus): that is a question of
   the core's flip-flops, not of the pads. NMI is the exception, and is covered: the chip takes it
   by its edge in a flip-flop clocked by the pad (`spectrum_nmi_release`, `nmi_window.py`).
-- **Circuits not simulated**, though read: the Spectrum's issue 2 RFSH resistor, the CPC464's
+- **Circuits not simulated**, though read: the Spectrum issue 2's 74LS00 on boards with the 5C102
+  ULA, the 128K's clock stage (C129), the +2's 7FFD latch clock from the PAL, the CPC464's
   gate array and its 6845 (whose R/W is an address line), the TRS-80's RAM sequencer, the MSX's RAS / CAS gates and wait generator, the PC-8801's RAS / CAS
   flip-flops and wait logic, the X1turbo's Z80 DMA, the SoftCard's R/W flip-flop on WR.
 - **Drive strength as such.** The pads source far more current at a TTL high than an NMOS Z80

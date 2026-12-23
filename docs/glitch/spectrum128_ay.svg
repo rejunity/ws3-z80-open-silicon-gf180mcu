@@ -1,6 +1,6 @@
 <svg xmlns='http://www.w3.org/2000/svg' width='1560' height='328' viewBox='0 0 1560 328'>
 <rect width='1560' height='328' fill='white'/>
-<text x='780.0' y='19' font-size='14.5' font-weight='bold' text-anchor='middle' font-family='Helvetica, Arial, sans-serif'>ZX Spectrum 128K: sound chip&#x27;s BDIR behind R124 and D27 at the end of a register read</text>
+<text x='780.0' y='19' font-size='14.5' font-weight='bold' text-anchor='middle' font-family='Helvetica, Arial, sans-serif'>ZX Spectrum 128K, +2: sound chip&#x27;s BDIR behind R124 and D27 at the end of a register read</text>
 <text x='58' y='47' font-size='13' font-weight='bold' font-family='Helvetica, Arial, sans-serif'>BDIR at the end of an AY read (tt)</text>
 <line x1='128.4' y1='58' x2='128.4' y2='284' stroke='#e6e6e6'/>
 <text x='128.4' y='299' font-size='10.5' text-anchor='middle' font-family='Helvetica, Arial, sans-serif'>240</text>

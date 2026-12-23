@@ -8,7 +8,6 @@
    "what": "Every write ends with the data pads' enable falling on the same rising clock edge on which the core's data image changes (census.py). The image is at the pad before the enable (arrivals.py), so for that long the pad pushes the pin toward the new image, then lets go. Simulated with this corner's longest such time over all eight pads and min / nominal / max wiring, into 10, 30 and 100 pF, in both directions. The verdict is read at 30 pF: a Z80's data bus carries a ROM, a RAM and its wiring at the least.",
    "source": "the chip (final netlist, OpenSTA arrivals, PDK pad netlist); no board",
    "expect": "clean",
-   "reading": "The pin is pushed for 1.4 to 3.8 ns and moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, and then floats there: it does not come back by itself and does not reach a logic level. It happens half a clock after WR has risen, when nothing reads the data bus. On a bare pin (10 pF) the push reaches the 0.8 - 2.0 V band.",
    "tab": "Data pad let go",
    "ask": "Does a data pad drive the next value before it lets go?",
    "answer": "Yes, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF and floats there, half a clock after WR has risen. No logic level is reached.",
@@ -43,7 +42,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 20.8
+     "seconds": 20.7
     },
     "ss": {
      "figures": {
@@ -75,7 +74,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 20.9
+     "seconds": 21.2
     },
     "ff": {
      "figures": {
@@ -109,7 +108,8 @@
      "verdict": "clean",
      "seconds": 21.4
     }
-   }
+   },
+   "reading": "The pin is pushed for 1.4 to 3.8 ns and moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, and then floats there: it does not come back by itself and does not reach a logic level. It happens half a clock after WR has risen, when nothing reads the data bus. On a bare pin (10 pF) the push reaches the 0.8 - 2.0 V band."
   },
   "chip_address_takeup": {
    "machine": "chip",
@@ -164,7 +164,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.0
+     "seconds": 12.2
     },
     "ss": {
      "figures": {
@@ -209,7 +209,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.3
+     "seconds": 12.2
     },
     "ff": {
      "figures": {
@@ -254,7 +254,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.1
+     "seconds": 12.2
     }
    }
   },
@@ -284,7 +284,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 11.5
+     "seconds": 11.3
     },
     "ss": {
      "figures": {
@@ -302,7 +302,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 11.3
+     "seconds": 11.2
     },
     "ff": {
      "figures": {
@@ -320,7 +320,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 11.3
+     "seconds": 11.1
     }
    }
   },
@@ -330,7 +330,6 @@
    "what": "BUSAK falls on the rising clock edge on which the chip lets its bus go (census.py), and its data is at its pad before the last bus pad's enable has fallen (arrivals.py): can the pin say \"the bus is yours\" while a pad still drives? BUSAK's pad at its earliest into 15 pF, against the bus pad whose enable falls last, at its latest, holding a line low against 1 kohm to +5 V and nothing else: when that line starts up, and when BUSAK passes 1.3 V.",
    "source": "the chip (final netlist, OpenSTA arrivals, PDK pad netlist); no board",
    "expect": "clean",
-   "reading": "BUSAK reaches a TTL low 0.8 to 2.4 ns after the last pad has let go, on a light load and with the wiring's extremes against it: the pad that says so is no faster than the pads that do it. The NMOS Z80's datasheet promises no order between the two either, and whatever takes the bus has its own enable delay after BUSAK (a 7406 and a 74LS08 on the Commodore 128, a clocked 8257 on the PC-8801).",
    "tab": "BUSAK against the bus",
    "ask": "Does BUSAK say \"the bus is yours\" while a bus pad still drives?",
    "answer": "No: BUSAK is low 0.8 to 2.4 ns after the last pad has let go.",
@@ -366,7 +365,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8.9
+     "seconds": 8.8
     },
     "ss": {
      "figures": {
@@ -399,7 +398,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8.8
+     "seconds": 8.7
     },
     "ff": {
      "figures": {
@@ -434,7 +433,8 @@
      "verdict": "clean",
      "seconds": 8.9
     }
-   }
+   },
+   "reading": "BUSAK reaches a TTL low 0.8 to 2.4 ns after the last pad has let go, on a light load and with the wiring's extremes against it: the pad that says so is no faster than the pads that do it. The NMOS Z80's datasheet promises no order between the two either, and whatever takes the bus has its own enable delay after BUSAK (a 7406 and a 74LS08 on the Commodore 128, a clocked 8257 on the PC-8801)."
   },
   "chip_clock_slow_edge": {
    "machine": "chip",
@@ -442,7 +442,6 @@
    "what": "Can the core's clock switch twice on one edge of CLK? The CLK pad is a Schmitt trigger (in_s). CLK ramps from 0.2 V to 0.2 V under the supply and back in 30 ns (the Z80A's limit), 200 ns and 2 us, with a 20 MHz sine of 0.3 V peak to peak on it the whole time. Counted on the pad's core side.",
    "source": "the chip; no board",
    "expect": "clean",
-   "reading": "The pad's hysteresis is the figure to hold a board's clock against: noise on a slow edge under it cannot make a second clock.",
    "tab": "Slow, noisy CLK",
    "ask": "Can a slow or noisy CLK edge clock the core twice?",
    "answer": "No: one core clock per edge at 30 ns to 2 \u00b5s with 0.3 V of noise. The pad's hysteresis is 0.30 to 0.35 V.",
@@ -489,7 +488,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 54.0
+     "seconds": 53.3
     },
     "ss": {
      "figures": {
@@ -533,7 +532,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 52.4
+     "seconds": 53.6
     },
     "ff": {
      "figures": {
@@ -577,1236 +576,10 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 52.5
+     "seconds": 52.3
     }
-   }
-  },
-  "zx81_clock": {
-   "machine": "ZX81",
-   "title": "clock stage TR2 into the CLK pad",
-   "what": "The ULA's phi-bar drives TR2 (ZTX313) through R6 2k2 with C7 47 pF across it; the collector, pulled to +5 V by R5 330 ohm, is the CPU's clock at 3.25 MHz. Into the chip's CLK pad and 15 pF of track: the level the pin reaches, its edges, and whether the core's clock switches once per edge.",
-   "source": "Sinclair drawing SRC 049 (TR2, R5, R6, C7); the ULA's output is a model, weak and strong",
-   "expect": "clean",
-   "tab": "Clock",
-   "ask": "Does TR2's clock stage give the core one clock per edge?",
-   "answer": "Yes: full swing, 14 ns rise.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.10 / 5.04",
-      "CLK rise 10-90 %, ns (weak ULA)": 14.0,
-      "CLK pin low / high, V (strong ULA)": "0.07 / 5.07",
-      "CLK rise 10-90 %, ns (strong ULA)": 13.6
-     },
-     "watch": [
-      {
-       "what": "core clock over three periods (weak ULA)",
-       "expect": 6,
-       "switched_at": [
-        347.51,
-        491.06,
-        655.01,
-        798.76,
-        962.69,
-        1106.45
-       ],
-       "min_V": -0.024,
-       "max_V": 5.084,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock over three periods (strong ULA)",
-       "expect": 6,
-       "switched_at": [
-        336.71,
-        489.62,
-        644.4,
-        797.32,
-        952.09,
-        1105.01
-       ],
-       "min_V": -0.028,
-       "max_V": 5.087,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 102.3
-    },
-    "ss": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.09 / 4.53",
-      "CLK rise 10-90 %, ns (weak ULA)": 14.1,
-      "CLK pin low / high, V (strong ULA)": "0.02 / 4.53",
-      "CLK rise 10-90 %, ns (strong ULA)": 13.7
-     },
-     "watch": [
-      {
-       "what": "core clock over three periods (weak ULA)",
-       "expect": 6,
-       "switched_at": [
-        347.59,
-        492.41,
-        655.09,
-        800.11,
-        962.78,
-        1107.8
-       ],
-       "min_V": -0.032,
-       "max_V": 4.611,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock over three periods (strong ULA)",
-       "expect": 6,
-       "switched_at": [
-        337.22,
-        490.96,
-        644.91,
-        798.66,
-        952.6,
-        1106.35
-       ],
-       "min_V": -0.033,
-       "max_V": 4.614,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 106.8
-    },
-    "ff": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.10 / 5.54",
-      "CLK rise 10-90 %, ns (weak ULA)": 13.9,
-      "CLK pin low / high, V (strong ULA)": "0.09 / 5.57",
-      "CLK rise 10-90 %, ns (strong ULA)": 13.6
-     },
-     "watch": [
-      {
-       "what": "core clock over three periods (weak ULA)",
-       "expect": 6,
-       "switched_at": [
-        347.96,
-        490.23,
-        655.45,
-        797.93,
-        963.13,
-        1105.62
-       ],
-       "min_V": -0.024,
-       "max_V": 5.565,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock over three periods (strong ULA)",
-       "expect": 6,
-       "switched_at": [
-        336.57,
-        488.79,
-        644.26,
-        796.48,
-        951.95,
-        1104.17
-       ],
-       "min_V": -0.024,
-       "max_V": 5.57,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 104.1
-    }
-   }
-  },
-  "zx81_halt_nmi_wait": {
-   "machine": "ZX81",
-   "title": "HALT through TR1 onto the NMI and WAIT pins",
-   "what": "SLOW mode. HALT reaches TR1's base through R1 10k with C1 47 pF across it; TR1's emitter is on the NMI line that the ULA drives, its collector is WAIT with R17 1k to +5 V. The CPU waits in HALT, the ULA pulls NMI low, the CPU leaves HALT: HALT rises while NMI is low, and C1 passes the edge's current through the base into the NMI line. Later the ULA lets NMI go high and the CPU halts again. Watched: the NMI pad's core side, which must fall once and rise once (a second fall is a second NMI), and WAIT's. The chip's HALT pad against the NMOS reference driver, with the ULA's NMI output weak and strong.",
-   "source": "Sinclair drawing SRC 049 (TR1 ZTX313, R1, C1, R17); the ULA's NMI output is a model",
-   "expect": "double",
-   "reading": "The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. A resistor of a few hundred ohms in series with HALT on an adapter removes the lift.",
-   "tab": "HALT into NMI",
-   "ask": "HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI?",
-   "answer": "Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL).",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 2.29,
-      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.639,
-      "NMI pad's core side high for, ns (chip, weak ULA)": 27.6,
-      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 1.291,
-      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.157,
-      "NMI pad's core side high for, ns (chip, strong ULA)": 0,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.806,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.612,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.267,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.151
-     },
-     "watch": [
-      {
-       "what": "NMI pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        70.58,
-        220.98,
-        248.59,
-        535.35
-       ],
-       "min_V": -0.028,
-       "max_V": 5.067,
-       "verdict": "double"
-      },
-      {
-       "what": "WAIT pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        249.5,
-        530.56
-       ],
-       "min_V": -0.022,
-       "max_V": 5.033,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMI pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        65.4,
-        528.92
-       ],
-       "min_V": -0.023,
-       "max_V": 5.093,
-       "verdict": "clean"
-      },
-      {
-       "what": "WAIT pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        221.4,
-        530.86
-       ],
-       "min_V": -0.024,
-       "max_V": 5.061,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 187.1
-    },
-    "ss": {
-     "figures": {
-      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 1.702,
-      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.559,
-      "NMI pad's core side high for, ns (chip, weak ULA)": 18.7,
-      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 0.866,
-      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.141,
-      "NMI pad's core side high for, ns (chip, strong ULA)": 0,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.645,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.535,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.206,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.135
-     },
-     "watch": [
-      {
-       "what": "NMI pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        71.53,
-        232.96,
-        251.61,
-        537.32
-       ],
-       "min_V": -0.028,
-       "max_V": 4.592,
-       "verdict": "double"
-      },
-      {
-       "what": "WAIT pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        252.65,
-        531.84
-       ],
-       "min_V": -0.027,
-       "max_V": 4.562,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMI pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        65.96,
-        529.7
-       ],
-       "min_V": -0.03,
-       "max_V": 4.612,
-       "verdict": "clean"
-      },
-      {
-       "what": "WAIT pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        231.38,
-        532.21
-       ],
-       "min_V": -0.029,
-       "max_V": 4.6,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 191.3
-    },
-    "ff": {
-     "figures": {
-      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 2.831,
-      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.726,
-      "NMI pad's core side high for, ns (chip, weak ULA)": 35.9,
-      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 1.738,
-      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.174,
-      "NMI pad's core side high for, ns (chip, strong ULA)": 1.3,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.991,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.696,
-      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.338,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.168
-     },
-     "watch": [
-      {
-       "what": "NMI pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        70.01,
-        215.78,
-        251.73,
-        534.12
-       ],
-       "min_V": -0.024,
-       "max_V": 5.545,
-       "verdict": "double"
-      },
-      {
-       "what": "WAIT pad's core side (chip, weak ULA)",
-       "expect": 2,
-       "switched_at": [
-        252.73,
-        529.56
-       ],
-       "min_V": -0.017,
-       "max_V": 5.52,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMI pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        65.05,
-        216.55,
-        217.9,
-        528.6
-       ],
-       "min_V": -0.019,
-       "max_V": 5.57,
-       "verdict": "double"
-      },
-      {
-       "what": "WAIT pad's core side (chip, strong ULA)",
-       "expect": 2,
-       "switched_at": [
-        218.37,
-        530.03
-       ],
-       "min_V": -0.02,
-       "max_V": 5.537,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 189.4
-    }
-   }
-  },
-  "spectrum_clock": {
-   "machine": "ZX Spectrum 48K",
-   "title": "clock stage TR3 into the CLK pad, with the clock held",
-   "what": "Issue 3B: the ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.",
-   "source": "Sinclair service manual drawing, issue 3B (TR3, R24, R25, R73, C67); the ULA's output is a model",
-   "expect": "clean",
-   "tab": "Clock",
-   "ask": "One core clock per edge from TR3, also while the ULA holds the clock?",
-   "answer": "Yes: full swing, 8 ns rise.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.11 / 5.03",
-      "CLK rise 10-90 %, ns (weak ULA)": 8.4,
-      "CLK pin low / high, V (strong ULA)": "0.10 / 5.05",
-      "CLK rise 10-90 %, ns (strong ULA)": 7.6
-     },
-     "watch": [
-      {
-       "what": "core clock, six periods and a hold (weak ULA)",
-       "expect": 11,
-       "switched_at": [
-        314.85,
-        463.14,
-        600.57,
-        748.85,
-        1742.12,
-        1891.85,
-        2029.12,
-        2177.42,
-        2314.86,
-        2463.14,
-        2600.57
-       ],
-       "min_V": -0.027,
-       "max_V": 5.095,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, six periods and a hold (strong ULA)",
-       "expect": 11,
-       "switched_at": [
-        313.42,
-        456.4,
-        599.14,
-        742.11,
-        1741.27,
-        1884.99,
-        2027.71,
-        2170.68,
-        2313.42,
-        2456.4,
-        2599.14
-       ],
-       "min_V": -0.03,
-       "max_V": 5.096,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 219.1
-    },
-    "ss": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.10 / 4.52",
-      "CLK rise 10-90 %, ns (weak ULA)": 8.3,
-      "CLK pin low / high, V (strong ULA)": "0.09 / 4.53",
-      "CLK rise 10-90 %, ns (strong ULA)": 7.6
-     },
-     "watch": [
-      {
-       "what": "core clock, six periods and a hold (weak ULA)",
-       "expect": 11,
-       "switched_at": [
-        315.77,
-        463.1,
-        601.48,
-        748.81,
-        1743.1,
-        1891.82,
-        2030.05,
-        2177.38,
-        2315.77,
-        2463.1,
-        2601.48
-       ],
-       "min_V": -0.033,
-       "max_V": 4.619,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, six periods and a hold (strong ULA)",
-       "expect": 11,
-       "switched_at": [
-        314.09,
-        457.4,
-        599.8,
-        743.11,
-        1741.95,
-        1885.97,
-        2028.37,
-        2171.68,
-        2314.09,
-        2457.4,
-        2599.8
-       ],
-       "min_V": -0.033,
-       "max_V": 4.612,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 223.4
-    },
-    "ff": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.12 / 5.52",
-      "CLK rise 10-90 %, ns (weak ULA)": 8.5,
-      "CLK pin low / high, V (strong ULA)": "0.11 / 5.55",
-      "CLK rise 10-90 %, ns (strong ULA)": 7.5
-     },
-     "watch": [
-      {
-       "what": "core clock, six periods and a hold (weak ULA)",
-       "expect": 11,
-       "switched_at": [
-        314.35,
-        463.71,
-        600.07,
-        749.43,
-        1741.51,
-        1892.43,
-        2028.63,
-        2178.0,
-        2314.35,
-        2463.71,
-        2600.07
-       ],
-       "min_V": -0.024,
-       "max_V": 5.566,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, six periods and a hold (strong ULA)",
-       "expect": 11,
-       "switched_at": [
-        313.14,
-        455.88,
-        598.87,
-        741.59,
-        1740.98,
-        1884.46,
-        2027.42,
-        2170.16,
-        2313.15,
-        2455.88,
-        2598.87
-       ],
-       "min_V": -0.026,
-       "max_V": 5.581,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 212.8
-    }
-   }
-  },
-  "spectrum_data_bus": {
-   "machine": "ZX Spectrum 48K",
-   "title": "data bus behind R1-R8: the end of a write, and a write against the video RAM",
-   "what": "The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an 8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1 while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS reference.",
-   "source": "Sinclair service manual drawing, issue 3B (R1-R8 470R, R9-R16 8k2); capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V",
-   "expect": "clean",
-   "tab": "Data bus",
-   "ask": "Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM?",
-   "answer": "No. With the RAM driving 0 against the chip's 1 the ULA reads 0.6 to 0.9 V (0.2 V with an NMOS Z80), 6 to 9 mA through the resistor.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "CPU side pushed down by, V, as the write ends": 0.27,
-      "CPU side pushed up by, V, as the write ends": 0.42,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.788,
-      "current through R, mA (chip)": 7.5,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.206
-     },
-     "watch": [
-      {
-       "what": "data line, CPU side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 4.728,
-       "max_V": 5.006,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 4.85,
-       "max_V": 5.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, CPU side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.025,
-       "max_V": 0.42,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.03,
-       "max_V": 0.297,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 15.9
-    },
-    "ss": {
-     "figures": {
-      "CPU side pushed down by, V, as the write ends": 0.25,
-      "CPU side pushed up by, V, as the write ends": 0.4,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.623,
-      "current through R, mA (chip)": 6.2,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.169
-     },
-     "watch": [
-      {
-       "what": "data line, CPU side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 4.248,
-       "max_V": 4.504,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 4.359,
-       "max_V": 4.498,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, CPU side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.043,
-       "max_V": 0.403,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.047,
-       "max_V": 0.289,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 15.8
-    },
-    "ff": {
-     "figures": {
-      "CPU side pushed down by, V, as the write ends": 0.3,
-      "CPU side pushed up by, V, as the write ends": 0.46,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.94,
-      "current through R, mA (chip)": 8.7,
-      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.246
-     },
-     "watch": [
-      {
-       "what": "data line, CPU side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 5.202,
-       "max_V": 5.506,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written high",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 5.336,
-       "max_V": 5.5,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, CPU side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.016,
-       "max_V": 0.455,
-       "verdict": "clean"
-      },
-      {
-       "what": "data line, ULA side, written low",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.021,
-       "max_V": 0.321,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 15.6
-    }
-   }
-  },
-  "spectrum_upper_ram": {
-   "machine": "ZX Spectrum 48K",
-   "title": "upper RAM's RAS, address select and CAS through an opcode fetch",
-   "what": "The upper 32K gets all its strobes from the CPU's pins: RAS is MREQ through IC23 (74LS32); the address multiplexers' select is IC23's OR of MREQ delayed by R71 / C63 (220 ohm, 47 pF) and IC24's NAND of A15 with the NAND of WR and RD; CAS is IC23's OR of RAS and the select delayed by R70 / C64 (220 ohm, 100 pF). An opcode fetch from the upper RAM at 3.5 MHz and its refresh with A15 low: A15 rises, MREQ and RD fall on one clock edge, MREQ and RD rise as A15 falls on another, then MREQ's refresh pulse. RAS must fall and rise twice, the select and CAS once; and the select must leave the row address on the RAMs long enough after RAS.",
-   "source": "Sinclair service manual drawing, issue 3B, and its Fig. 1.2 (IC23 74LS32, IC24 74LS00, R70, R71, C63, C64; IC15-IC22 4532 / 3732); gate delays 10 ns; capacitances of the RAS and CAS lines are assumptions",
-   "expect": "clean",
-   "tab": "Upper RAM",
-   "ask": "MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select or CAS?",
-   "answer": "No: RAS switches twice a fetch, the select and CAS once. The select follows RAS by 26 to 29 ns, CAS the select by 44 to 50 ns.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 27.5,
-      "CAS falls after the select, ns": 46.9,
-      "CAS through the refresh, lowest, V": 3.573
-     },
-     "watch": [
-      {
-       "what": "RAS",
-       "expect": 4,
-       "switched_at": [
-        209.9,
-        628.82,
-        780.24,
-        1064.47
-       ],
-       "min_V": 0.018,
-       "max_V": 4.928,
-       "verdict": "clean"
-      },
-      {
-       "what": "address select",
-       "expect": 2,
-       "switched_at": [
-        236.4,
-        640.02
-       ],
-       "min_V": 0.009,
-       "max_V": 4.908,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS",
-       "expect": 2,
-       "switched_at": [
-        283.3,
-        640.12
-       ],
-       "min_V": 0.0,
-       "max_V": 4.107,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 95.3
-    },
-    "ss": {
-     "figures": {
-      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 26.2,
-      "CAS falls after the select, ns": 43.9,
-      "CAS through the refresh, lowest, V": 2.908
-     },
-     "watch": [
-      {
-       "what": "RAS",
-       "expect": 4,
-       "switched_at": [
-        221.64,
-        641.69,
-        791.95,
-        1076.8
-       ],
-       "min_V": 0.016,
-       "max_V": 4.432,
-       "verdict": "clean"
-      },
-      {
-       "what": "address select",
-       "expect": 2,
-       "switched_at": [
-        246.94,
-        654.39
-       ],
-       "min_V": 0.008,
-       "max_V": 4.413,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS",
-       "expect": 2,
-       "switched_at": [
-        290.94,
-        652.29
-       ],
-       "min_V": 0.0,
-       "max_V": 3.668,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 96.0
-    },
-    "ff": {
-     "figures": {
-      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 28.7,
-      "CAS falls after the select, ns": 49.6,
-      "CAS through the refresh, lowest, V": 4.09
-     },
-     "watch": [
-      {
-       "what": "RAS",
-       "expect": 4,
-       "switched_at": [
-        204.82,
-        622.39,
-        775.11,
-        1058.81
-       ],
-       "min_V": 0.02,
-       "max_V": 5.424,
-       "verdict": "clean"
-      },
-      {
-       "what": "address select",
-       "expect": 2,
-       "switched_at": [
-        232.52,
-        633.09
-       ],
-       "min_V": 0.01,
-       "max_V": 5.404,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS",
-       "expect": 2,
-       "switched_at": [
-        281.92,
-        633.79
-       ],
-       "min_V": 0.0,
-       "max_V": 4.557,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 96.8
-    }
-   }
-  },
-  "spectrum_nmi_release": {
-   "machine": "ZX Spectrum 48K",
-   "title": "NMI let go on its 10k pull-up while MREQ falls beside it",
-   "what": "NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ: does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press.",
-   "source": "Sinclair service manual drawing, issue 3B (R28 10k; NMI at the CPU and edge connector only); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them)",
-   "expect": "double",
-   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. Whether an NMOS Z80's input answers a dip this short is not known. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt).",
-   "tab": "NMI let go",
-   "ask": "NMI rises slowly on its 10 k\u03a9 pull-up; MREQ falling on the next track pulls it back: a second NMI?",
-   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. The coupling is a guess.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line taken down by, V (1 pF)": 0.11,
-      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
-      "core side low for, ns (1 pF)": "-",
-      "NMI line taken down by, V (2 pF)": 0.33,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 8.0,
-      "core side low for, ns (2 pF)": "5.9 to 22.6",
-      "NMI line taken down by, V (4 pF)": 0.73,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 28.0,
-      "core side low for, ns (4 pF)": "18.7 to 48.4"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        3.0,
-        25.2,
-        31.0
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -17.2,
-        23.5,
-        42.2
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 494.0
-    },
-    "ss": {
-     "figures": {
-      "NMI line taken down by, V (1 pF)": 0.04,
-      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
-      "core side low for, ns (1 pF)": "-",
-      "NMI line taken down by, V (2 pF)": 0.22,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 8.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "8.1 to 18.0",
-      "NMI line taken down by, V (4 pF)": 0.57,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
-      "core side low for, ns (4 pF)": "8.8 to 47.1"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -9.2,
-        41.3,
-        50.2
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 476.4
-    },
-    "ff": {
-     "figures": {
-      "NMI line taken down by, V (1 pF)": 0.17,
-      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 8.0,
-      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
-      "core side low for, ns (1 pF)": "4.6 to 11.6",
-      "NMI line taken down by, V (2 pF)": 0.42,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 12.0,
-      "core side low for, ns (2 pF)": "7.5 to 20.8",
-      "NMI line taken down by, V (4 pF)": 0.87,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 28.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
-      "core side low for, ns (4 pF)": "24.8 to 45.8"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -3.0,
-        18.0,
-        25.5
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -14.9,
-        16.5,
-        41.3
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 497.8
-    }
-   }
-  },
-  "spectrum_nmi_release_pullup": {
-   "machine": "ZX Spectrum 48K",
-   "title": "the same with a stronger pull-up on NMI",
-   "what": "spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.",
-   "source": "as spectrum_nmi_release; the pull-up is the remedy tried",
-   "expect": "clean",
-   "reading": "On 2.2k the line is well past the threshold by the time MREQ moves it: no release timing gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.",
-   "tab": "with 2.2 k\u03a9",
-   "ask": "Does a 2.2 k\u03a9 pull-up on NMI cure it?",
-   "answer": "Yes: no second NMI with 2 or 4 pF between the tracks.",
-   "whatif": "spectrum_nmi_release",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.13,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.46,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "-"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 248.7
-    },
-    "ss": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.05,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.28,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "-"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 233.1
-    },
-    "ff": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.23,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.62,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 4.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "5.0 to 5.0"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 268.6
-    }
-   }
-  },
-  "chip_nmi_schmitt": {
-   "machine": "ZX Spectrum 48K",
-   "title": "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
-   "what": "spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.",
-   "source": "as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s",
-   "expect": "double",
-   "reading": "With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.",
-   "tab": "with a Schmitt pad",
-   "ask": "Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it?",
-   "answer": "Only in part: none at 2 pF, a second NMI again from 4 pF.",
-   "whatif": "spectrum_nmi_release",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.35,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.75,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 12.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 4.0,
-      "core side low for, ns (4 pF)": "33.0 to 45.5",
-      "NMI line taken down by, V (8 pF)": 1.37,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 40.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 32.0,
-      "core side low for, ns (8 pF)": "72.6 to 98.6"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        5.8,
-        31.1,
-        64.1
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -19.0,
-        23.9,
-        96.4
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 540.5
-    },
-    "ss": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.24,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.59,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 0.0,
-      "core side low for, ns (4 pF)": "-",
-      "NMI line taken down by, V (8 pF)": 1.13,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 44.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 36.0,
-      "core side low for, ns (8 pF)": "59.0 to 91.8"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -23.4,
-        43.5,
-        102.5
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 527.9
-    },
-    "ff": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.43,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.88,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 20.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 16.0,
-      "core side low for, ns (4 pF)": "32.4 to 47.9",
-      "NMI line taken down by, V (8 pF)": 1.57,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 32.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 28.0,
-      "core side low for, ns (8 pF)": "74.9 to 94.8"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -4.8,
-        20.3,
-        52.7
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -17.1,
-        17.0,
-        91.9
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 450.0
-    }
-   }
+   },
+   "reading": "The pad's hysteresis is the figure to hold a board's clock against: noise on a slow edge under it cannot make a second clock."
   },
   "chip_same_edge_order": {
    "machine": "chip",
@@ -1814,7 +587,6 @@
    "what": "Several control pins change on the same clock edge (census.py lists them): M1, MREQ and RD rise as RFSH falls in every opcode fetch; RFSH rises as M1 falls at the next; RFSH rises as BUSAK falls in a bus grant; MREQ rises as HALT falls. A gate on a board that takes two of them sees both in their old or both in their new state for as long as one is ahead. Inside the chip all eight leave within a nanosecond or two of each other; the pad's rising and falling edges and the loads decide the rest. A rising and a falling pad into 15, 50 and 100 pF: when each passes 1.3 V, the LS-TTL threshold.",
    "source": "the chip; no board",
    "expect": "clean",
-   "reading": "A rising pin passes 1.3 V before a falling one with the same load: the active-low signal that ends is gone before the one that starts has arrived, so a gate that acts on both being low sees nothing, and a gate that acts on both being high sees them so for the time given. Only a rising pin with several times the load of the falling one turns the order round.",
    "tab": "Two pins, one edge",
    "ask": "Two pins change on one clock edge in opposite directions: which gets there first?",
    "answer": "The rising one, by 4 to 8 ns at equal loads: both are high that long, and never both low.",
@@ -1895,7 +667,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 28.0
+     "seconds": 31.3
     },
     "ss": {
      "figures": {
@@ -1973,7 +745,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 30.3
+     "seconds": 31.4
     },
     "ff": {
      "figures": {
@@ -2051,17 +823,2525 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 29.4
+     "seconds": 31.5
+    }
+   },
+   "reading": "A rising pin passes 1.3 V before a falling one with the same load: the active-low signal that ends is gone before the one that starts has arrived, so a gate that acts on both being low sees nothing, and a gate that acts on both being high sees them so for the time given. Only a rising pin with several times the load of the falling one turns the order round."
+  },
+  "zx81_clock": {
+   "machine": "ZX81",
+   "title": "clock stage TR2 into the CLK pad",
+   "what": "The ULA's phi-bar drives TR2 (ZTX313) through R6 2k2 with C7 47 pF across it; the collector, pulled to +5 V by R5 330 ohm, is the CPU's clock at 3.25 MHz. Into the chip's CLK pad and 15 pF of track: the level the pin reaches, its edges, and whether the core's clock switches once per edge.",
+   "source": "Sinclair drawing SRC 049 (TR2, R5, R6, C7); the ULA's output is a model, weak and strong",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "Does TR2's clock stage give the core one clock per edge?",
+   "answer": "Yes: full swing, 14 ns rise.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.10 / 5.04",
+      "CLK rise 10-90 %, ns (weak ULA)": 14.0,
+      "CLK pin low / high, V (strong ULA)": "0.07 / 5.07",
+      "CLK rise 10-90 %, ns (strong ULA)": 13.6
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods (weak ULA)",
+       "expect": 6,
+       "switched_at": [
+        347.51,
+        491.06,
+        655.01,
+        798.76,
+        962.69,
+        1106.45
+       ],
+       "min_V": -0.024,
+       "max_V": 5.084,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock over three periods (strong ULA)",
+       "expect": 6,
+       "switched_at": [
+        336.71,
+        489.62,
+        644.4,
+        797.32,
+        952.09,
+        1105.01
+       ],
+       "min_V": -0.028,
+       "max_V": 5.087,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 101.3
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.09 / 4.53",
+      "CLK rise 10-90 %, ns (weak ULA)": 14.1,
+      "CLK pin low / high, V (strong ULA)": "0.02 / 4.53",
+      "CLK rise 10-90 %, ns (strong ULA)": 13.7
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods (weak ULA)",
+       "expect": 6,
+       "switched_at": [
+        347.59,
+        492.41,
+        655.09,
+        800.11,
+        962.78,
+        1107.8
+       ],
+       "min_V": -0.032,
+       "max_V": 4.611,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock over three periods (strong ULA)",
+       "expect": 6,
+       "switched_at": [
+        337.22,
+        490.96,
+        644.91,
+        798.66,
+        952.6,
+        1106.35
+       ],
+       "min_V": -0.033,
+       "max_V": 4.614,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 104.4
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.10 / 5.54",
+      "CLK rise 10-90 %, ns (weak ULA)": 13.9,
+      "CLK pin low / high, V (strong ULA)": "0.09 / 5.57",
+      "CLK rise 10-90 %, ns (strong ULA)": 13.6
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods (weak ULA)",
+       "expect": 6,
+       "switched_at": [
+        347.96,
+        490.23,
+        655.45,
+        797.93,
+        963.13,
+        1105.62
+       ],
+       "min_V": -0.024,
+       "max_V": 5.565,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock over three periods (strong ULA)",
+       "expect": 6,
+       "switched_at": [
+        336.57,
+        488.79,
+        644.26,
+        796.48,
+        951.95,
+        1104.17
+       ],
+       "min_V": -0.024,
+       "max_V": 5.57,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 102.9
     }
    }
+  },
+  "zx81_halt_nmi_wait": {
+   "machine": "ZX81",
+   "title": "HALT through TR1 onto the NMI and WAIT pins",
+   "what": "SLOW mode. HALT reaches TR1's base through R1 10k with C1 47 pF across it; TR1's emitter is on the NMI line that the ULA drives, its collector is WAIT with R17 1k to +5 V. The CPU waits in HALT, the ULA pulls NMI low, the CPU leaves HALT: HALT rises while NMI is low, and C1 passes the edge's current through the base into the NMI line. Later the ULA lets NMI go high and the CPU halts again. Watched: the NMI pad's core side, which must fall once and rise once (a second fall is a second NMI), and WAIT's. The chip's HALT pad against the NMOS reference driver, with the ULA's NMI output weak and strong.",
+   "source": "Sinclair drawing SRC 049 (TR1 ZTX313, R1, C1, R17); the ULA's NMI output is a model",
+   "expect": "double",
+   "tab": "HALT into NMI",
+   "ask": "HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI?",
+   "answer": "Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL).",
+   "corners": {
+    "tt": {
+     "figures": {
+      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 2.29,
+      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.639,
+      "NMI pad's core side high for, ns (chip, weak ULA)": 27.6,
+      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 1.291,
+      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.157,
+      "NMI pad's core side high for, ns (chip, strong ULA)": 0,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.806,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.612,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.267,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.151
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        70.58,
+        220.98,
+        248.59,
+        535.35
+       ],
+       "min_V": -0.028,
+       "max_V": 5.067,
+       "verdict": "double"
+      },
+      {
+       "what": "WAIT pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        249.5,
+        530.56
+       ],
+       "min_V": -0.022,
+       "max_V": 5.033,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMI pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        65.4,
+        528.92
+       ],
+       "min_V": -0.023,
+       "max_V": 5.093,
+       "verdict": "clean"
+      },
+      {
+       "what": "WAIT pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        221.4,
+        530.86
+       ],
+       "min_V": -0.024,
+       "max_V": 5.061,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 188.3
+    },
+    "ss": {
+     "figures": {
+      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 1.702,
+      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.559,
+      "NMI pad's core side high for, ns (chip, weak ULA)": 18.7,
+      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 0.866,
+      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.141,
+      "NMI pad's core side high for, ns (chip, strong ULA)": 0,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.645,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.535,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.206,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.135
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        71.53,
+        232.96,
+        251.61,
+        537.32
+       ],
+       "min_V": -0.028,
+       "max_V": 4.592,
+       "verdict": "double"
+      },
+      {
+       "what": "WAIT pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        252.65,
+        531.84
+       ],
+       "min_V": -0.027,
+       "max_V": 4.562,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMI pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        65.96,
+        529.7
+       ],
+       "min_V": -0.03,
+       "max_V": 4.612,
+       "verdict": "clean"
+      },
+      {
+       "what": "WAIT pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        231.38,
+        532.21
+       ],
+       "min_V": -0.029,
+       "max_V": 4.6,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 186.9
+    },
+    "ff": {
+     "figures": {
+      "NMI line lifted to, V, as HALT rises (chip, weak ULA)": 2.831,
+      "NMI line 300 ns later, V, TR1 on (chip, weak ULA)": 0.726,
+      "NMI pad's core side high for, ns (chip, weak ULA)": 35.9,
+      "NMI line lifted to, V, as HALT rises (chip, strong ULA)": 1.738,
+      "NMI line 300 ns later, V, TR1 on (chip, strong ULA)": 0.174,
+      "NMI pad's core side high for, ns (chip, strong ULA)": 1.3,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.991,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.696,
+      "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.338,
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.168
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        70.01,
+        215.78,
+        251.73,
+        534.12
+       ],
+       "min_V": -0.024,
+       "max_V": 5.545,
+       "verdict": "double"
+      },
+      {
+       "what": "WAIT pad's core side (chip, weak ULA)",
+       "expect": 2,
+       "switched_at": [
+        252.73,
+        529.56
+       ],
+       "min_V": -0.017,
+       "max_V": 5.52,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMI pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        65.05,
+        216.55,
+        217.9,
+        528.6
+       ],
+       "min_V": -0.019,
+       "max_V": 5.57,
+       "verdict": "double"
+      },
+      {
+       "what": "WAIT pad's core side (chip, strong ULA)",
+       "expect": 2,
+       "switched_at": [
+        218.37,
+        530.03
+       ],
+       "min_V": -0.02,
+       "max_V": 5.537,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 188.6
+    }
+   },
+   "reading": "The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. A resistor of a few hundred ohms in series with HALT on an adapter removes the lift."
+  },
+  "spectrum_clock": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "clock stage TR3 into the CLK pad, with the clock held",
+   "what": "The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has its \"mandatory modification\" (as built: spectrum2_clock); issue 6A with a Ferranti ULA. Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.",
+   "source": "Sinclair service manual drawings, issues 2 (the modification's box), 3, 3B and 6A (TR3, R24, R25, R73, C67); the ULA's output is a model",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "One core clock per edge from TR3, also while the ULA holds the clock?",
+   "answer": "Yes: full swing, 8 ns rise.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.11 / 5.03",
+      "CLK rise 10-90 %, ns (weak ULA)": 8.4,
+      "CLK pin low / high, V (strong ULA)": "0.10 / 5.05",
+      "CLK rise 10-90 %, ns (strong ULA)": 7.6
+     },
+     "watch": [
+      {
+       "what": "core clock, six periods and a hold (weak ULA)",
+       "expect": 11,
+       "switched_at": [
+        314.85,
+        463.14,
+        600.57,
+        748.85,
+        1742.12,
+        1891.85,
+        2029.12,
+        2177.42,
+        2314.86,
+        2463.14,
+        2600.57
+       ],
+       "min_V": -0.027,
+       "max_V": 5.095,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, six periods and a hold (strong ULA)",
+       "expect": 11,
+       "switched_at": [
+        313.42,
+        456.4,
+        599.14,
+        742.11,
+        1741.27,
+        1884.99,
+        2027.71,
+        2170.68,
+        2313.42,
+        2456.4,
+        2599.14
+       ],
+       "min_V": -0.03,
+       "max_V": 5.096,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 218.1
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.10 / 4.52",
+      "CLK rise 10-90 %, ns (weak ULA)": 8.3,
+      "CLK pin low / high, V (strong ULA)": "0.09 / 4.53",
+      "CLK rise 10-90 %, ns (strong ULA)": 7.6
+     },
+     "watch": [
+      {
+       "what": "core clock, six periods and a hold (weak ULA)",
+       "expect": 11,
+       "switched_at": [
+        315.77,
+        463.1,
+        601.48,
+        748.81,
+        1743.1,
+        1891.82,
+        2030.05,
+        2177.38,
+        2315.77,
+        2463.1,
+        2601.48
+       ],
+       "min_V": -0.033,
+       "max_V": 4.619,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, six periods and a hold (strong ULA)",
+       "expect": 11,
+       "switched_at": [
+        314.09,
+        457.4,
+        599.8,
+        743.11,
+        1741.95,
+        1885.97,
+        2028.37,
+        2171.68,
+        2314.09,
+        2457.4,
+        2599.8
+       ],
+       "min_V": -0.033,
+       "max_V": 4.612,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 218.2
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.12 / 5.52",
+      "CLK rise 10-90 %, ns (weak ULA)": 8.5,
+      "CLK pin low / high, V (strong ULA)": "0.11 / 5.55",
+      "CLK rise 10-90 %, ns (strong ULA)": 7.5
+     },
+     "watch": [
+      {
+       "what": "core clock, six periods and a hold (weak ULA)",
+       "expect": 11,
+       "switched_at": [
+        314.35,
+        463.71,
+        600.07,
+        749.43,
+        1741.51,
+        1892.43,
+        2028.63,
+        2178.0,
+        2314.35,
+        2463.71,
+        2600.07
+       ],
+       "min_V": -0.024,
+       "max_V": 5.566,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, six periods and a hold (strong ULA)",
+       "expect": 11,
+       "switched_at": [
+        313.14,
+        455.88,
+        598.87,
+        741.59,
+        1740.98,
+        1884.46,
+        2027.42,
+        2170.16,
+        2313.15,
+        2455.88,
+        2598.87
+       ],
+       "min_V": -0.026,
+       "max_V": 5.581,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 208.5
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A"
+   ]
+  },
+  "spectrum2_clock": {
+   "machine": "ZX Spectrum Issue 2",
+   "title": "clock stage TR3 as issue 2 was built: a diode across R24",
+   "what": "Issue 2 before its \"mandatory modification\": the ULA's phi-CPU-bar reaches TR3's base through R24 3k3 with D14 (1N4148) across it, anode at the ULA, and has no pull-up; R25 180 ohm is the collector's load as later. The diode turns TR3 on hard and only 3k3 turns it off: the clock's rising edge waits for the transistor to come out of saturation. Sinclair's manual calls it \"this very unreliable circuit\" and replaces it (spectrum_clock). The same clock with a hold as there, into the chip's CLK pad and 15 pF.",
+   "source": "Sinclair service manual drawing, issue 2 (TR3, R24 3k3, D14, R25; no R73); the ULA's output is a model; the transistor is a 2N2369-class model with 12 ns of storage, not a characterised ZTX313",
+   "expect": "clean",
+   "tab": "Clock, as built",
+   "ask": "TR3 is turned on through a diode and off through 3.3 k\u03a9: one core clock per edge?",
+   "answer": "Yes, one per edge, but late and lopsided: the pin rises in 44 to 48 ns and the clock's high lasts 121 to 129 ns of 143 with a weak ULA output, 74 to 80 ns with a strong one (the Z80A asks 30 ns and 110 ns). That is the transistor model's storage time, not a measured ZTX313. Sinclair's modification, the tab Clock, removes it.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.13 / 5.03",
+      "CLK rise 10-90 %, ns (weak ULA)": 46.2,
+      "core clock low / high, ns of 286 (weak ULA)": "160 / 125",
+      "CLK pin low / high, V (strong ULA)": "0.08 / 5.04",
+      "CLK rise 10-90 %, ns (strong ULA)": 45.5,
+      "core clock low / high, ns of 286 (strong ULA)": "208 / 77"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        42.31,
+        202.74,
+        327.71,
+        488.46,
+        613.43,
+        774.17,
+        1756.6,
+        1917.02,
+        2042.0,
+        2202.74,
+        2327.71,
+        2488.46,
+        2613.43
+       ],
+       "min_V": -0.028,
+       "max_V": 5.087,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        29.02,
+        237.51,
+        314.52,
+        523.22,
+        600.24,
+        808.94,
+        1743.3,
+        1951.79,
+        2028.81,
+        2237.51,
+        2314.52,
+        2523.22,
+        2600.24
+       ],
+       "min_V": -0.03,
+       "max_V": 5.089,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 195.5
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.12 / 4.52",
+      "CLK rise 10-90 %, ns (weak ULA)": 44.5,
+      "core clock low / high, ns of 286 (weak ULA)": "164 / 121",
+      "CLK pin low / high, V (strong ULA)": "0.07 / 4.53",
+      "CLK rise 10-90 %, ns (strong ULA)": 43.8,
+      "core clock low / high, ns of 286 (strong ULA)": "212 / 74"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        42.1,
+        206.38,
+        327.51,
+        492.1,
+        613.23,
+        777.81,
+        1756.39,
+        1920.67,
+        2041.8,
+        2206.38,
+        2327.51,
+        2492.1,
+        2613.23
+       ],
+       "min_V": -0.033,
+       "max_V": 4.609,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        29.51,
+        241.13,
+        315.03,
+        526.85,
+        600.74,
+        812.56,
+        1743.8,
+        1955.42,
+        2029.31,
+        2241.13,
+        2315.03,
+        2526.85,
+        2600.74
+       ],
+       "min_V": -0.031,
+       "max_V": 4.614,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 205.8
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.14 / 5.52",
+      "CLK rise 10-90 %, ns (weak ULA)": 47.7,
+      "core clock low / high, ns of 286 (weak ULA)": "157 / 129",
+      "CLK pin low / high, V (strong ULA)": "0.09 / 5.54",
+      "CLK rise 10-90 %, ns (strong ULA)": 47.1,
+      "core clock low / high, ns of 286 (strong ULA)": "206 / 80"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        43.11,
+        199.66,
+        328.5,
+        485.39,
+        614.21,
+        771.11,
+        1757.4,
+        1913.94,
+        2042.79,
+        2199.68,
+        2328.5,
+        2485.39,
+        2614.21
+       ],
+       "min_V": -0.023,
+       "max_V": 5.561,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        28.91,
+        234.46,
+        314.41,
+        520.19,
+        600.12,
+        805.91,
+        1743.2,
+        1948.75,
+        2028.7,
+        2234.48,
+        2314.41,
+        2520.17,
+        2600.12
+       ],
+       "min_V": -0.023,
+       "max_V": 5.578,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 205.9
+    }
+   }
+  },
+  "plus2_clock": {
+   "machine": "ZX Spectrum +2",
+   "title": "clock from the ULA through a 74HCU04 and R59 into the CLK pad",
+   "what": "Amstrad's +2 has no transistor in the clock: the ULA's phi-CPU, with 1k5 to +5 V, goes into one section of IC12 (74HCU04, an unbuffered CMOS inverter), and that through R59 47 ohm to the CPU's pin. The same clock with a hold as spectrum_clock, at 3.55 MHz, into the chip's CLK pad and 15 pF: levels, edges, one switch of the core's clock per edge.",
+   "source": "Amstrad Spectrum +2 service manual, Z70500 issue 3 (IC12 M74HCU04, R59 47R; the 1k5 pull-up's number, R101, only from I. Worsley's redraw); the ULA's output and the inverter are models",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "One core clock per edge from the 74HCU04 and R59?",
+   "answer": "Yes: full swing, 17 ns rise, low and high 131 and 151 ns.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.00 / 5.00",
+      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
+      "core clock low / high, ns of 282 (weak ULA)": "131 / 151",
+      "CLK pin low / high, V (strong ULA)": "0.00 / 5.00",
+      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
+      "core clock low / high, ns of 282 (strong ULA)": "131 / 151"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        42.25,
+        173.59,
+        324.19,
+        455.53,
+        606.13,
+        737.46,
+        1733.87,
+        1865.21,
+        2015.81,
+        2147.15,
+        2297.74,
+        2429.08,
+        2579.68
+       ],
+       "min_V": -0.024,
+       "max_V": 5.08,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        39.82,
+        170.93,
+        321.76,
+        452.87,
+        603.7,
+        734.81,
+        1731.44,
+        1862.55,
+        2013.38,
+        2144.49,
+        2295.31,
+        2426.42,
+        2577.25
+       ],
+       "min_V": -0.025,
+       "max_V": 5.079,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 218.2
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.00 / 4.50",
+      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
+      "core clock low / high, ns of 282 (weak ULA)": "132 / 150",
+      "CLK pin low / high, V (strong ULA)": "0.00 / 4.50",
+      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
+      "core clock low / high, ns of 282 (strong ULA)": "132 / 150"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        42.75,
+        174.59,
+        324.69,
+        456.53,
+        606.62,
+        738.47,
+        1734.37,
+        1866.21,
+        2016.31,
+        2148.15,
+        2298.24,
+        2430.08,
+        2580.18
+       ],
+       "min_V": -0.033,
+       "max_V": 4.602,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        40.36,
+        172.19,
+        322.3,
+        454.13,
+        604.24,
+        736.07,
+        1731.98,
+        1863.81,
+        2013.92,
+        2145.75,
+        2295.85,
+        2427.68,
+        2577.79
+       ],
+       "min_V": -0.032,
+       "max_V": 4.603,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 224.7
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (weak ULA)": "0.00 / 5.50",
+      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
+      "core clock low / high, ns of 282 (weak ULA)": "131 / 151",
+      "CLK pin low / high, V (strong ULA)": "0.00 / 5.50",
+      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
+      "core clock low / high, ns of 282 (strong ULA)": "130 / 152"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak ULA)",
+       "expect": 13,
+       "switched_at": [
+        42.44,
+        173.1,
+        324.37,
+        455.04,
+        606.31,
+        736.97,
+        1734.06,
+        1864.72,
+        2015.99,
+        2146.65,
+        2297.93,
+        2428.59,
+        2579.87
+       ],
+       "min_V": -0.024,
+       "max_V": 5.546,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong ULA)",
+       "expect": 13,
+       "switched_at": [
+        40.03,
+        170.19,
+        321.97,
+        452.13,
+        603.9,
+        734.07,
+        1731.65,
+        1861.81,
+        2013.58,
+        2143.75,
+        2295.52,
+        2425.68,
+        2577.46
+       ],
+       "min_V": -0.023,
+       "max_V": 5.553,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 221.0
+    }
+   }
+  },
+  "plus2a_clock": {
+   "machine": "ZX Spectrum +2A",
+   "title": "clock from the gate array through R45 into the CLK pad",
+   "what": "On the +2A (and the +3, one board) the gate array's clock output reaches the CPU's pin through R45 47 ohm and nothing else. The same clock with a hold, at 3.55 MHz, into the chip's CLK pad and 15 pF.",
+   "source": "Amstrad Spectrum +3 / +2A service manual, Z70830 (gate array pin 87, R45 47R); the gate array's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "One core clock per edge from the gate array through R45?",
+   "answer": "Yes: full swing, 4 to 8 ns rise.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (weak gate array)": "0.00 / 5.00",
+      "CLK rise 10-90 %, ns (weak gate array)": 8.0,
+      "core clock low / high, ns of 282 (weak gate array)": "138 / 144",
+      "CLK pin low / high, V (strong gate array)": "0.00 / 5.00",
+      "CLK rise 10-90 %, ns (strong gate array)": 4.4,
+      "core clock low / high, ns of 282 (strong gate array)": "139 / 142"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak gate array)",
+       "expect": 12,
+       "switched_at": [
+        166.42,
+        310.5,
+        448.36,
+        592.44,
+        730.29,
+        1720.18,
+        1858.04,
+        2002.12,
+        2139.98,
+        2284.06,
+        2421.91,
+        2565.99
+       ],
+       "min_V": -0.029,
+       "max_V": 5.084,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong gate array)",
+       "expect": 12,
+       "switched_at": [
+        165.18,
+        307.67,
+        447.11,
+        589.61,
+        729.05,
+        1717.35,
+        1856.79,
+        1999.29,
+        2138.73,
+        2281.23,
+        2420.67,
+        2563.16
+       ],
+       "min_V": -0.025,
+       "max_V": 5.088,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 214.6
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (weak gate array)": "0.00 / 4.50",
+      "CLK rise 10-90 %, ns (weak gate array)": 8.1,
+      "core clock low / high, ns of 282 (weak gate array)": "138 / 144",
+      "CLK pin low / high, V (strong gate array)": "0.00 / 4.50",
+      "CLK rise 10-90 %, ns (strong gate array)": 4.4,
+      "core clock low / high, ns of 282 (strong gate array)": "140 / 142"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak gate array)",
+       "expect": 12,
+       "switched_at": [
+        167.44,
+        311.38,
+        449.38,
+        593.32,
+        731.32,
+        1721.07,
+        1859.06,
+        2003.0,
+        2141.0,
+        2284.94,
+        2422.93,
+        2566.87
+       ],
+       "min_V": -0.033,
+       "max_V": 4.608,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong gate array)",
+       "expect": 12,
+       "switched_at": [
+        166.09,
+        308.5,
+        448.03,
+        590.44,
+        729.97,
+        1718.18,
+        1857.71,
+        2000.12,
+        2139.65,
+        2282.06,
+        2421.58,
+        2563.99
+       ],
+       "min_V": -0.033,
+       "max_V": 4.61,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 210.4
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (weak gate array)": "0.00 / 5.50",
+      "CLK rise 10-90 %, ns (weak gate array)": 8.0,
+      "core clock low / high, ns of 282 (weak gate array)": "138 / 144",
+      "CLK pin low / high, V (strong gate array)": "0.00 / 5.50",
+      "CLK rise 10-90 %, ns (strong gate array)": 4.4,
+      "core clock low / high, ns of 282 (strong gate array)": "139 / 143"
+     },
+     "watch": [
+      {
+       "what": "core clock, seven periods and a hold (weak gate array)",
+       "expect": 12,
+       "switched_at": [
+        165.83,
+        310.19,
+        447.77,
+        592.13,
+        729.7,
+        1719.87,
+        1857.45,
+        2001.81,
+        2139.39,
+        2283.74,
+        2421.32,
+        2565.68
+       ],
+       "min_V": -0.025,
+       "max_V": 5.56,
+       "verdict": "clean"
+      },
+      {
+       "what": "core clock, seven periods and a hold (strong gate array)",
+       "expect": 12,
+       "switched_at": [
+        164.65,
+        307.32,
+        446.59,
+        589.26,
+        728.52,
+        1717.0,
+        1856.27,
+        1998.94,
+        2138.2,
+        2280.87,
+        2420.14,
+        2562.81
+       ],
+       "min_V": -0.025,
+       "max_V": 5.563,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 211.7
+    }
+   }
+  },
+  "spectrum_data_bus": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "data bus behind R1-R8: the end of a write, and a write against the video RAM",
+   "what": "The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an 8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1 while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS reference.",
+   "source": "Sinclair service manual drawings, issues 2, 3, 3B and 6A, and the 128K's (R1-R8 470R, R9-R16 8k2); the +2 has the same as networks RN2 and RN3; capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V (the 128K and the +2 have 4164s there)",
+   "expect": "clean",
+   "tab": "Data bus",
+   "ask": "Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM?",
+   "answer": "No. With the RAM driving 0 against the chip's 1 the ULA reads 0.6 to 0.9 V (0.2 V with an NMOS Z80), 6 to 9 mA through the resistor.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CPU side pushed down by, V, as the write ends": 0.27,
+      "CPU side pushed up by, V, as the write ends": 0.42,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.788,
+      "current through R, mA (chip)": 7.5,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.206
+     },
+     "watch": [
+      {
+       "what": "data line, CPU side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.728,
+       "max_V": 5.006,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.85,
+       "max_V": 5.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, CPU side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.025,
+       "max_V": 0.42,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.03,
+       "max_V": 0.297,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 15.8
+    },
+    "ss": {
+     "figures": {
+      "CPU side pushed down by, V, as the write ends": 0.25,
+      "CPU side pushed up by, V, as the write ends": 0.4,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.623,
+      "current through R, mA (chip)": 6.2,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.169
+     },
+     "watch": [
+      {
+       "what": "data line, CPU side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.248,
+       "max_V": 4.504,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.359,
+       "max_V": 4.498,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, CPU side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.043,
+       "max_V": 0.403,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.047,
+       "max_V": 0.289,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 15.6
+    },
+    "ff": {
+     "figures": {
+      "CPU side pushed down by, V, as the write ends": 0.3,
+      "CPU side pushed up by, V, as the write ends": 0.46,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (chip)": 0.94,
+      "current through R, mA (chip)": 8.7,
+      "ULA side reads a RAM 0 at, V, CPU writing 1 (NMOS reference)": 0.246
+     },
+     "watch": [
+      {
+       "what": "data line, CPU side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 5.202,
+       "max_V": 5.506,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written high",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 5.336,
+       "max_V": 5.5,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, CPU side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.016,
+       "max_V": 0.455,
+       "verdict": "clean"
+      },
+      {
+       "what": "data line, ULA side, written low",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.021,
+       "max_V": 0.321,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 15.4
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A",
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2"
+   ]
+  },
+  "spectrum_iorq_gate": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "IORQ to the ULA behind R27, with TR6 from A0",
+   "what": "The ULA must see IORQ only for even ports. The CPU's IORQ reaches it through R27 470 ohm, and TR6 (ZTX313), base straight on A0 and collector on +5 V, holds the ULA's side up whenever A0 is high: two CPU pins on one net, and the IORQ pin sinking what TR6 delivers. An I/O cycle at an odd port (the ULA's IORQ must stay high) and at an even one (it must follow), the chip against the NMOS reference. Some issue 2 boards have, in TR6's place, 4k7 from +12 V on A0 and a diode from A0 to the ULA's side, with R27 680 ohm: then the +12 V rail feeds the A0 pin whenever it is high.",
+   "source": "Sinclair service manual drawings: R27 and TR6 on issues 2 to 6A and the 128K; R65 and TR7 (2N3904) on the +2; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated",
+   "expect": "clean",
+   "tab": "IORQ gate",
+   "ask": "TR6 holds the ULA's IORQ high from A0 while the IORQ pin pulls it down through R27: does it stay high at an odd port?",
+   "answer": "Yes: 3.8 to 4.8 V at the ULA (2.4 to 3.3 V with the NMOS reference), the IORQ pin sinking 7 to 10 mA; at an even port it follows, once each way. With issue 2's diode 3.4 to 4.6 V, and the +12 V rail feeds 1.5 mA back through the A0 pad, lifting the pin 0.03 to 0.11 V over its supply.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "IORQ at the ULA while the CPU's is low, V (odd port)": 4.274,
+      "into the IORQ pin then, mA (odd port)": 8.1,
+      "IORQ at the ULA while the CPU's is low, V (even port)": 0.0,
+      "into the IORQ pin then, mA (even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 2.823,
+      "into the IORQ pin then, mA (odd port, NMOS Z80)": 4.9,
+      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 4.005,
+      "into the IORQ pin then, mA (odd port, issue 2's diode)": 5.5,
+      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 5.114,
+      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.5,
+      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.0,
+      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
+      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.128,
+      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+     },
+     "watch": [
+      {
+       "what": "IORQ at the ULA, odd port",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.199,
+       "max_V": 5.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port",
+       "expect": 2,
+       "switched_at": [
+        70.4,
+        265.7
+       ],
+       "min_V": -0.0,
+       "max_V": 5.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.005,
+       "max_V": 5.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "expect": 2,
+       "switched_at": [
+        76.8,
+        267.71
+       ],
+       "min_V": -0.0,
+       "max_V": 5.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 70.6
+    },
+    "ss": {
+     "figures": {
+      "IORQ at the ULA while the CPU's is low, V (odd port)": 3.776,
+      "into the IORQ pin then, mA (odd port)": 6.6,
+      "IORQ at the ULA while the CPU's is low, V (even port)": 0.001,
+      "into the IORQ pin then, mA (even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 2.359,
+      "into the IORQ pin then, mA (odd port, NMOS Z80)": 4.1,
+      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 3.446,
+      "into the IORQ pin then, mA (odd port, issue 2's diode)": 4.4,
+      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 4.53,
+      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.6,
+      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.002,
+      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
+      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.228,
+      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+     },
+     "watch": [
+      {
+       "what": "IORQ at the ULA, odd port",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.733,
+       "max_V": 4.498,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port",
+       "expect": 2,
+       "switched_at": [
+        83.38,
+        278.08
+       ],
+       "min_V": 0.001,
+       "max_V": 4.498,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.446,
+       "max_V": 4.498,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "expect": 2,
+       "switched_at": [
+        89.18,
+        280.48
+       ],
+       "min_V": 0.001,
+       "max_V": 4.498,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 71.4
+    },
+    "ff": {
+     "figures": {
+      "IORQ at the ULA while the CPU's is low, V (odd port)": 4.772,
+      "into the IORQ pin then, mA (odd port)": 9.5,
+      "IORQ at the ULA while the CPU's is low, V (even port)": 0.0,
+      "into the IORQ pin then, mA (even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 3.29,
+      "into the IORQ pin then, mA (odd port, NMOS Z80)": 5.7,
+      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 4.558,
+      "into the IORQ pin then, mA (odd port, issue 2's diode)": 6.4,
+      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 5.57,
+      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.4,
+      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.0,
+      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
+      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.083,
+      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+     },
+     "watch": [
+      {
+       "what": "IORQ at the ULA, odd port",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.667,
+       "max_V": 5.5,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port",
+       "expect": 2,
+       "switched_at": [
+        64.58,
+        259.91
+       ],
+       "min_V": -0.0,
+       "max_V": 5.5,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.558,
+       "max_V": 5.5,
+       "verdict": "clean"
+      },
+      {
+       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "expect": 2,
+       "switched_at": [
+        71.58,
+        261.71
+       ],
+       "min_V": -0.0,
+       "max_V": 5.5,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 71.4
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A",
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2"
+   ]
+  },
+  "spectrum_upper_ram": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "upper RAM's RAS, address select and CAS through an opcode fetch",
+   "what": "The upper 32K gets all its strobes from the CPU's pins: RAS is MREQ through IC23 (74LS32); the address multiplexers' select is IC23's OR of MREQ delayed by R71 / C63 (220 ohm, 47 pF) and IC24's NAND of A15 with the NAND of WR and RD; CAS is IC23's OR of RAS and the select delayed by R70 / C64 (220 ohm, 100 pF). An opcode fetch from the upper RAM at 3.5 MHz and its refresh with A15 low: A15 rises, MREQ and RD fall on one clock edge, MREQ and RD rise as A15 falls on another, then MREQ's refresh pulse. RAS must fall and rise twice, the select and CAS once; and the select must leave the row address on the RAMs long enough after RAS.",
+   "source": "Sinclair service manual drawings, issues 2 and 3, and Fig. 1.2 (IC23 74LS32, IC24 74LS00, R70, R71, C63, C64 100 pF; IC15-IC22 4532 / 3732). The issue 2 drawing has RAS and CAS crossed at the RAMs, taken as a slip of the pen; C64 is overstruck on the 3B drawing and 180 pF from issue 4. Gate delays 10 ns; capacitances of the RAS and CAS lines are assumptions",
+   "expect": "clean",
+   "tab": "Upper RAM",
+   "ask": "MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select or CAS?",
+   "answer": "No: RAS switches twice a fetch, the select and CAS once. The select follows RAS by 26 to 29 ns, CAS the select by 44 to 50 ns.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 27.5,
+      "CAS falls after the select, ns": 46.9,
+      "CAS through the refresh, lowest, V": 3.573
+     },
+     "watch": [
+      {
+       "what": "RAS",
+       "expect": 4,
+       "switched_at": [
+        209.9,
+        628.82,
+        780.24,
+        1064.47
+       ],
+       "min_V": 0.018,
+       "max_V": 4.928,
+       "verdict": "clean"
+      },
+      {
+       "what": "address select",
+       "expect": 2,
+       "switched_at": [
+        236.4,
+        640.02
+       ],
+       "min_V": 0.009,
+       "max_V": 4.908,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS",
+       "expect": 2,
+       "switched_at": [
+        283.3,
+        640.12
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 94.3
+    },
+    "ss": {
+     "figures": {
+      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 26.2,
+      "CAS falls after the select, ns": 43.9,
+      "CAS through the refresh, lowest, V": 2.908
+     },
+     "watch": [
+      {
+       "what": "RAS",
+       "expect": 4,
+       "switched_at": [
+        221.64,
+        641.69,
+        791.95,
+        1076.8
+       ],
+       "min_V": 0.016,
+       "max_V": 4.432,
+       "verdict": "clean"
+      },
+      {
+       "what": "address select",
+       "expect": 2,
+       "switched_at": [
+        246.94,
+        654.39
+       ],
+       "min_V": 0.008,
+       "max_V": 4.413,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS",
+       "expect": 2,
+       "switched_at": [
+        290.94,
+        652.29
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 94.2
+    },
+    "ff": {
+     "figures": {
+      "select falls after RAS (the row address stays that long, and the multiplexers' delay), ns": 28.7,
+      "CAS falls after the select, ns": 49.6,
+      "CAS through the refresh, lowest, V": 4.09
+     },
+     "watch": [
+      {
+       "what": "RAS",
+       "expect": 4,
+       "switched_at": [
+        204.82,
+        622.39,
+        775.11,
+        1058.81
+       ],
+       "min_V": 0.02,
+       "max_V": 5.424,
+       "verdict": "clean"
+      },
+      {
+       "what": "address select",
+       "expect": 2,
+       "switched_at": [
+        232.52,
+        633.09
+       ],
+       "min_V": 0.01,
+       "max_V": 5.404,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS",
+       "expect": 2,
+       "switched_at": [
+        281.92,
+        633.79
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 96.9
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2"
+   ]
+  },
+  "spectrum6a_upper_ram": {
+   "machine": "ZX Spectrum Issue 6A",
+   "title": "upper RAM's RAS and CAS from the ZX8401 through an opcode fetch",
+   "what": "From issue 5 one Mullard chip, the ZX8401, replaces the six 74LS that made the upper RAM's strobes, and the 128K and the +2 keep it. RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with R89 8k2 to +5 V and C103 25 pF, is the chip's \"delayed MREQ\"; the chip also takes MREQ, RD and A15 straight from the CPU and WR through two more inverters, and gives CAS onto 180 pF (C105) and the eight RAMs. C103 is on the 6A drawing but \"not used\" in its parts list, and fitted on the +2 (C61). On the 128K and the +2 the chip's A15 comes through the PAL. The same opcode fetch and refresh as spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS for the row address.",
+   "source": "Sinclair service manual, supplement 1 and the issue 6A drawing (IC27 ZX8401, IC28 74LS04, R88, R89, C103, C105); the 128K's and the +2's drawings (R68, R69, C61, C80 there). What is inside the ZX8401 is J. L. Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF of pin and track; the PAL as 25 ns",
+   "expect": "clean",
+   "tab": "Upper RAM",
+   "ask": "The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or CAS?",
+   "answer": "No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns without; the row address stays 47 to 55 ns, or 18 to 20 ns. The same with A15 through the PAL. All with 10 ns taken for each gate inside the ZX8401.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (with C103)": 50.8,
+      "CAS falls after RAS, ns (with C103)": 69.8,
+      "delayed MREQ, low level, V (with C103)": 0.56,
+      "CAS through the refresh, lowest, V (with C103)": 3.557,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 19.4,
+      "CAS falls after RAS, ns (without C103)": 38.5,
+      "delayed MREQ, low level, V (without C103)": 0.56,
+      "CAS through the refresh, lowest, V (without C103)": 3.557,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 50.8,
+      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 69.8,
+      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.56,
+      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 3.556
+     },
+     "watch": [
+      {
+       "what": "RAS (with C103)",
+       "expect": 4,
+       "switched_at": [
+        218.64,
+        637.18,
+        789.66,
+        1072.89
+       ],
+       "min_V": 0.019,
+       "max_V": 4.997,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (with C103)",
+       "expect": 2,
+       "switched_at": [
+        291.44,
+        654.78
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        218.64,
+        637.18,
+        789.66,
+        1072.79
+       ],
+       "min_V": 0.019,
+       "max_V": 4.997,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        260.14,
+        654.78
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (128K and +2: A15 through the PAL)",
+       "expect": 4,
+       "switched_at": [
+        218.64,
+        637.25,
+        789.66,
+        1072.89
+       ],
+       "min_V": 0.019,
+       "max_V": 4.997,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (128K and +2: A15 through the PAL)",
+       "expect": 2,
+       "switched_at": [
+        291.44,
+        654.75
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 295.5
+    },
+    "ss": {
+     "figures": {
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (with C103)": 46.7,
+      "CAS falls after RAS, ns (with C103)": 64.8,
+      "delayed MREQ, low level, V (with C103)": 0.504,
+      "CAS through the refresh, lowest, V (with C103)": 3.045,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 18.5,
+      "CAS falls after RAS, ns (without C103)": 36.7,
+      "delayed MREQ, low level, V (without C103)": 0.504,
+      "CAS through the refresh, lowest, V (without C103)": 3.045,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 46.7,
+      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 64.8,
+      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.504,
+      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 3.045
+     },
+     "watch": [
+      {
+       "what": "RAS (with C103)",
+       "expect": 4,
+       "switched_at": [
+        230.45,
+        648.72,
+        801.37,
+        1083.69
+       ],
+       "min_V": 0.017,
+       "max_V": 4.497,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (with C103)",
+       "expect": 2,
+       "switched_at": [
+        298.25,
+        671.12
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        230.45,
+        648.52,
+        801.37,
+        1083.59
+       ],
+       "min_V": 0.017,
+       "max_V": 4.497,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        270.05,
+        671.12
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (128K and +2: A15 through the PAL)",
+       "expect": 4,
+       "switched_at": [
+        230.45,
+        648.65,
+        801.35,
+        1083.7
+       ],
+       "min_V": 0.017,
+       "max_V": 4.497,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (128K and +2: A15 through the PAL)",
+       "expect": 2,
+       "switched_at": [
+        298.25,
+        671.15
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 289.0
+    },
+    "ff": {
+     "figures": {
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (with C103)": 54.7,
+      "CAS falls after RAS, ns (with C103)": 74.6,
+      "delayed MREQ, low level, V (with C103)": 0.616,
+      "CAS through the refresh, lowest, V (with C103)": 4.059,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 20.3,
+      "CAS falls after RAS, ns (without C103)": 40.2,
+      "delayed MREQ, low level, V (without C103)": 0.616,
+      "CAS through the refresh, lowest, V (without C103)": 4.059,
+      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 54.7,
+      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 74.6,
+      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.616,
+      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 4.059
+     },
+     "watch": [
+      {
+       "what": "RAS (with C103)",
+       "expect": 4,
+       "switched_at": [
+        213.43,
+        631.47,
+        784.34,
+        1067.89
+       ],
+       "min_V": 0.021,
+       "max_V": 5.496,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (with C103)",
+       "expect": 2,
+       "switched_at": [
+        290.93,
+        645.87
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        213.33,
+        631.47,
+        784.44,
+        1067.89
+       ],
+       "min_V": 0.021,
+       "max_V": 5.496,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        256.53,
+        645.87
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (128K and +2: A15 through the PAL)",
+       "expect": 4,
+       "switched_at": [
+        213.43,
+        631.46,
+        784.34,
+        1067.89
+       ],
+       "min_V": 0.021,
+       "max_V": 5.496,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (128K and +2: A15 through the PAL)",
+       "expect": 2,
+       "switched_at": [
+        290.93,
+        645.86
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 291.3
+    }
+   },
+   "also": [
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2"
+   ]
+  },
+  "spectrum2_rfsh_ras": {
+   "machine": "ZX Spectrum Issue 2",
+   "title": "RFSH tied to the lower RAM's RAS through R57",
+   "what": "On issues 1 and 2 the CPU's RFSH pin, with C54 470 pF on it, is joined by R57 330 ohm to the ULA's RAS output, which is the RAS of the eight 4116s (and, through R32, the select of their address multiplexers): each refresh cycle of the CPU pulls RAS low. Two outputs on one net. While RFSH is high and the ULA takes RAS low for the screen, the CPU's pin feeds current into the ULA's output: an NMOS Z80's high is a milliamp or two once C54 has emptied into the ULA, the chip's pad is the 5 V rail behind 90 ohm for as long as RAS is low. The ULA's RAS output is taken as a transistor to ground with a 3k3 pull-up that can sink 30 mA, or only 12 mA: a RAS pulse of 150 ns from the ULA with RFSH high, then RFSH low for a refresh. How low does RAS get in the ULA's pulse and how soon (the 4116 wants 0.8 V), and what do RFSH's edges look like on 470 pF?",
+   "source": "Sinclair service manual drawing, issue 2 (R57 330R, C54 470 pF on pin 28, R32 330R drawn and 100R listed); later issues have neither part. The ULA's RAS output is not published: that it is a pull-down with a weak pull-up is inferred from the manual's own modification for National RAMs (1k from RAS to +12 V, R57 removed); what it can sink is two guesses. 60 pF on the RAS net",
+   "expect": "runt",
+   "tab": "RFSH onto RAS",
+   "ask": "RFSH is tied to the lower RAM's RAS through 330 \u03a9: can the ULA still pull RAS low against the chip's pad?",
+   "answer": "It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 0.854,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": "never",
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 10.0",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.671,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 111.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.408,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 15.9,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "12.7 / 10.9",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.671,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 111.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.369,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 83.4,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 7.2",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.794,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.259,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 15.8,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "12.5 / 6.4",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.783
+     },
+     "watch": [
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.848,
+       "max_V": 0.854,
+       "verdict": "runt"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "expect": 2,
+       "switched_at": [
+        441.61,
+        675.3
+       ],
+       "min_V": 0.089,
+       "max_V": 4.942,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.408,
+       "max_V": 0.408,
+       "verdict": "clean"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "expect": 2,
+       "switched_at": [
+        441.3,
+        675.3
+       ],
+       "min_V": 0.089,
+       "max_V": 4.931,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "runt",
+     "seconds": 31.6
+    },
+    "ss": {
+     "figures": {
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 0.471,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": 63.7,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 8.7",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.791,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 200.3,
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.327,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 13.6,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "11.4 / 8.7",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.789,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 200.3,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.295,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 58.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 6.3",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.703,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.23,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 13.6,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "11.3 / 5.7",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.697
+     },
+     "watch": [
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.468,
+       "max_V": 0.471,
+       "verdict": "clean"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "expect": 2,
+       "switched_at": [
+        513.78,
+        714.55
+       ],
+       "min_V": 0.207,
+       "max_V": 4.274,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.326,
+       "max_V": 0.327,
+       "verdict": "clean"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "expect": 2,
+       "switched_at": [
+        512.87,
+        714.54
+       ],
+       "min_V": 0.206,
+       "max_V": 4.251,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 32.3
+    },
+    "ff": {
+     "figures": {
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 1.52,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": "never",
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 10.3",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.702,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 72.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.491,
+      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 18.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "13.8 / 12.9",
+      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.702,
+      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 72.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.491,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 112.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 8.1",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.895,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.289,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 18.4,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "13.6 / 7.1",
+      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.873
+     },
+     "watch": [
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 1.517,
+       "max_V": 1.52,
+       "verdict": "runt"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "expect": 2,
+       "switched_at": [
+        405.21,
+        654.36
+       ],
+       "min_V": 0.062,
+       "max_V": 5.488,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.491,
+       "max_V": 0.491,
+       "verdict": "clean"
+      },
+      {
+       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "expect": 2,
+       "switched_at": [
+        405.15,
+        654.38
+       ],
+       "min_V": 0.062,
+       "max_V": 5.483,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "runt",
+     "seconds": 32.1
+    }
+   },
+   "reading": "With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54."
+  },
+  "spectrum_nmi_release": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "NMI let go on its 10k pull-up while MREQ falls beside it",
+   "what": "NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ: does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press.",
+   "source": "Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R26 on the +2, R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them)",
+   "expect": "double",
+   "tab": "NMI let go",
+   "ask": "NMI rises slowly on its 10 k\u03a9 pull-up; MREQ falling on the next track pulls it back: a second NMI?",
+   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. The coupling is a guess.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "NMI line taken down by, V (1 pF)": 0.11,
+      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
+      "core side low for, ns (1 pF)": "-",
+      "NMI line taken down by, V (2 pF)": 0.33,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 8.0,
+      "core side low for, ns (2 pF)": "5.9 to 22.6",
+      "NMI line taken down by, V (4 pF)": 0.73,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 28.0,
+      "core side low for, ns (4 pF)": "18.7 to 48.4"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        3.0,
+        25.2,
+        31.0
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -17.2,
+        23.5,
+        42.2
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 488.4
+    },
+    "ss": {
+     "figures": {
+      "NMI line taken down by, V (1 pF)": 0.04,
+      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
+      "core side low for, ns (1 pF)": "-",
+      "NMI line taken down by, V (2 pF)": 0.22,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 8.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
+      "core side low for, ns (2 pF)": "8.1 to 18.0",
+      "NMI line taken down by, V (4 pF)": 0.57,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
+      "core side low for, ns (4 pF)": "8.8 to 47.1"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -9.2,
+        41.3,
+        50.2
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 468.1
+    },
+    "ff": {
+     "figures": {
+      "NMI line taken down by, V (1 pF)": 0.17,
+      "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 8.0,
+      "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
+      "core side low for, ns (1 pF)": "4.6 to 11.6",
+      "NMI line taken down by, V (2 pF)": 0.42,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 12.0,
+      "core side low for, ns (2 pF)": "7.5 to 20.8",
+      "NMI line taken down by, V (4 pF)": 0.87,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 28.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
+      "core side low for, ns (4 pF)": "24.8 to 45.8"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -3.0,
+        18.0,
+        25.5
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -14.9,
+        16.5,
+        41.3
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 489.9
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A",
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2",
+    "ZX Spectrum +2A"
+   ],
+   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. Whether an NMOS Z80's input answers a dip this short is not known. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt)."
+  },
+  "spectrum_nmi_release_pullup": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "the same with a stronger pull-up on NMI",
+   "what": "spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.",
+   "source": "as spectrum_nmi_release; the pull-up is the remedy tried",
+   "expect": "clean",
+   "tab": "with 2.2 k\u03a9",
+   "ask": "Does a 2.2 k\u03a9 pull-up on NMI cure it?",
+   "answer": "Yes: no second NMI with 2 or 4 pF between the tracks.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "NMI line taken down by, V (2.2k, 2 pF)": 0.13,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
+      "core side low for, ns (2.2k, 2 pF)": "-",
+      "NMI line taken down by, V (2.2k, 4 pF)": 0.46,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
+      "core side low for, ns (2.2k, 4 pF)": "-"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release (2.2k, 2 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release (2.2k, 4 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 249.3
+    },
+    "ss": {
+     "figures": {
+      "NMI line taken down by, V (2.2k, 2 pF)": 0.05,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
+      "core side low for, ns (2.2k, 2 pF)": "-",
+      "NMI line taken down by, V (2.2k, 4 pF)": 0.28,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
+      "core side low for, ns (2.2k, 4 pF)": "-"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release (2.2k, 2 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release (2.2k, 4 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 233.5
+    },
+    "ff": {
+     "figures": {
+      "NMI line taken down by, V (2.2k, 2 pF)": 0.23,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
+      "core side low for, ns (2.2k, 2 pF)": "-",
+      "NMI line taken down by, V (2.2k, 4 pF)": 0.62,
+      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 4.0,
+      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
+      "core side low for, ns (2.2k, 4 pF)": "5.0 to 5.0"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release (2.2k, 2 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release (2.2k, 4 pF)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 262.9
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A",
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2",
+    "ZX Spectrum +2A"
+   ],
+   "reading": "On 2.2k the line is well past the threshold by the time MREQ moves it: no release timing gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.",
+   "whatif": "spectrum_nmi_release"
+  },
+  "chip_nmi_schmitt": {
+   "machine": "ZX Spectrum Issue 3",
+   "title": "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
+   "what": "spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.",
+   "source": "as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s",
+   "expect": "double",
+   "tab": "with a Schmitt pad",
+   "ask": "Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it?",
+   "answer": "Only in part: none at 2 pF, a second NMI again from 4 pF.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "NMI line taken down by, V (2 pF)": 0.35,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
+      "core side low for, ns (2 pF)": "-",
+      "NMI line taken down by, V (4 pF)": 0.75,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 12.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 4.0,
+      "core side low for, ns (4 pF)": "33.0 to 45.5",
+      "NMI line taken down by, V (8 pF)": 1.37,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 40.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 32.0,
+      "core side low for, ns (8 pF)": "72.6 to 98.6"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        5.8,
+        31.1,
+        64.1
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -19.0,
+        23.9,
+        96.4
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 531.3
+    },
+    "ss": {
+     "figures": {
+      "NMI line taken down by, V (2 pF)": 0.24,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
+      "core side low for, ns (2 pF)": "-",
+      "NMI line taken down by, V (4 pF)": 0.59,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 0.0,
+      "core side low for, ns (4 pF)": "-",
+      "NMI line taken down by, V (8 pF)": 1.13,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 44.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 36.0,
+      "core side low for, ns (8 pF)": "59.0 to 91.8"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -23.4,
+        43.5,
+        102.5
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 516.9
+    },
+    "ff": {
+     "figures": {
+      "NMI line taken down by, V (2 pF)": 0.43,
+      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
+      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
+      "core side low for, ns (2 pF)": "-",
+      "NMI line taken down by, V (4 pF)": 0.88,
+      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 20.0,
+      "of those seen high first, a second NMI, ns wide (4 pF)": 16.0,
+      "core side low for, ns (4 pF)": "32.4 to 47.9",
+      "NMI line taken down by, V (8 pF)": 1.57,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 32.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 28.0,
+      "core side low for, ns (8 pF)": "74.9 to 94.8"
+     },
+     "watch": [
+      {
+       "what": "NMIs from one release, 2 pF to MREQ",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "NMIs from one release, 4 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -4.8,
+        20.3,
+        52.7
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -17.1,
+        17.0,
+        91.9
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
+      }
+     ],
+     "verdict": "double",
+     "seconds": 526.7
+    }
+   },
+   "also": [
+    "ZX Spectrum Issue 2",
+    "ZX Spectrum Issue 6A",
+    "ZX Spectrum 128K",
+    "ZX Spectrum +2",
+    "ZX Spectrum +2A"
+   ],
+   "reading": "With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.",
+   "whatif": "spectrum_nmi_release"
   },
   "spectrum128_ay": {
    "machine": "ZX Spectrum 128K",
    "title": "sound chip's BDIR behind R124 and D27 at the end of a register read",
    "what": "The AY-3-8912's BDIR is RD through R124 470 ohm, held down by D27 (1N4148) into the PAL's PSG output: a diode-resistor AND (BC1 is the same from A14 with R125 and D26). While a register is read RD is low and PSG high. At the end RD and IORQ rise from one clock edge, and PSG falls one PAL delay (25 ns taken) after IORQ: until then BDIR follows RD up. On the AY that is BDIR = BC1 = 1, 'latch address', with the register's own value on the bus. The chip's RD pad against the NMOS reference: how high BDIR gets and for how long, and where BDIR rests afterwards (RD high, PSG low, the current through R124 and D27).",
-   "source": "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates",
+   "source": "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the +2's drawing has the same as R23, R22, D13, D12 and PAL IC7; the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates",
    "expect": "double",
-   "reading": "The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down.",
    "tab": "Sound chip's BDIR",
    "ask": "RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read?",
    "answer": "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known.",
@@ -2092,7 +3372,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 43.5
+     "seconds": 40.5
     },
     "ss": {
      "figures": {
@@ -2121,7 +3401,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 43.0
+     "seconds": 41.2
     },
     "ff": {
      "figures": {
@@ -2149,7 +3429,224 @@
       }
      ],
      "verdict": "double",
-     "seconds": 42.6
+     "seconds": 41.5
+    }
+   },
+   "also": [
+    "ZX Spectrum +2"
+   ],
+   "reading": "The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down."
+  },
+  "plus2a_int_wait": {
+   "machine": "ZX Spectrum +2A",
+   "title": "INT and WAIT pulled low by the gate array through diodes",
+   "what": "On the +2A the gate array does not drive INT and WAIT: each has a pull-up (R5 10k on INT, R6 1k on WAIT) and a 1N4148 from the CPU's pin to the gate array's output, so that the expansion connector can pull them too. The CPU's pin never sees less than the gate array's low plus a diode, and rises on the resistor when the gate array lets go. One low pulse on each, with 25 pF of pin, track and connector: the low level at the pin, and whether the pad's core side falls and rises once.",
+   "source": "Amstrad Spectrum +3 / +2A service manual, Z70830 (R5, R6, D3, D4; gate array pins 88 and 89); the gate array's output is taken as 50 ohm to ground",
+   "expect": "clean",
+   "tab": "INT and WAIT",
+   "ask": "The gate array pulls INT and WAIT low through diodes: a low enough level, and one edge each way?",
+   "answer": "Yes for this chip, one edge each way. INT rests at 0.57 V, WAIT at 0.83 to 0.89 V: over a TTL low of 0.8 V, and the pad reads a low up to 1.4 V. Let go, INT is seen high after 25 to 32 ns on its 10 k\u03a9.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "INT pin held low at, V": 0.574,
+      "INT: core side high after the gate array lets go, ns": 28.1,
+      "the pad takes its pin as high from, V (INT's slow rise)": 1.5,
+      "WAIT pin held low at, V": 0.861,
+      "WAIT: core side high after the gate array lets go, ns": 2.9
+     },
+     "watch": [
+      {
+       "what": "INT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        36.5,
+        358.13
+       ],
+       "min_V": -0.013,
+       "max_V": 5.065,
+       "verdict": "clean"
+      },
+      {
+       "what": "WAIT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        36.88,
+        332.91
+       ],
+       "min_V": -0.026,
+       "max_V": 5.064,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 38.2
+    },
+    "ss": {
+     "figures": {
+      "INT pin held low at, V": 0.566,
+      "INT: core side high after the gate array lets go, ns": 31.5,
+      "the pad takes its pin as high from, V (INT's slow rise)": 1.437,
+      "WAIT pin held low at, V": 0.832,
+      "WAIT: core side high after the gate array lets go, ns": 3.8
+     },
+     "watch": [
+      {
+       "what": "INT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        37.21,
+        361.56
+       ],
+       "min_V": -0.024,
+       "max_V": 4.594,
+       "verdict": "clean"
+      },
+      {
+       "what": "WAIT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        37.67,
+        333.83
+       ],
+       "min_V": -0.028,
+       "max_V": 4.578,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 38.7
+    },
+    "ff": {
+     "figures": {
+      "INT pin held low at, V": 0.581,
+      "INT: core side high after the gate array lets go, ns": 24.5,
+      "the pad takes its pin as high from, V (INT's slow rise)": 1.55,
+      "WAIT pin held low at, V": 0.89,
+      "WAIT: core side high after the gate array lets go, ns": 2.4
+     },
+     "watch": [
+      {
+       "what": "INT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        36.21,
+        354.51
+       ],
+       "min_V": -0.01,
+       "max_V": 5.543,
+       "verdict": "clean"
+      },
+      {
+       "what": "WAIT pad, core side",
+       "expect": 2,
+       "switched_at": [
+        36.56,
+        332.43
+       ],
+       "min_V": -0.02,
+       "max_V": 5.543,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 37.9
+    }
+   }
+  },
+  "plus2a_printer_latch": {
+   "machine": "ZX Spectrum +2A",
+   "title": "printer latch IC14 clocked by the gate array at the end of an I/O write",
+   "what": "The +2A's printer port is IC14 (74HCT273) on the data bus, clocked by the gate array's PRNT output. If PRNT ends with the write, as such strobes do, the latch takes the bus one gate array delay after IORQ and WR rise and relies on the CPU holding its data, as on the CPC464. At 3.55 MHz: how long is the data still there when the latch's clock arrives, against the 5 ns taken for the 74HCT273?",
+   "source": "Amstrad Spectrum +3 / +2A service manual, Z70830 and the +2B's sheet (IC14 74HCT273, clock from gate array pin 34 PRNT, D inputs straight from the bus). PRNT's polarity and timing are not given anywhere: the end of IORQ or WR plus 30 ns is an assumption",
+   "expect": "clean",
+   "tab": "Printer latch",
+   "ask": "IC14 takes the data bus when the gate array's strobe ends, after the write: is the data still there?",
+   "answer": "Yes: the latch's clock comes 43 to 58 ns after the clock edge that ends the write and the data stays another 99 to 102 ns; the latch needs 5. When the strobe ends is assumed, it is not on the drawing.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 47.7,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 101.6,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 47.7,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 101.7
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 40.4
+    },
+    "ss": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 58.0,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 99.4,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 58.0,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 99.5
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 40.6
+    },
+    "ff": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 43.0,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 102.2,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 43.0,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 102.2
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 41.6
     }
    }
   },
@@ -2189,7 +3686,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.5
+     "seconds": 24.1
     },
     "ss": {
      "figures": {
@@ -2217,7 +3714,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.4
+     "seconds": 23.7
     },
     "ff": {
      "figures": {
@@ -2245,7 +3742,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.4
+     "seconds": 24.0
     }
    }
   },
@@ -2311,7 +3808,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 21.2
+     "seconds": 24.6
     },
     "ss": {
      "figures": {
@@ -2365,7 +3862,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 21.9
+     "seconds": 24.2
     },
     "ff": {
      "figures": {
@@ -2419,7 +3916,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 22.7
+     "seconds": 25.6
     }
    }
   },
@@ -2459,7 +3956,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 39.0
+     "seconds": 36.9
     },
     "ss": {
      "figures": {
@@ -2487,7 +3984,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 39.1
+     "seconds": 37.2
     },
     "ff": {
      "figures": {
@@ -2515,7 +4012,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 39.6
+     "seconds": 38.3
     }
    }
   },
@@ -2558,7 +4055,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 31.3
+     "seconds": 30.5
     },
     "ss": {
      "figures": {
@@ -2589,7 +4086,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 31.3
+     "seconds": 30.1
     },
     "ff": {
      "figures": {
@@ -2620,7 +4117,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 31.3
+     "seconds": 30.5
     }
    }
   },
@@ -2660,7 +4157,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 64.2
+     "seconds": 61.3
     },
     "ss": {
      "figures": {
@@ -2688,7 +4185,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 63.3
+     "seconds": 61.5
     },
     "ff": {
      "figures": {
@@ -2716,7 +4213,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 64.7
+     "seconds": 62.1
     }
    }
   },
@@ -2760,7 +4257,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.2
+     "seconds": 16.2
     },
     "ss": {
      "figures": {
@@ -2792,7 +4289,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.3
+     "seconds": 16.7
     },
     "ff": {
      "figures": {
@@ -2824,7 +4321,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.2
+     "seconds": 16.2
     }
    }
   },
@@ -2871,7 +4368,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 35.0
+     "seconds": 34.6
     },
     "ss": {
      "figures": {
@@ -2906,7 +4403,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 34.9
+     "seconds": 33.6
     },
     "ff": {
      "figures": {
@@ -2941,7 +4438,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 35.3
+     "seconds": 34.5
     }
    }
   },
@@ -2951,7 +4448,6 @@
    "what": "The Z80 and the 8502 drive the same sixteen address wires. The 8502's AEC is the Z80's BUSAK through U37 (7406, 1 kohm pull-up) and U61 (74LS08): the 8502 comes on and goes off two gates and its own delay (40 ns taken) after BUSAK, while the Z80's pads follow the clock edge at once. Given back the bus, the chip drives its address against the 8502's for that long. One address line each way: the level in the fight, the current, and whether the line switches more than once per hand-over. WR (3.3 kohm pull-up) goes only to U31's latch, where any low pulse becomes a bus write: the latch through the grant and back.",
    "source": "C128 schematic 310378 rev 7A (U37, U61, U31, RP2 1k, RP7 3k3); the 8502's outputs and its AEC delay are models",
    "expect": "clean",
-   "reading": "The fight is the board's own, with any Z80: what changes is its outcome. The reference driver loses to the 8502 until that lets go. The chip's pad holds a low outright; a high it pulls to the level given, which at the typical corner is in the middle of TTL's band for the 70 ns or so of the fight, with the current given through both drivers. Either way the line changes once, and no strobe is active then. WR is let go high and taken up high and the latch does not move.",
    "tab": "Bus hand-over",
    "ask": "The Z80 and the 8502 share the address bus through BUSAK and AEC: a line switching twice, or a false write?",
    "answer": "No: each line changes once. Taking the bus back, the chip drives against the 8502 for about 70 ns (11 to 20 mA); WR and the write latch do not move.",
@@ -2999,7 +4495,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 46.4
+     "seconds": 44.7
     },
     "ss": {
      "figures": {
@@ -3044,7 +4540,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 43.9
+     "seconds": 36.5
     },
     "ff": {
      "figures": {
@@ -3089,9 +4585,10 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 40.3
+     "seconds": 29.7
     }
-   }
+   },
+   "reading": "The fight is the board's own, with any Z80: what changes is its outcome. The reference driver loses to the 8502 until that lets go. The chip's pad holds a low outright; a high it pulls to the level given, which at the typical corner is in the middle of TTL's band for the 70 ns or so of the fight, with the current given through both drivers. Either way the line changes once, and no strobe is active then. WR is let go high and taken up high and the latch does not move."
   },
   "softcard_bus_enable": {
    "machine": "Z-80 SoftCard (Apple II)",
@@ -3099,7 +4596,6 @@
    "what": "Every buffer of the card onto the Apple's bus, and its DMA request, hang on U1 (74LS00) of RFSH and BUSAK from the CPU's pins: the card has the bus only while both are high. In a bus grant that follows an opcode fetch RFSH rises and BUSAK falls on one clock edge (census.py): the NAND's output should stay high, and for as long as both pins are high it is told to go low, which would enable the buffers and pull DMA. RFSH's pad at its earliest, BUSAK's at its latest. Before that, RFSH falling alone, which releases the bus once. BUSAK is used on the card only with switch S1-2 closed, for a DMA card in a lower slot.",
    "source": "Microsoft SoftCard rev E schematic (U1 74LS00, U3 74LS32, U2 74LS05, U13 74LS367); the Apple's DMA pull-up (1 kohm) and capacitance (60 pF) are assumptions",
    "expect": "clean",
-   "reading": "A rising pad passes the TTL threshold before a falling one (chip_same_edge_order), so the two pins are both high for the time given. Whether the NAND answers that is the verdict.",
    "tab": "Bus enable",
    "ask": "RFSH rises as BUSAK falls on one clock edge: does the NAND of the two turn the card's buffers on?",
    "answer": "No: both are high for 1.7 to 3.7 ns, and the NAND does not answer.",
@@ -3144,7 +4640,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 17.4
+     "seconds": 13.7
     },
     "ss": {
      "figures": {
@@ -3186,7 +4682,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 16.5
+     "seconds": 13.2
     },
     "ff": {
      "figures": {
@@ -3228,9 +4724,10 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 13.8
+     "seconds": 14.2
     }
-   }
+   },
+   "reading": "A rising pad passes the TTL threshold before a falling one (chip_same_edge_order), so the two pins are both high for the time given. Whether the NAND answers that is the verdict."
   }
  },
  "palette": {
@@ -3274,17 +4771,50 @@
    ]
   },
   {
-   "name": "ZX Spectrum 48K",
+   "name": "ZX Spectrum Issue 2",
    "schematics": [
+    [
+     "circuit diagram, issue 2",
+     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/"
+    ],
     [
      "service manual",
      "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf"
+    ]
+   ],
+   "note": "As built, and with Sinclair's \"mandatory modification\", which makes its clock stage issue 3's. Boards with the 5C102 ULA and its added 74LS00 are not simulated."
+  },
+  {
+   "name": "ZX Spectrum Issue 3",
+   "schematics": [
+    [
+     "circuit diagrams, issues 3 and 3B",
+     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/"
     ],
     [
-     "circuit diagrams, issues 2, 3, 3B",
-     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/"
+     "service manual",
+     "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf"
     ]
-   ]
+   ],
+   "note": "Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF)."
+  },
+  {
+   "name": "ZX Spectrum Issue 6A",
+   "schematics": [
+    [
+     "circuit diagram, issue 6A",
+     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/ZX%20Spectrum%20Issue%206A%20-%20Schaltbild.gif"
+    ],
+    [
+     "service manual with its supplements",
+     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Repair/ZX-Spectrum-Service-Manual.pdf"
+    ],
+    [
+     "the ZX8401 reconstructed (J. L. Novellon), not Mullard's",
+     "https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html"
+    ]
+   ],
+   "note": "With a Ferranti ULA. With a Saga ULA the drawing's link LK1 puts the ULA's clock straight on the CPU's pin, without TR3: inferred from the drawing's marks, stated nowhere, and not simulated. What is inside the ZX8401 is a third party's reconstruction."
   },
   {
    "name": "ZX Spectrum 128K",
@@ -3297,7 +4827,36 @@
      "service manual",
      "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/"
     ]
-   ]
+   ],
+   "note": "Its clock stage has 100 pF more on TR3's base (C129) and is not simulated."
+  },
+  {
+   "name": "ZX Spectrum +2",
+   "schematics": [
+    [
+     "Amstrad service manual, Z70500",
+     "https://spectrumforeveryone.com/wp-content/uploads/2017/11/ZXSpectrum1282_ServiceManual.pdf"
+    ],
+    [
+     "circuit diagram (I. Worsley's redraw)",
+     "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2/Repair/Circuit%20Diagrams/"
+    ]
+   ],
+   "note": "The grey +2, board Z70500: a 128K with Amstrad's clock buffer."
+  },
+  {
+   "name": "ZX Spectrum +2A",
+   "schematics": [
+    [
+     "circuit diagram, +2A / +3",
+     "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Circuit%20Diagrams/XL/"
+    ],
+    [
+     "Amstrad service manuals, +2A / +3 and the +2B / +3B amendment",
+     "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Service%20Manuals/"
+    ]
+   ],
+   "note": "Board Z70830, the +3's without the disk parts; the +2B (Z70833) is the same on these nets. The data bus split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: what the CPU's pins meet there is not published."
   },
   {
    "name": "MSX (Philips VG8020)",
