@@ -4,8 +4,8 @@
 #           RTL, against glitch/census.json; a second NMI edge as the chip
 #           leaves HALT (iverilog)
 #   boards  the pads at transistor level (the PDK's pad netlists, pinned
-#           ngspice) on the circuits of the ZX81, the ZX Spectrum (issues 2,
-#           3 and 6A, 128K, +2, +2A), an MSX, the CPC464, TRS-80 Model I,
+#           ngspice) on the circuits of the ZX81, the ZX Spectrum (issues 2
+#           and 3, 128K, +2A), an MSX, the CPC464, TRS-80 Model I,
 #           PC-8801, Sharp X1, Commodore 128 and Z-80 SoftCard, one job per
 #           process corner; every verdict and figure against
 #           docs/glitch/results.json

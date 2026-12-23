@@ -171,18 +171,6 @@ def _(s):
     clock_stage(s, "R24 3.3 kΩ", "D14", "R25 180 Ω", "TR3\nZTX313", diode=True)
 
 
-@circuit("plus2_clock", ["ULA output", "CLK pin", "core clock"], h=150)
-def _(s):
-    u = s.box(8, 72, 56, 40, "ULA", right=[("φ", 13)])
-    g = s.gate("inv", 150, 85, "IC12 74HCU04", below=True)
-    s.wire(u["φ"], g["i"][0])
-    s.pull((108, 85), "1.5 kΩ", side=-1)
-    s.probe((88, 85), "ULA output", "ULA output", dy=17)
-    s.wire(g["o"], (200, 85))
-    s.res(220, 85, "R59 47 Ω")
-    cpu_clock(s, 85, 240)
-
-
 @circuit("plus2a_clock", ["gate array output", "CLK pin", "core clock"], h=150)
 def _(s):
     u = s.box(8, 65, 86, 40, "gate array", right=[("", 20)])
@@ -276,7 +264,7 @@ def _(s):
     s.probe((517, 100), "CAS")
 
 
-@circuit("spectrum6a_upper_ram", ["MREQ", "RD", "A15", "RAS", "MREQ delayed", "CAS"], w=560, h=262)
+@circuit("spectrum128_upper_ram", ["MREQ", "RD", "A15", "RAS", "MREQ delayed", "CAS"], w=560, h=262)
 def _(s):
     p = s.chip(8, 30, 62, 222, right=[("MREQ", 30), ("RD", 160), ("A15", 180)])
     a = s.gate("inv", 142, 60)
@@ -300,9 +288,10 @@ def _(s):
     s.probe((358, 125), "MREQ delayed", "")
     s.wire(p["RD"], u["RD"])
     s.probe((150, 190), "RD")
-    s.wire(p["A15"], u["A15"])
-    s.probe((190, 210), "A15", dy=17)
-    s.text(215, 227, "through the PAL on the 128K, +2", cls="m")
+    q = s.box(250, 197, 56, 26, "PAL", left=[(" ", 13)], right=[("", 13)])
+    s.wire(p["A15"], q[" "])
+    s.wire(q[""], u["A15"])
+    s.probe((170, 210), "A15", dy=17)
     s.wire(u["CAS"], (550, 125))
     s.load((506, 125), "C105\n180 pF")
     s.probe((534, 125), "CAS")
@@ -374,7 +363,7 @@ def _(s):
     s.probe((215, 170), "data pin")
 
 
-def nmi_line(s, rup, cc, schmitt):
+def nmi_line(s, rup, cc, schmitt, nmos=False):
     p = s.chip(8, 40, 100, 150, right=[("MREQ", 30), ("NMI", 110)], above=True)
     g = s.gate("buf", 80, 150, schmitt=schmitt, flip=True)
     s.wire((108, 150), g["i"][0])
@@ -393,11 +382,15 @@ def nmi_line(s, rup, cc, schmitt):
     s.pull((330, 150), rup)
     s.load((160, 150), "15 pF")
     s.switch((392, 150), "a button or an\nopen collector\nlets go")
+    if nmos:                                                 # the NMOS Z80 that the main scenario puts in the chip's place
+        z = s.box(8, 206, 150, 46, "NMOS Z80", "in the chip's place", dash=True, right=[("", 14), (" ", 32)])
+        s.probe(z[""], "NMOS Z80: NMI inside", "NMI past its input stages", dx=10, dy=4, a="start")
+        s.probe(z[" "], "NMOS Z80: NMI taken", "NMI taken (its latch)", dx=10, dy=4, a="start")
 
 
-@circuit("spectrum_nmi_release", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
+@circuit("spectrum_nmi_release", ["MREQ", "NMI line", "NMI pad, core side", "NMOS Z80: NMI inside", "NMOS Z80: NMI taken"], h=262)
 def _(s):
-    nmi_line(s, "R28 10 kΩ", "1 / 2 / 4", False)
+    nmi_line(s, "R28 10 kΩ", "1 / 2 / 4 / 8", False, nmos=True)
 
 
 @circuit("spectrum_nmi_release_pullup", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
@@ -411,7 +404,7 @@ def _(s):
 
 
 # --------------------------------------------------------- ZX Spectrum 128K
-@circuit("spectrum128_ay", ["RD", "BDIR", "PSG", "BDIR, NMOS Z80"], h=200)
+@circuit("spectrum128_ay", ["RD", "BDIR", "PSG"], h=200)
 def _(s):
     p = s.chip(8, 30, 62, 160, right=[("RD", 30), ("IORQ", 120)])
     s.wire(p["RD"], (142, 60))
@@ -419,7 +412,7 @@ def _(s):
     s.res(162, 60, "R124 470 Ω")
     a = s.box(330, 35, 120, 50, "AY-3-8912", left=[("BDIR", 25)])
     s.wire((182, 60), a["BDIR"])
-    s.probe((282, 60), ["BDIR", "BDIR, NMOS Z80"], "BDIR")
+    s.probe((282, 60), "BDIR")
     s.dot((232, 60))
     s.wire((232, 60), (232, 86))
     s.diode(232, 102, "D27", v=True)

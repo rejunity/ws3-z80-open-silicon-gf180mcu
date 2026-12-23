@@ -1176,8 +1176,8 @@
   "spectrum_clock": {
    "machine": "ZX Spectrum Issue 3",
    "title": "clock stage TR3 into the CLK pad, with the clock held",
-   "what": "The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has its \"mandatory modification\" (as built: spectrum2_clock); issue 6A with a Ferranti ULA. Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.",
-   "source": "Sinclair service manual drawings, issues 2 (the modification's box), 3, 3B and 6A (TR3, R24, R25, R73, C67); the ULA's output is a model",
+   "what": "The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has its \"mandatory modification\" (as built: spectrum2_clock). Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.",
+   "source": "Sinclair service manual drawings, issues 2 (the modification's box), 3 and 3B (TR3, R24, R25, R73, C67); the ULA's output is a model",
    "expect": "clean",
    "tab": "Clock",
    "ask": "One core clock per edge from TR3, also while the ULA holds the clock?",
@@ -1341,8 +1341,7 @@
     }
    },
    "also": [
-    "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A"
+    "ZX Spectrum Issue 2"
    ]
   },
   "spectrum2_clock": {
@@ -1531,192 +1530,6 @@
     }
    }
   },
-  "plus2_clock": {
-   "machine": "ZX Spectrum +2",
-   "title": "clock from the ULA through a 74HCU04 and R59 into the CLK pad",
-   "what": "Amstrad's +2 has no transistor in the clock: the ULA's phi-CPU, with 1k5 to +5 V, goes into one section of IC12 (74HCU04, an unbuffered CMOS inverter), and that through R59 47 ohm to the CPU's pin. The same clock with a hold as spectrum_clock, at 3.55 MHz, into the chip's CLK pad and 15 pF: levels, edges, one switch of the core's clock per edge.",
-   "source": "Amstrad Spectrum +2 service manual, Z70500 issue 3 (IC12 M74HCU04, R59 47R; the 1k5 pull-up's number, R101, only from I. Worsley's redraw); the ULA's output and the inverter are models",
-   "expect": "clean",
-   "tab": "Clock",
-   "ask": "One core clock per edge from the 74HCU04 and R59?",
-   "answer": "Yes: full swing, 17 ns rise, low and high 131 and 151 ns.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.00 / 5.00",
-      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
-      "core clock low / high, ns of 282 (weak ULA)": "131 / 151",
-      "CLK pin low / high, V (strong ULA)": "0.00 / 5.00",
-      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
-      "core clock low / high, ns of 282 (strong ULA)": "131 / 151"
-     },
-     "watch": [
-      {
-       "what": "core clock, seven periods and a hold (weak ULA)",
-       "expect": 13,
-       "switched_at": [
-        42.25,
-        173.59,
-        324.19,
-        455.53,
-        606.13,
-        737.46,
-        1733.87,
-        1865.21,
-        2015.81,
-        2147.15,
-        2297.74,
-        2429.08,
-        2579.68
-       ],
-       "min_V": -0.024,
-       "max_V": 5.08,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, seven periods and a hold (strong ULA)",
-       "expect": 13,
-       "switched_at": [
-        39.82,
-        170.93,
-        321.76,
-        452.87,
-        603.7,
-        734.81,
-        1731.44,
-        1862.55,
-        2013.38,
-        2144.49,
-        2295.31,
-        2426.42,
-        2577.25
-       ],
-       "min_V": -0.025,
-       "max_V": 5.079,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 218.2
-    },
-    "ss": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.00 / 4.50",
-      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
-      "core clock low / high, ns of 282 (weak ULA)": "132 / 150",
-      "CLK pin low / high, V (strong ULA)": "0.00 / 4.50",
-      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
-      "core clock low / high, ns of 282 (strong ULA)": "132 / 150"
-     },
-     "watch": [
-      {
-       "what": "core clock, seven periods and a hold (weak ULA)",
-       "expect": 13,
-       "switched_at": [
-        42.75,
-        174.59,
-        324.69,
-        456.53,
-        606.62,
-        738.47,
-        1734.37,
-        1866.21,
-        2016.31,
-        2148.15,
-        2298.24,
-        2430.08,
-        2580.18
-       ],
-       "min_V": -0.033,
-       "max_V": 4.602,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, seven periods and a hold (strong ULA)",
-       "expect": 13,
-       "switched_at": [
-        40.36,
-        172.19,
-        322.3,
-        454.13,
-        604.24,
-        736.07,
-        1731.98,
-        1863.81,
-        2013.92,
-        2145.75,
-        2295.85,
-        2427.68,
-        2577.79
-       ],
-       "min_V": -0.032,
-       "max_V": 4.603,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 224.7
-    },
-    "ff": {
-     "figures": {
-      "CLK pin low / high, V (weak ULA)": "0.00 / 5.50",
-      "CLK rise 10-90 %, ns (weak ULA)": 16.9,
-      "core clock low / high, ns of 282 (weak ULA)": "131 / 151",
-      "CLK pin low / high, V (strong ULA)": "0.00 / 5.50",
-      "CLK rise 10-90 %, ns (strong ULA)": 16.9,
-      "core clock low / high, ns of 282 (strong ULA)": "130 / 152"
-     },
-     "watch": [
-      {
-       "what": "core clock, seven periods and a hold (weak ULA)",
-       "expect": 13,
-       "switched_at": [
-        42.44,
-        173.1,
-        324.37,
-        455.04,
-        606.31,
-        736.97,
-        1734.06,
-        1864.72,
-        2015.99,
-        2146.65,
-        2297.93,
-        2428.59,
-        2579.87
-       ],
-       "min_V": -0.024,
-       "max_V": 5.546,
-       "verdict": "clean"
-      },
-      {
-       "what": "core clock, seven periods and a hold (strong ULA)",
-       "expect": 13,
-       "switched_at": [
-        40.03,
-        170.19,
-        321.97,
-        452.13,
-        603.9,
-        734.07,
-        1731.65,
-        1861.81,
-        2013.58,
-        2143.75,
-        2295.52,
-        2425.68,
-        2577.46
-       ],
-       "min_V": -0.023,
-       "max_V": 5.553,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 221.0
-    }
-   }
-  },
   "plus2a_clock": {
    "machine": "ZX Spectrum +2A",
    "title": "clock from the gate array through R45 into the CLK pad",
@@ -1901,7 +1714,7 @@
    "machine": "ZX Spectrum Issue 3",
    "title": "data bus behind R1-R8: the end of a write, and a write against the video RAM",
    "what": "The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an 8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1 while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS reference.",
-   "source": "Sinclair service manual drawings, issues 2, 3, 3B and 6A, and the 128K's (R1-R8 470R, R9-R16 8k2); the +2 has the same as networks RN2 and RN3; capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V (the 128K and the +2 have 4164s there)",
+   "source": "Sinclair service manual drawings, issues 2, 3 and 3B, and the 128K's (R1-R8 470R, R9-R16 8k2); capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V (the 128K has 4164s there)",
    "expect": "clean",
    "tab": "Data bus",
    "ask": "Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM?",
@@ -2045,16 +1858,14 @@
    },
    "also": [
     "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A",
-    "ZX Spectrum 128K",
-    "ZX Spectrum +2"
+    "ZX Spectrum 128K"
    ]
   },
   "spectrum_iorq_gate": {
    "machine": "ZX Spectrum Issue 3",
    "title": "IORQ to the ULA behind R27, with TR6 from A0",
    "what": "The ULA must see IORQ only for even ports. The CPU's IORQ reaches it through R27 470 ohm, and TR6 (ZTX313), base straight on A0 and collector on +5 V, holds the ULA's side up whenever A0 is high: two CPU pins on one net, and the IORQ pin sinking what TR6 delivers. An I/O cycle at an odd port (the ULA's IORQ must stay high) and at an even one (it must follow), the chip against the NMOS reference. Some issue 2 boards have, in TR6's place, 4k7 from +12 V on A0 and a diode from A0 to the ULA's side, with R27 680 ohm: then the +12 V rail feeds the A0 pin whenever it is high.",
-   "source": "Sinclair service manual drawings: R27 and TR6 on issues 2 to 6A and the 128K; R65 and TR7 (2N3904) on the +2; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated",
+   "source": "Sinclair service manual drawings: R27 and TR6 on issues 2 and 3 and the 128K; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated",
    "expect": "clean",
    "tab": "IORQ gate",
    "ask": "TR6 holds the ULA's IORQ high from A0 while the IORQ pin pulls it down through R27: does it stay high at an odd port?",
@@ -2062,24 +1873,26 @@
    "corners": {
     "tt": {
      "figures": {
-      "IORQ at the ULA while the CPU's is low, V (odd port)": 4.274,
-      "into the IORQ pin then, mA (odd port)": 8.1,
-      "IORQ at the ULA while the CPU's is low, V (even port)": 0.0,
-      "into the IORQ pin then, mA (even port)": 0.0,
-      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 2.823,
-      "into the IORQ pin then, mA (odd port, NMOS Z80)": 4.9,
-      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 4.005,
-      "into the IORQ pin then, mA (odd port, issue 2's diode)": 5.5,
-      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 5.114,
-      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.5,
-      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.0,
-      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
-      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.128,
-      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+      "IORQ at the ULA while the CPU's is low, V (this chip, odd port)": 4.274,
+      "into the IORQ pin then, mA (this chip, odd port)": 8.1,
+      "IORQ at the ULA while the CPU's is low, V (this chip, even port)": 0.0,
+      "into the IORQ pin then, mA (this chip, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, odd port)": 2.823,
+      "into the IORQ pin then, mA (NMOS Z80, odd port)": 4.9,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, even port)": 0.0,
+      "into the IORQ pin then, mA (NMOS Z80, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, odd port)": 4.005,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, odd port)": 5.5,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, odd port)": 5.114,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, odd port)": 1.5,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, even port)": 0.0,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, even port)": 0.0,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, even port)": 0.128,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, even port)": 2.5
      },
      "watch": [
       {
-       "what": "IORQ at the ULA, odd port",
+       "what": "IORQ at the ULA, this chip, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 4.199,
@@ -2087,7 +1900,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port",
+       "what": "IORQ at the ULA, this chip, even port",
        "expect": 2,
        "switched_at": [
         70.4,
@@ -2098,7 +1911,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 4.005,
@@ -2106,7 +1919,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, even port",
        "expect": 2,
        "switched_at": [
         76.8,
@@ -2118,28 +1931,30 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 70.6
+     "seconds": 32.7
     },
     "ss": {
      "figures": {
-      "IORQ at the ULA while the CPU's is low, V (odd port)": 3.776,
-      "into the IORQ pin then, mA (odd port)": 6.6,
-      "IORQ at the ULA while the CPU's is low, V (even port)": 0.001,
-      "into the IORQ pin then, mA (even port)": 0.0,
-      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 2.359,
-      "into the IORQ pin then, mA (odd port, NMOS Z80)": 4.1,
-      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 3.446,
-      "into the IORQ pin then, mA (odd port, issue 2's diode)": 4.4,
-      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 4.53,
-      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.6,
-      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.002,
-      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
-      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.228,
-      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+      "IORQ at the ULA while the CPU's is low, V (this chip, odd port)": 3.776,
+      "into the IORQ pin then, mA (this chip, odd port)": 6.6,
+      "IORQ at the ULA while the CPU's is low, V (this chip, even port)": 0.001,
+      "into the IORQ pin then, mA (this chip, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, odd port)": 2.359,
+      "into the IORQ pin then, mA (NMOS Z80, odd port)": 4.1,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, even port)": 0.0,
+      "into the IORQ pin then, mA (NMOS Z80, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, odd port)": 3.446,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, odd port)": 4.4,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, odd port)": 4.53,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, odd port)": 1.6,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, even port)": 0.002,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, even port)": 0.0,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, even port)": 0.228,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, even port)": 2.5
      },
      "watch": [
       {
-       "what": "IORQ at the ULA, odd port",
+       "what": "IORQ at the ULA, this chip, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 3.733,
@@ -2147,7 +1962,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port",
+       "what": "IORQ at the ULA, this chip, even port",
        "expect": 2,
        "switched_at": [
         83.38,
@@ -2158,7 +1973,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 3.446,
@@ -2166,7 +1981,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, even port",
        "expect": 2,
        "switched_at": [
         89.18,
@@ -2178,28 +1993,30 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 71.4
+     "seconds": 32.8
     },
     "ff": {
      "figures": {
-      "IORQ at the ULA while the CPU's is low, V (odd port)": 4.772,
-      "into the IORQ pin then, mA (odd port)": 9.5,
-      "IORQ at the ULA while the CPU's is low, V (even port)": 0.0,
-      "into the IORQ pin then, mA (even port)": 0.0,
-      "IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80)": 3.29,
-      "into the IORQ pin then, mA (odd port, NMOS Z80)": 5.7,
-      "IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode)": 4.558,
-      "into the IORQ pin then, mA (odd port, issue 2's diode)": 6.4,
-      "A0 pin with IORQ high, V (odd port, issue 2's diode)": 5.57,
-      "from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode)": 1.4,
-      "IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode)": 0.0,
-      "into the IORQ pin then, mA (even port, issue 2's diode)": 0.0,
-      "A0 pin with IORQ high, V (even port, issue 2's diode)": 0.083,
-      "from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode)": 2.5
+      "IORQ at the ULA while the CPU's is low, V (this chip, odd port)": 4.772,
+      "into the IORQ pin then, mA (this chip, odd port)": 9.5,
+      "IORQ at the ULA while the CPU's is low, V (this chip, even port)": 0.0,
+      "into the IORQ pin then, mA (this chip, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, odd port)": 3.29,
+      "into the IORQ pin then, mA (NMOS Z80, odd port)": 5.7,
+      "IORQ at the ULA while the CPU's is low, V (NMOS Z80, even port)": 0.0,
+      "into the IORQ pin then, mA (NMOS Z80, even port)": 0.0,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, odd port)": 4.558,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, odd port)": 6.4,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, odd port)": 5.57,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, odd port)": 1.4,
+      "IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, even port)": 0.0,
+      "into the IORQ pin then, mA (this chip with issue 2 diode, even port)": 0.0,
+      "A0 pin with IORQ high, V (this chip with issue 2 diode, even port)": 0.083,
+      "from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, even port)": 2.5
      },
      "watch": [
       {
-       "what": "IORQ at the ULA, odd port",
+       "what": "IORQ at the ULA, this chip, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 4.667,
@@ -2207,7 +2024,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port",
+       "what": "IORQ at the ULA, this chip, even port",
        "expect": 2,
        "switched_at": [
         64.58,
@@ -2218,7 +2035,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, odd port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, odd port",
        "expect": 0,
        "switched_at": [],
        "min_V": 4.558,
@@ -2226,7 +2043,7 @@
        "verdict": "clean"
       },
       {
-       "what": "IORQ at the ULA, even port, issue 2's diode",
+       "what": "IORQ at the ULA, this chip with issue 2 diode, even port",
        "expect": 2,
        "switched_at": [
         71.58,
@@ -2238,14 +2055,12 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 71.4
+     "seconds": 33.3
     }
    },
    "also": [
     "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A",
-    "ZX Spectrum 128K",
-    "ZX Spectrum +2"
+    "ZX Spectrum 128K"
    ]
   },
   "spectrum_upper_ram": {
@@ -2401,82 +2216,30 @@
     "ZX Spectrum Issue 2"
    ]
   },
-  "spectrum6a_upper_ram": {
-   "machine": "ZX Spectrum Issue 6A",
+  "spectrum128_upper_ram": {
+   "machine": "ZX Spectrum 128K",
    "title": "upper RAM's RAS and CAS from the ZX8401 through an opcode fetch",
-   "what": "From issue 5 one Mullard chip, the ZX8401, replaces the six 74LS that made the upper RAM's strobes, and the 128K and the +2 keep it. RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with R89 8k2 to +5 V and C103 25 pF, is the chip's \"delayed MREQ\"; the chip also takes MREQ, RD and A15 straight from the CPU and WR through two more inverters, and gives CAS onto 180 pF (C105) and the eight RAMs. C103 is on the 6A drawing but \"not used\" in its parts list, and fitted on the +2 (C61). On the 128K and the +2 the chip's A15 comes through the PAL. The same opcode fetch and refresh as spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS for the row address.",
-   "source": "Sinclair service manual, supplement 1 and the issue 6A drawing (IC27 ZX8401, IC28 74LS04, R88, R89, C103, C105); the 128K's and the +2's drawings (R68, R69, C61, C80 there). What is inside the ZX8401 is J. L. Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF of pin and track; the PAL as 25 ns",
+   "what": "One Mullard chip, the ZX8401, makes the strobes of the RAM above 8000h (it came with issue 5 of the 48K board, in place of six 74LS). RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with R89 8k2 to +5 V and C103 25 pF, is the chip's \"delayed MREQ\"; the chip also takes MREQ and RD straight from the CPU, A15 through the PAL and WR through two more inverters, and gives CAS onto 180 pF (C105) and the eight RAMs. C103 is on the drawing; the 48K's parts list has it \"not used\" and a third party reports it not fitted on the 128K: both are run. The same opcode fetch and refresh as spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS for the row address.",
+   "source": "Spectrum 128 schematic (IC27 ZX8401, IC28 74LS04, R88, R89, C103, C105), which is the 48K issue 6A's on these parts but for the PAL; the grey +2 has the same as R68, R69, C61, C80. What is inside the ZX8401 is J. L. Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF of pin and track; the PAL as 25 ns",
    "expect": "clean",
    "tab": "Upper RAM",
    "ask": "The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or CAS?",
-   "answer": "No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns without; the row address stays 47 to 55 ns, or 18 to 20 ns. The same with A15 through the PAL. All with 10 ns taken for each gate inside the ZX8401.",
+   "answer": "No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns without; the row address stays 47 to 55 ns, or 18 to 20 ns. All with 10 ns taken for each gate inside the ZX8401.",
    "corners": {
     "tt": {
      "figures": {
       "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (with C103)": 50.8,
       "CAS falls after RAS, ns (with C103)": 69.8,
       "delayed MREQ, low level, V (with C103)": 0.56,
-      "CAS through the refresh, lowest, V (with C103)": 3.557,
+      "CAS through the refresh, lowest, V (with C103)": 3.556,
       "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 19.4,
       "CAS falls after RAS, ns (without C103)": 38.5,
       "delayed MREQ, low level, V (without C103)": 0.56,
-      "CAS through the refresh, lowest, V (without C103)": 3.557,
-      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 50.8,
-      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 69.8,
-      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.56,
-      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 3.556
+      "CAS through the refresh, lowest, V (without C103)": 3.556
      },
      "watch": [
       {
        "what": "RAS (with C103)",
-       "expect": 4,
-       "switched_at": [
-        218.64,
-        637.18,
-        789.66,
-        1072.89
-       ],
-       "min_V": 0.019,
-       "max_V": 4.997,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (with C103)",
-       "expect": 2,
-       "switched_at": [
-        291.44,
-        654.78
-       ],
-       "min_V": 0.0,
-       "max_V": 4.107,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (without C103)",
-       "expect": 4,
-       "switched_at": [
-        218.64,
-        637.18,
-        789.66,
-        1072.79
-       ],
-       "min_V": 0.019,
-       "max_V": 4.997,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (without C103)",
-       "expect": 2,
-       "switched_at": [
-        260.14,
-        654.78
-       ],
-       "min_V": 0.0,
-       "max_V": 4.107,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (128K and +2: A15 through the PAL)",
        "expect": 4,
        "switched_at": [
         218.64,
@@ -2489,7 +2252,7 @@
        "verdict": "clean"
       },
       {
-       "what": "CAS (128K and +2: A15 through the PAL)",
+       "what": "CAS (with C103)",
        "expect": 2,
        "switched_at": [
         291.44,
@@ -2498,10 +2261,34 @@
        "min_V": 0.0,
        "max_V": 4.107,
        "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        218.64,
+        637.15,
+        789.66,
+        1072.79
+       ],
+       "min_V": 0.019,
+       "max_V": 4.997,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        260.14,
+        654.75
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
       }
      ],
      "verdict": "clean",
-     "seconds": 295.5
+     "seconds": 204.5
     },
     "ss": {
      "figures": {
@@ -2512,63 +2299,11 @@
       "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 18.5,
       "CAS falls after RAS, ns (without C103)": 36.7,
       "delayed MREQ, low level, V (without C103)": 0.504,
-      "CAS through the refresh, lowest, V (without C103)": 3.045,
-      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 46.7,
-      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 64.8,
-      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.504,
-      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 3.045
+      "CAS through the refresh, lowest, V (without C103)": 3.045
      },
      "watch": [
       {
        "what": "RAS (with C103)",
-       "expect": 4,
-       "switched_at": [
-        230.45,
-        648.72,
-        801.37,
-        1083.69
-       ],
-       "min_V": 0.017,
-       "max_V": 4.497,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (with C103)",
-       "expect": 2,
-       "switched_at": [
-        298.25,
-        671.12
-       ],
-       "min_V": 0.0,
-       "max_V": 3.668,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (without C103)",
-       "expect": 4,
-       "switched_at": [
-        230.45,
-        648.52,
-        801.37,
-        1083.59
-       ],
-       "min_V": 0.017,
-       "max_V": 4.497,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (without C103)",
-       "expect": 2,
-       "switched_at": [
-        270.05,
-        671.12
-       ],
-       "min_V": 0.0,
-       "max_V": 3.668,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (128K and +2: A15 through the PAL)",
        "expect": 4,
        "switched_at": [
         230.45,
@@ -2581,7 +2316,7 @@
        "verdict": "clean"
       },
       {
-       "what": "CAS (128K and +2: A15 through the PAL)",
+       "what": "CAS (with C103)",
        "expect": 2,
        "switched_at": [
         298.25,
@@ -2590,10 +2325,34 @@
        "min_V": 0.0,
        "max_V": 3.668,
        "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        230.45,
+        648.55,
+        801.35,
+        1083.6
+       ],
+       "min_V": 0.017,
+       "max_V": 4.497,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        270.05,
+        671.15
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
       }
      ],
      "verdict": "clean",
-     "seconds": 289.0
+     "seconds": 204.9
     },
     "ff": {
      "figures": {
@@ -2604,63 +2363,11 @@
       "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (without C103)": 20.3,
       "CAS falls after RAS, ns (without C103)": 40.2,
       "delayed MREQ, low level, V (without C103)": 0.616,
-      "CAS through the refresh, lowest, V (without C103)": 4.059,
-      "address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL)": 54.7,
-      "CAS falls after RAS, ns (128K and +2: A15 through the PAL)": 74.6,
-      "delayed MREQ, low level, V (128K and +2: A15 through the PAL)": 0.616,
-      "CAS through the refresh, lowest, V (128K and +2: A15 through the PAL)": 4.059
+      "CAS through the refresh, lowest, V (without C103)": 4.059
      },
      "watch": [
       {
        "what": "RAS (with C103)",
-       "expect": 4,
-       "switched_at": [
-        213.43,
-        631.47,
-        784.34,
-        1067.89
-       ],
-       "min_V": 0.021,
-       "max_V": 5.496,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (with C103)",
-       "expect": 2,
-       "switched_at": [
-        290.93,
-        645.87
-       ],
-       "min_V": 0.0,
-       "max_V": 4.557,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (without C103)",
-       "expect": 4,
-       "switched_at": [
-        213.33,
-        631.47,
-        784.44,
-        1067.89
-       ],
-       "min_V": 0.021,
-       "max_V": 5.496,
-       "verdict": "clean"
-      },
-      {
-       "what": "CAS (without C103)",
-       "expect": 2,
-       "switched_at": [
-        256.53,
-        645.87
-       ],
-       "min_V": 0.0,
-       "max_V": 4.557,
-       "verdict": "clean"
-      },
-      {
-       "what": "RAS (128K and +2: A15 through the PAL)",
        "expect": 4,
        "switched_at": [
         213.43,
@@ -2673,7 +2380,7 @@
        "verdict": "clean"
       },
       {
-       "what": "CAS (128K and +2: A15 through the PAL)",
+       "what": "CAS (with C103)",
        "expect": 2,
        "switched_at": [
         290.93,
@@ -2682,16 +2389,36 @@
        "min_V": 0.0,
        "max_V": 4.557,
        "verdict": "clean"
+      },
+      {
+       "what": "RAS (without C103)",
+       "expect": 4,
+       "switched_at": [
+        213.33,
+        631.46,
+        784.44,
+        1067.89
+       ],
+       "min_V": 0.021,
+       "max_V": 5.496,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (without C103)",
+       "expect": 2,
+       "switched_at": [
+        256.53,
+        645.86
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
       }
      ],
      "verdict": "clean",
-     "seconds": 291.3
+     "seconds": 208.8
     }
-   },
-   "also": [
-    "ZX Spectrum 128K",
-    "ZX Spectrum +2"
-   ]
+   }
   },
   "spectrum2_rfsh_ras": {
    "machine": "ZX Spectrum Issue 2",
@@ -2705,28 +2432,28 @@
    "corners": {
     "tt": {
      "figures": {
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 0.854,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": "never",
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 10.0",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.671,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 111.9,
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.408,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 15.9,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "12.7 / 10.9",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.671,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 111.9,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.369,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 83.4,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 7.2",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.794,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.259,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 15.8,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "12.5 / 6.4",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.783
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 12 mA)": 0.854,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 12 mA)": "never",
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 12 mA)": "6.2 / 10.0",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 12 mA)": 0.671,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 12 mA)": 111.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 30 mA)": 0.408,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 30 mA)": 15.9,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 30 mA)": "12.7 / 10.9",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 30 mA)": 0.671,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 30 mA)": 111.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 12 mA)": 0.369,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 12 mA)": 83.4,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 12 mA)": "6.1 / 7.2",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 12 mA)": 0.794,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA)": 0.259,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA)": 15.8,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA)": "12.5 / 6.4",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.783
      },
      "watch": [
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 12 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 0.848,
@@ -2734,7 +2461,7 @@
        "verdict": "runt"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 12 mA)",
        "expect": 2,
        "switched_at": [
         441.61,
@@ -2745,7 +2472,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 30 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 0.408,
@@ -2753,7 +2480,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 30 mA)",
        "expect": 2,
        "switched_at": [
         441.3,
@@ -2765,32 +2492,32 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 31.6
+     "seconds": 32.3
     },
     "ss": {
      "figures": {
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 0.471,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": 63.7,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 8.7",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.791,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 200.3,
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.327,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 13.6,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "11.4 / 8.7",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.789,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 200.3,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.295,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 58.5,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 6.3",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.703,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.23,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 13.6,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "11.3 / 5.7",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.697
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 12 mA)": 0.471,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 12 mA)": 63.7,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 12 mA)": "6.2 / 8.7",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 12 mA)": 0.791,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 12 mA)": 200.3,
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 30 mA)": 0.327,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 30 mA)": 13.6,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 30 mA)": "11.4 / 8.7",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 30 mA)": 0.789,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 30 mA)": 200.3,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 12 mA)": 0.295,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 12 mA)": 58.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 12 mA)": "6.1 / 6.3",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 12 mA)": 0.703,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA)": 0.23,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA)": 13.6,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA)": "11.3 / 5.7",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.697
      },
      "watch": [
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 12 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 0.468,
@@ -2798,7 +2525,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 12 mA)",
        "expect": 2,
        "switched_at": [
         513.78,
@@ -2809,7 +2536,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 30 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 0.326,
@@ -2817,7 +2544,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 30 mA)",
        "expect": 2,
        "switched_at": [
         512.87,
@@ -2829,32 +2556,32 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 32.3
+     "seconds": 32.8
     },
     "ff": {
      "figures": {
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA)": 1.52,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA)": "never",
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA)": "6.2 / 10.3",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 12 mA)": 0.702,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA)": 72.9,
-      "RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA)": 0.491,
-      "RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA)": 18.5,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA)": "13.8 / 12.9",
-      "RAS in the CPU's refresh, V (chip, ULA sinks 30 mA)": 0.702,
-      "RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA)": 72.9,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA)": 0.491,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA)": 112.5,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA)": "6.1 / 8.1",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA)": 0.895,
-      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA)": 0.289,
-      "RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA)": 18.4,
-      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA)": "13.6 / 7.1",
-      "RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA)": 0.873
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 12 mA)": 1.52,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 12 mA)": "never",
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 12 mA)": "6.2 / 10.3",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 12 mA)": 0.702,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 12 mA)": 72.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 30 mA)": 0.491,
+      "RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 30 mA)": 18.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 30 mA)": "13.8 / 12.9",
+      "RAS in the CPU's refresh, V (this chip, ULA sinks 30 mA)": 0.702,
+      "RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 30 mA)": 72.9,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 12 mA)": 0.491,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 12 mA)": 112.5,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 12 mA)": "6.1 / 8.1",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 12 mA)": 0.895,
+      "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA)": 0.289,
+      "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA)": 18.4,
+      "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA)": "13.6 / 7.1",
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.873
      },
      "watch": [
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 12 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 1.517,
@@ -2862,7 +2589,7 @@
        "verdict": "runt"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 12 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 12 mA)",
        "expect": 2,
        "switched_at": [
         405.21,
@@ -2873,7 +2600,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA)",
+       "what": "RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 30 mA)",
        "expect": 0,
        "switched_at": [],
        "min_V": 0.491,
@@ -2881,7 +2608,7 @@
        "verdict": "clean"
       },
       {
-       "what": "RFSH pin on C54 (chip, ULA sinks 30 mA)",
+       "what": "RFSH pin on C54 (this chip, ULA sinks 30 mA)",
        "expect": 2,
        "switched_at": [
         405.15,
@@ -2893,7 +2620,7 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 32.1
+     "seconds": 31.3
     }
    },
    "reading": "With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54."
@@ -2901,12 +2628,12 @@
   "spectrum_nmi_release": {
    "machine": "ZX Spectrum Issue 3",
    "title": "NMI let go on its 10k pull-up while MREQ falls beside it",
-   "what": "NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ: does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press.",
-   "source": "Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R26 on the +2, R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them)",
+   "what": "NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ (and 8 pF, to find where an NMOS Z80 gives in): does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press. Then the same board with an NMOS Z80 in the chip's place: its MREQ pin the reference driver, its NMI input the die's own circuit.",
+   "source": "Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them). The NMOS Z80's NMI input is the die's switch-level netlist (the one perfectz80 simulates): two inverters, a stage that passes a low only once it has lasted, and two latches that take NMI by its edge, without a clock. That netlist has no device sizes: a depletion-load process of the time is assumed, with a 1.4 V threshold; so built it takes a clean edge after 45 ns and catches a low pulse from 30 ns (the datasheet promises 80 ns)",
    "expect": "double",
    "tab": "NMI let go",
    "ask": "NMI rises slowly on its 10 k\u03a9 pull-up; MREQ falling on the next track pulls it back: a second NMI?",
-   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. The coupling is a guess.",
+   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess.",
    "corners": {
     "tt": {
      "figures": {
@@ -2914,6 +2641,7 @@
       "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
       "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
       "core side low for, ns (1 pF)": "-",
+      "MREQ pin falls by (this chip)": "5.0 V in 7.1 ns",
       "NMI line taken down by, V (2 pF)": 0.33,
       "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
       "of those seen high first, a second NMI, ns wide (2 pF)": 8.0,
@@ -2921,7 +2649,20 @@
       "NMI line taken down by, V (4 pF)": 0.73,
       "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
       "of those seen high first, a second NMI, ns wide (4 pF)": 28.0,
-      "core side low for, ns (4 pF)": "18.7 to 48.4"
+      "core side low for, ns (4 pF)": "18.7 to 48.4",
+      "NMI line taken down by, V (8 pF)": 1.35,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 36.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 28.0,
+      "core side low for, ns (8 pF)": "68.9 to 93.0",
+      "NMI line taken down by, V (NMOS Z80, 1 pF)": 0.04,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 1 pF)": 0.0,
+      "MREQ pin falls by (NMOS Z80)": "3.8 V in 10.2 ns",
+      "NMI line taken down by, V (NMOS Z80, 2 pF)": 0.2,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 2 pF)": 0.0,
+      "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.5,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 4.0,
+      "NMI line taken down by, V (NMOS Z80, 8 pF)": 0.97,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0
      },
      "watch": [
       {
@@ -2947,10 +2688,22 @@
        "min_V": 0.0,
        "max_V": 0.0,
        "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -17.8,
+        20.5,
+        89.3
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
       }
      ],
      "verdict": "double",
-     "seconds": 488.4
+     "seconds": 500.3
     },
     "ss": {
      "figures": {
@@ -2958,6 +2711,7 @@
       "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 0.0,
       "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
       "core side low for, ns (1 pF)": "-",
+      "MREQ pin falls by (this chip)": "4.5 V in 12.2 ns",
       "NMI line taken down by, V (2 pF)": 0.22,
       "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 8.0,
       "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
@@ -2965,7 +2719,20 @@
       "NMI line taken down by, V (4 pF)": 0.57,
       "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 36.0,
       "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
-      "core side low for, ns (4 pF)": "8.8 to 47.1"
+      "core side low for, ns (4 pF)": "8.8 to 47.1",
+      "NMI line taken down by, V (8 pF)": 1.11,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 48.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 36.0,
+      "core side low for, ns (8 pF)": "58.7 to 93.3",
+      "NMI line taken down by, V (NMOS Z80, 1 pF)": 0.04,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 1 pF)": 0.0,
+      "MREQ pin falls by (NMOS Z80)": "3.3 V in 9.5 ns",
+      "NMI line taken down by, V (NMOS Z80, 2 pF)": 0.18,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 2 pF)": 0.0,
+      "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.45,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 0.0,
+      "NMI line taken down by, V (NMOS Z80, 8 pF)": 0.86,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 44.0
      },
      "watch": [
       {
@@ -2987,10 +2754,22 @@
        "min_V": 0.0,
        "max_V": 0.0,
        "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -22.9,
+        33.9,
+        92.6
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
       }
      ],
      "verdict": "double",
-     "seconds": 468.1
+     "seconds": 479.4
     },
     "ff": {
      "figures": {
@@ -2998,6 +2777,7 @@
       "release timings that give the pad's core side a second falling edge, ns wide (1 pF)": 8.0,
       "of those seen high first, a second NMI, ns wide (1 pF)": 0.0,
       "core side low for, ns (1 pF)": "4.6 to 11.6",
+      "MREQ pin falls by (this chip)": "5.5 V in 4.7 ns",
       "NMI line taken down by, V (2 pF)": 0.42,
       "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 16.0,
       "of those seen high first, a second NMI, ns wide (2 pF)": 12.0,
@@ -3005,7 +2785,20 @@
       "NMI line taken down by, V (4 pF)": 0.87,
       "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 28.0,
       "of those seen high first, a second NMI, ns wide (4 pF)": 24.0,
-      "core side low for, ns (4 pF)": "24.8 to 45.8"
+      "core side low for, ns (4 pF)": "24.8 to 45.8",
+      "NMI line taken down by, V (8 pF)": 1.56,
+      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 28.0,
+      "of those seen high first, a second NMI, ns wide (8 pF)": 24.0,
+      "core side low for, ns (8 pF)": "72.2 to 89.9",
+      "NMI line taken down by, V (NMOS Z80, 1 pF)": 0.03,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 1 pF)": 0.0,
+      "MREQ pin falls by (NMOS Z80)": "4.3 V in 10.9 ns",
+      "NMI line taken down by, V (NMOS Z80, 2 pF)": 0.21,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 2 pF)": 0.0,
+      "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.55,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 0.0,
+      "NMI line taken down by, V (NMOS Z80, 8 pF)": 1.08,
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0
      },
      "watch": [
       {
@@ -3031,20 +2824,30 @@
        "min_V": 0.0,
        "max_V": 0.0,
        "verdict": "double"
+      },
+      {
+       "what": "NMIs from one release, 8 pF to MREQ",
+       "expect": 0,
+       "switched_at": [
+        -14.9,
+        15.0,
+        87.2
+       ],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "double"
       }
      ],
      "verdict": "double",
-     "seconds": 489.9
+     "seconds": 491.0
     }
    },
    "also": [
     "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A",
     "ZX Spectrum 128K",
-    "ZX Spectrum +2",
     "ZX Spectrum +2A"
    ],
-   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. Whether an NMOS Z80's input answers a dip this short is not known. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt)."
+   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt)."
   },
   "spectrum_nmi_release_pullup": {
    "machine": "ZX Spectrum Issue 3",
@@ -3086,7 +2889,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 249.3
+     "seconds": 232.8
     },
     "ss": {
      "figures": {
@@ -3118,7 +2921,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 233.5
+     "seconds": 218.7
     },
     "ff": {
      "figures": {
@@ -3150,14 +2953,12 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 262.9
+     "seconds": 196.1
     }
    },
    "also": [
     "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A",
     "ZX Spectrum 128K",
-    "ZX Spectrum +2",
     "ZX Spectrum +2A"
    ],
    "reading": "On 2.2k the line is well past the threshold by the time MREQ moves it: no release timing gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.",
@@ -3328,9 +3129,7 @@
    },
    "also": [
     "ZX Spectrum Issue 2",
-    "ZX Spectrum Issue 6A",
     "ZX Spectrum 128K",
-    "ZX Spectrum +2",
     "ZX Spectrum +2A"
    ],
    "reading": "With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.",
@@ -3340,7 +3139,7 @@
    "machine": "ZX Spectrum 128K",
    "title": "sound chip's BDIR behind R124 and D27 at the end of a register read",
    "what": "The AY-3-8912's BDIR is RD through R124 470 ohm, held down by D27 (1N4148) into the PAL's PSG output: a diode-resistor AND (BC1 is the same from A14 with R125 and D26). While a register is read RD is low and PSG high. At the end RD and IORQ rise from one clock edge, and PSG falls one PAL delay (25 ns taken) after IORQ: until then BDIR follows RD up. On the AY that is BDIR = BC1 = 1, 'latch address', with the register's own value on the bus. The chip's RD pad against the NMOS reference: how high BDIR gets and for how long, and where BDIR rests afterwards (RD high, PSG low, the current through R124 and D27).",
-   "source": "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the +2's drawing has the same as R23, R22, D13, D12 and PAL IC7; the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates",
+   "source": "Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates",
    "expect": "double",
    "tab": "Sound chip's BDIR",
    "ask": "RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read?",
@@ -3372,7 +3171,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 40.5
+     "seconds": 41.5
     },
     "ss": {
      "figures": {
@@ -3401,7 +3200,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 41.2
+     "seconds": 42.5
     },
     "ff": {
      "figures": {
@@ -3429,12 +3228,9 @@
       }
      ],
      "verdict": "double",
-     "seconds": 41.5
+     "seconds": 40.1
     }
    },
-   "also": [
-    "ZX Spectrum +2"
-   ],
    "reading": "The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down."
   },
   "plus2a_int_wait": {
@@ -4796,25 +4592,7 @@
      "https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf"
     ]
    ],
-   "note": "Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF)."
-  },
-  {
-   "name": "ZX Spectrum Issue 6A",
-   "schematics": [
-    [
-     "circuit diagram, issue 6A",
-     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/ZX%20Spectrum%20Issue%206A%20-%20Schaltbild.gif"
-    ],
-    [
-     "service manual with its supplements",
-     "https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Repair/ZX-Spectrum-Service-Manual.pdf"
-    ],
-    [
-     "the ZX8401 reconstructed (J. L. Novellon), not Mullard's",
-     "https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html"
-    ]
-   ],
-   "note": "With a Ferranti ULA. With a Saga ULA the drawing's link LK1 puts the ULA's clock straight on the CPU's pin, without TR3: inferred from the drawing's marks, stated nowhere, and not simulated. What is inside the ZX8401 is a third party's reconstruction."
+   "note": "Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF). Issue 6A with a Ferranti ULA is this board with the 128K's upper RAM circuit."
   },
   {
    "name": "ZX Spectrum 128K",
@@ -4824,25 +4602,15 @@
      "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/"
     ],
     [
+     "the ZX8401 reconstructed (J. L. Novellon), not Mullard's",
+     "https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html"
+    ],
+    [
      "service manual",
      "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/"
     ]
    ],
-   "note": "Its clock stage has 100 pF more on TR3's base (C129) and is not simulated."
-  },
-  {
-   "name": "ZX Spectrum +2",
-   "schematics": [
-    [
-     "Amstrad service manual, Z70500",
-     "https://spectrumforeveryone.com/wp-content/uploads/2017/11/ZXSpectrum1282_ServiceManual.pdf"
-    ],
-    [
-     "circuit diagram (I. Worsley's redraw)",
-     "https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2/Repair/Circuit%20Diagrams/"
-    ]
-   ],
-   "note": "The grey +2, board Z70500: a 128K with Amstrad's clock buffer."
+   "note": "Its clock stage has 100 pF more on TR3's base (C129) and is not simulated. What is inside the ZX8401 is a third party's reconstruction. The grey +2 (Z70500) is this board with a 74HCU04 and 47 ohm in the clock, which the chip's pad takes cleanly."
   },
   {
    "name": "ZX Spectrum +2A",

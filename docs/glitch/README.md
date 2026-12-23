@@ -31,28 +31,13 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | ZX Spectrum Issue 3 | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
 | ZX Spectrum Issue 3 | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
 | ZX Spectrum Issue 3 | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
-| ZX Spectrum Issue 6A | [clock stage TR3 into the CLK pad, with the clock held](#spectrum_clock) | clean | clean | clean | clean |
-| ZX Spectrum Issue 6A | [data bus behind R1-R8: the end of a write, and a write against the video RAM](#spectrum_data_bus) | clean | clean | clean | clean |
-| ZX Spectrum Issue 6A | [IORQ to the ULA behind R27, with TR6 from A0](#spectrum_iorq_gate) | clean | clean | clean | clean |
-| ZX Spectrum Issue 6A | [upper RAM's RAS and CAS from the ZX8401 through an opcode fetch](#spectrum6a_upper_ram) | clean | clean | clean | clean |
-| ZX Spectrum Issue 6A | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum Issue 6A | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum Issue 6A | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum 128K | [data bus behind R1-R8: the end of a write, and a write against the video RAM](#spectrum_data_bus) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [IORQ to the ULA behind R27, with TR6 from A0](#spectrum_iorq_gate) | clean | clean | clean | clean |
-| ZX Spectrum 128K | [upper RAM's RAS and CAS from the ZX8401 through an opcode fetch](#spectrum6a_upper_ram) | clean | clean | clean | clean |
+| ZX Spectrum 128K | [upper RAM's RAS and CAS from the ZX8401 through an opcode fetch](#spectrum128_upper_ram) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
 | ZX Spectrum 128K | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum 128K | [sound chip's BDIR behind R124 and D27 at the end of a register read](#spectrum128_ay) | double | double | double | double |
-| ZX Spectrum +2 | [clock from the ULA through a 74HCU04 and R59 into the CLK pad](#plus2_clock) | clean | clean | clean | clean |
-| ZX Spectrum +2 | [data bus behind R1-R8: the end of a write, and a write against the video RAM](#spectrum_data_bus) | clean | clean | clean | clean |
-| ZX Spectrum +2 | [IORQ to the ULA behind R27, with TR6 from A0](#spectrum_iorq_gate) | clean | clean | clean | clean |
-| ZX Spectrum +2 | [upper RAM's RAS and CAS from the ZX8401 through an opcode fetch](#spectrum6a_upper_ram) | clean | clean | clean | clean |
-| ZX Spectrum +2 | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum +2 | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum +2 | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
-| ZX Spectrum +2 | [sound chip's BDIR behind R124 and D27 at the end of a register read](#spectrum128_ay) | double | double | double | double |
 | ZX Spectrum +2A | [clock from the gate array through R45 into the CLK pad](#plus2a_clock) | clean | clean | clean | clean |
 | ZX Spectrum +2A | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
 | ZX Spectrum +2A | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
@@ -73,10 +58,8 @@ Schematics the boards were read from:
 
 - ZX81: [Sinclair circuit diagram](https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX81/Service%20and%20Assembly%20Manual/ZX81%20Circuit%20Diagram.gif), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZX81_ServiceManualAndAssemblyInstructions.pdf)
 - ZX Spectrum Issue 2: [circuit diagram, issue 2](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). As built, and with Sinclair's "mandatory modification", which makes its clock stage issue 3's. Boards with the 5C102 ULA and its added 74LS00 are not simulated.
-- ZX Spectrum Issue 3: [circuit diagrams, issues 3 and 3B](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF).
-- ZX Spectrum Issue 6A: [circuit diagram, issue 6A](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/ZX%20Spectrum%20Issue%206A%20-%20Schaltbild.gif), [service manual with its supplements](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Repair/ZX-Spectrum-Service-Manual.pdf), [the ZX8401 reconstructed (J. L. Novellon), not Mullard's](https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html). With a Ferranti ULA. With a Saga ULA the drawing's link LK1 puts the ULA's clock straight on the CPU's pin, without TR3: inferred from the drawing's marks, stated nowhere, and not simulated. What is inside the ZX8401 is a third party's reconstruction.
-- ZX Spectrum 128K: [circuit diagrams (I. Worsley's redraw)](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/), [service manual](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/). Its clock stage has 100 pF more on TR3's base (C129) and is not simulated.
-- ZX Spectrum +2: [Amstrad service manual, Z70500](https://spectrumforeveryone.com/wp-content/uploads/2017/11/ZXSpectrum1282_ServiceManual.pdf), [circuit diagram (I. Worsley's redraw)](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2/Repair/Circuit%20Diagrams/). The grey +2, board Z70500: a 128K with Amstrad's clock buffer.
+- ZX Spectrum Issue 3: [circuit diagrams, issues 3 and 3B](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF). Issue 6A with a Ferranti ULA is this board with the 128K's upper RAM circuit.
+- ZX Spectrum 128K: [circuit diagrams (I. Worsley's redraw)](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/), [the ZX8401 reconstructed (J. L. Novellon), not Mullard's](https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html), [service manual](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/). Its clock stage has 100 pF more on TR3's base (C129) and is not simulated. What is inside the ZX8401 is a third party's reconstruction. The grey +2 (Z70500) is this board with a 74HCU04 and 47 ohm in the clock, which the chip's pad takes cleanly.
 - ZX Spectrum +2A: [circuit diagram, +2A / +3](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Circuit%20Diagrams/XL/), [Amstrad service manuals, +2A / +3 and the +2B / +3B amendment](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Service%20Manuals/). Board Z70830, the +3's without the disk parts; the +2B (Z70833) is the same on these nets. The data bus split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: what the CPU's pins meet there is not published.
 - MSX (Philips VG8020): [Philips VG 8020/00 service manual](https://archive.org/details/philipsvg8020sm)
 - Amstrad CPC464: [Amstrad service manual, 1985](https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics)
@@ -347,39 +330,39 @@ RFSH is tied to the lower RAM's RAS through 330 Ω: can the ULA still pull RAS l
 
 | Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
 |---|---|---|---|---|
-| RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 12 mA) | 0 | 0 (runt), 0.85 .. 0.85 | 0 (clean), 0.47 .. 0.47 | 0 (runt), 1.52 .. 1.52 |
-| RFSH pin on C54 (chip, ULA sinks 12 mA) | 2 | 2 (clean), 0.09 .. 4.94 | 2 (clean), 0.21 .. 4.27 | 2 (clean), 0.06 .. 5.49 |
-| RAS at a low level by the end of the ULA's pulse (chip, ULA sinks 30 mA) | 0 | 0 (clean), 0.41 .. 0.41 | 0 (clean), 0.33 .. 0.33 | 0 (clean), 0.49 .. 0.49 |
-| RFSH pin on C54 (chip, ULA sinks 30 mA) | 2 | 2 (clean), 0.09 .. 4.93 | 2 (clean), 0.21 .. 4.25 | 2 (clean), 0.06 .. 5.48 |
+| RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 12 mA) | 0 | 0 (runt), 0.85 .. 0.85 | 0 (clean), 0.47 .. 0.47 | 0 (runt), 1.52 .. 1.52 |
+| RFSH pin on C54 (this chip, ULA sinks 12 mA) | 2 | 2 (clean), 0.09 .. 4.94 | 2 (clean), 0.21 .. 4.27 | 2 (clean), 0.06 .. 5.49 |
+| RAS at a low level by the end of the ULA's pulse (this chip, ULA sinks 30 mA) | 0 | 0 (clean), 0.41 .. 0.41 | 0 (clean), 0.33 .. 0.33 | 0 (clean), 0.49 .. 0.49 |
+| RFSH pin on C54 (this chip, ULA sinks 30 mA) | 2 | 2 (clean), 0.09 .. 4.93 | 2 (clean), 0.21 .. 4.25 | 2 (clean), 0.06 .. 5.48 |
 
 | Figure | tt | ss | ff |
 |---|---|---|---|
-| RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 12 mA) | 0.85 | 0.47 | 1.52 |
-| RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 12 mA) | never | 63.70 | never |
-| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 12 mA) | 6.2 / 10.0 | 6.2 / 8.7 | 6.2 / 10.3 |
-| RAS in the CPU's refresh, V (chip, ULA sinks 12 mA) | 0.67 | 0.79 | 0.70 |
-| RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 12 mA) | 111.90 | 200.30 | 72.90 |
-| RAS at the end of the ULA's pulse, RFSH high, V (chip, ULA sinks 30 mA) | 0.41 | 0.33 | 0.49 |
-| RAS under 0.8 V after the ULA's edge, ns (chip, ULA sinks 30 mA) | 15.90 | 13.60 | 18.50 |
-| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (chip, ULA sinks 30 mA) | 12.7 / 10.9 | 11.4 / 8.7 | 13.8 / 12.9 |
-| RAS in the CPU's refresh, V (chip, ULA sinks 30 mA) | 0.67 | 0.79 | 0.70 |
-| RFSH pin falling 90-10 % on C54, ns (chip, ULA sinks 30 mA) | 111.90 | 200.30 | 72.90 |
-| RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 12 mA) | 0.37 | 0.29 | 0.49 |
-| RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 12 mA) | 83.40 | 58.50 | 112.50 |
-| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 12 mA) | 6.1 / 7.2 | 6.1 / 6.3 | 6.1 / 8.1 |
-| RAS in the CPU's refresh, V (NMOS reference, ULA sinks 12 mA) | 0.79 | 0.70 | 0.90 |
-| RAS at the end of the ULA's pulse, RFSH high, V (NMOS reference, ULA sinks 30 mA) | 0.26 | 0.23 | 0.29 |
-| RAS under 0.8 V after the ULA's edge, ns (NMOS reference, ULA sinks 30 mA) | 15.80 | 13.60 | 18.40 |
-| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS reference, ULA sinks 30 mA) | 12.5 / 6.4 | 11.3 / 5.7 | 13.6 / 7.1 |
-| RAS in the CPU's refresh, V (NMOS reference, ULA sinks 30 mA) | 0.78 | 0.70 | 0.87 |
+| RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 12 mA) | 0.85 | 0.47 | 1.52 |
+| RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 12 mA) | never | 63.70 | never |
+| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 12 mA) | 6.2 / 10.0 | 6.2 / 8.7 | 6.2 / 10.3 |
+| RAS in the CPU's refresh, V (this chip, ULA sinks 12 mA) | 0.67 | 0.79 | 0.70 |
+| RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 12 mA) | 111.90 | 200.30 | 72.90 |
+| RAS at the end of the ULA's pulse, RFSH high, V (this chip, ULA sinks 30 mA) | 0.41 | 0.33 | 0.49 |
+| RAS under 0.8 V after the ULA's edge, ns (this chip, ULA sinks 30 mA) | 15.90 | 13.60 | 18.50 |
+| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (this chip, ULA sinks 30 mA) | 12.7 / 10.9 | 11.4 / 8.7 | 13.8 / 12.9 |
+| RAS in the CPU's refresh, V (this chip, ULA sinks 30 mA) | 0.67 | 0.79 | 0.70 |
+| RFSH pin falling 90-10 % on C54, ns (this chip, ULA sinks 30 mA) | 111.90 | 200.30 | 72.90 |
+| RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 12 mA) | 0.37 | 0.29 | 0.49 |
+| RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 12 mA) | 83.40 | 58.50 | 112.50 |
+| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 12 mA) | 6.1 / 7.2 | 6.1 / 6.3 | 6.1 / 8.1 |
+| RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 12 mA) | 0.79 | 0.70 | 0.90 |
+| RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA) | 0.26 | 0.23 | 0.29 |
+| RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA) | 15.80 | 13.60 | 18.40 |
+| into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA) | 12.5 / 6.4 | 11.3 / 5.7 | 13.6 / 7.1 |
+| RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA) | 0.78 | 0.70 | 0.87 |
 
 With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54.
 
 ## spectrum_clock
 
-**ZX Spectrum Issue 3, 2, 6A: clock stage TR3 into the CLK pad, with the clock held.** The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has its "mandatory modification" (as built: spectrum2_clock); issue 6A with a Ferranti ULA. Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.
+**ZX Spectrum Issue 3, 2: clock stage TR3 into the CLK pad, with the clock held.** The ULA's phi-CPU-bar (R73 1k to +5 V) drives TR3 (ZTX313) through R24 1k with C67 100 pF across it; the collector, R25 180 ohm to +5 V, is the CPU's clock at 3.5 MHz. Issue 3 and 3B; issue 2 once it has its "mandatory modification" (as built: spectrum2_clock). Two periods, then the ULA holds the clock high for a contended access (three periods), then two more. Into the chip's CLK pad and 15 pF: levels, edges, and one switch of the core's clock per edge.
 
-Circuit: Sinclair service manual drawings, issues 2 (the modification's box), 3, 3B and 6A (TR3, R24, R25, R73, C67); the ULA's output is a model
+Circuit: Sinclair service manual drawings, issues 2 (the modification's box), 3 and 3B (TR3, R24, R25, R73, C67); the ULA's output is a model
 
 One core clock per edge from TR3, also while the ULA holds the clock? Yes: full swing, 8 ns rise.
 
@@ -401,9 +384,9 @@ One core clock per edge from TR3, also while the ULA holds the clock? Yes: full 
 
 ## spectrum_data_bus
 
-**ZX Spectrum Issue 3, Issue 2, Issue 6A, 128K, +2: data bus behind R1-R8: the end of a write, and a write against the video RAM.** The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an 8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1 while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS reference.
+**ZX Spectrum Issue 3, Issue 2, 128K: data bus behind R1-R8: the end of a write, and a write against the video RAM.** The CPU's side of a data line carries the ROM, eight upper RAMs, the edge connector (60 pF taken) and an 8k2 pull-up; R1-R8, 470 ohm, lead to the ULA and the lower RAM (40 pF). First the end of a write: the pad lets go as its image changes (chip_data_release) on this bus, low and high. Then the CPU writes a 1 while a 4116 on the far side drives a 0 for the ULA: the level the ULA reads, the chip against the NMOS reference.
 
-Circuit: Sinclair service manual drawings, issues 2, 3, 3B and 6A, and the 128K's (R1-R8 470R, R9-R16 8k2); the +2 has the same as networks RN2 and RN3; capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V (the 128K and the +2 have 4164s there)
+Circuit: Sinclair service manual drawings, issues 2, 3 and 3B, and the 128K's (R1-R8 470R, R9-R16 8k2); capacitances estimated; the 4116's output from its datasheet's 4.2 mA at 0.4 V (the 128K has 4164s there)
 
 Behind R1-R8: extra switching as a write ends, or a wrong level against the video RAM? No. With the RAM driving 0 against the chip's 1 the ULA reads 0.6 to 0.9 V (0.2 V with an NMOS Z80), 6 to 9 mA through the resistor.
 
@@ -428,9 +411,9 @@ Behind R1-R8: extra switching as a write ends, or a wrong level against the vide
 
 ## spectrum_iorq_gate
 
-**ZX Spectrum Issue 3, Issue 2, Issue 6A, 128K, +2: IORQ to the ULA behind R27, with TR6 from A0.** The ULA must see IORQ only for even ports. The CPU's IORQ reaches it through R27 470 ohm, and TR6 (ZTX313), base straight on A0 and collector on +5 V, holds the ULA's side up whenever A0 is high: two CPU pins on one net, and the IORQ pin sinking what TR6 delivers. An I/O cycle at an odd port (the ULA's IORQ must stay high) and at an even one (it must follow), the chip against the NMOS reference. Some issue 2 boards have, in TR6's place, 4k7 from +12 V on A0 and a diode from A0 to the ULA's side, with R27 680 ohm: then the +12 V rail feeds the A0 pin whenever it is high.
+**ZX Spectrum Issue 3, Issue 2, 128K: IORQ to the ULA behind R27, with TR6 from A0.** The ULA must see IORQ only for even ports. The CPU's IORQ reaches it through R27 470 ohm, and TR6 (ZTX313), base straight on A0 and collector on +5 V, holds the ULA's side up whenever A0 is high: two CPU pins on one net, and the IORQ pin sinking what TR6 delivers. An I/O cycle at an odd port (the ULA's IORQ must stay high) and at an even one (it must follow), the chip against the NMOS reference. Some issue 2 boards have, in TR6's place, 4k7 from +12 V on A0 and a diode from A0 to the ULA's side, with R27 680 ohm: then the +12 V rail feeds the A0 pin whenever it is high.
 
-Circuit: Sinclair service manual drawings: R27 and TR6 on issues 2 to 6A and the 128K; R65 and TR7 (2N3904) on the +2; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated
+Circuit: Sinclair service manual drawings: R27 and TR6 on issues 2 and 3 and the 128K; the box 'alternative to TR6' on the issue 2 drawing. 15 pF on the ULA's side. Issue 2 boards with the 5C102 ULA have a 74LS00 on A14, A15 and RFSH there instead: not simulated
 
 TR6 holds the ULA's IORQ high from A0 while the IORQ pin pulls it down through R27: does it stay high at an odd port? Yes: 3.8 to 4.8 V at the ULA (2.4 to 3.3 V with the NMOS reference), the IORQ pin sinking 7 to 10 mA; at an even port it follows, once each way. With issue 2's diode 3.4 to 4.6 V, and the +12 V rail feeds 1.5 mA back through the A0 pad, lifting the pin 0.03 to 0.11 V over its supply.
 
@@ -438,27 +421,29 @@ TR6 holds the ULA's IORQ high from A0 while the IORQ pin pulls it down through R
 
 | Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
 |---|---|---|---|---|
-| IORQ at the ULA, odd port | 0 | 0 (clean), 4.20 .. 5.00 | 0 (clean), 3.73 .. 4.50 | 0 (clean), 4.67 .. 5.50 |
-| IORQ at the ULA, even port | 2 | 2 (clean), -0.00 .. 5.00 | 2 (clean), 0.00 .. 4.50 | 2 (clean), -0.00 .. 5.50 |
-| IORQ at the ULA, odd port, issue 2's diode | 0 | 0 (clean), 4.00 .. 5.00 | 0 (clean), 3.45 .. 4.50 | 0 (clean), 4.56 .. 5.50 |
-| IORQ at the ULA, even port, issue 2's diode | 2 | 2 (clean), -0.00 .. 5.00 | 2 (clean), 0.00 .. 4.50 | 2 (clean), -0.00 .. 5.50 |
+| IORQ at the ULA, this chip, odd port | 0 | 0 (clean), 4.20 .. 5.00 | 0 (clean), 3.73 .. 4.50 | 0 (clean), 4.67 .. 5.50 |
+| IORQ at the ULA, this chip, even port | 2 | 2 (clean), -0.00 .. 5.00 | 2 (clean), 0.00 .. 4.50 | 2 (clean), -0.00 .. 5.50 |
+| IORQ at the ULA, this chip with issue 2 diode, odd port | 0 | 0 (clean), 4.00 .. 5.00 | 0 (clean), 3.45 .. 4.50 | 0 (clean), 4.56 .. 5.50 |
+| IORQ at the ULA, this chip with issue 2 diode, even port | 2 | 2 (clean), -0.00 .. 5.00 | 2 (clean), 0.00 .. 4.50 | 2 (clean), -0.00 .. 5.50 |
 
 | Figure | tt | ss | ff |
 |---|---|---|---|
-| IORQ at the ULA while the CPU's is low, V (odd port) | 4.27 | 3.78 | 4.77 |
-| into the IORQ pin then, mA (odd port) | 8.10 | 6.60 | 9.50 |
-| IORQ at the ULA while the CPU's is low, V (even port) | 0.00 | 0.00 | 0.00 |
-| into the IORQ pin then, mA (even port) | 0.00 | 0.00 | 0.00 |
-| IORQ at the ULA while the CPU's is low, V (odd port, NMOS Z80) | 2.82 | 2.36 | 3.29 |
-| into the IORQ pin then, mA (odd port, NMOS Z80) | 4.90 | 4.10 | 5.70 |
-| IORQ at the ULA while the CPU's is low, V (odd port, issue 2's diode) | 4.00 | 3.45 | 4.56 |
-| into the IORQ pin then, mA (odd port, issue 2's diode) | 5.50 | 4.40 | 6.40 |
-| A0 pin with IORQ high, V (odd port, issue 2's diode) | 5.11 | 4.53 | 5.57 |
-| from the +12 V rail into the A0 pin then, mA (odd port, issue 2's diode) | 1.50 | 1.60 | 1.40 |
-| IORQ at the ULA while the CPU's is low, V (even port, issue 2's diode) | 0.00 | 0.00 | 0.00 |
-| into the IORQ pin then, mA (even port, issue 2's diode) | 0.00 | 0.00 | 0.00 |
-| A0 pin with IORQ high, V (even port, issue 2's diode) | 0.13 | 0.23 | 0.08 |
-| from the +12 V rail into the A0 pin then, mA (even port, issue 2's diode) | 2.50 | 2.50 | 2.50 |
+| IORQ at the ULA while the CPU's is low, V (this chip, odd port) | 4.27 | 3.78 | 4.77 |
+| into the IORQ pin then, mA (this chip, odd port) | 8.10 | 6.60 | 9.50 |
+| IORQ at the ULA while the CPU's is low, V (this chip, even port) | 0.00 | 0.00 | 0.00 |
+| into the IORQ pin then, mA (this chip, even port) | 0.00 | 0.00 | 0.00 |
+| IORQ at the ULA while the CPU's is low, V (NMOS Z80, odd port) | 2.82 | 2.36 | 3.29 |
+| into the IORQ pin then, mA (NMOS Z80, odd port) | 4.90 | 4.10 | 5.70 |
+| IORQ at the ULA while the CPU's is low, V (NMOS Z80, even port) | 0.00 | 0.00 | 0.00 |
+| into the IORQ pin then, mA (NMOS Z80, even port) | 0.00 | 0.00 | 0.00 |
+| IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, odd port) | 4.00 | 3.45 | 4.56 |
+| into the IORQ pin then, mA (this chip with issue 2 diode, odd port) | 5.50 | 4.40 | 6.40 |
+| A0 pin with IORQ high, V (this chip with issue 2 diode, odd port) | 5.11 | 4.53 | 5.57 |
+| from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, odd port) | 1.50 | 1.60 | 1.40 |
+| IORQ at the ULA while the CPU's is low, V (this chip with issue 2 diode, even port) | 0.00 | 0.00 | 0.00 |
+| into the IORQ pin then, mA (this chip with issue 2 diode, even port) | 0.00 | 0.00 | 0.00 |
+| A0 pin with IORQ high, V (this chip with issue 2 diode, even port) | 0.13 | 0.23 | 0.08 |
+| from the +12 V rail into the A0 pin then, mA (this chip with issue 2 diode, even port) | 2.50 | 2.50 | 2.50 |
 
 ## spectrum_upper_ram
 
@@ -486,11 +471,11 @@ MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select o
 
 ## spectrum_nmi_release
 
-**ZX Spectrum Issue 3, Issue 2, Issue 6A, 128K, +2, +2A: NMI let go on its 10k pull-up while MREQ falls beside it.** NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ: does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press.
+**ZX Spectrum Issue 3, Issue 2, 128K, +2A: NMI let go on its 10k pull-up while MREQ falls beside it.** NMI on a Spectrum is R28, 10k to +5 V, the CPU pin and the edge connector: whatever pulls it low (a snapshot button, an interface's open collector) lets it rise on that resistor, about 20 mV a nanosecond through the pad's threshold. If the chip's MREQ pin falls just then, capacitance between the two tracks takes the line back down. Sixteen copies of the line (15 pF), let go 4 ns apart around that MREQ edge, with 1, 2 and 4 pF to MREQ (and 8 pF, to find where an NMOS Z80 gives in): does the NMI pad's core side fall a second time, and has the chip's falling-edge sampler seen it high first (OpenSTA: when that sampler takes the pad)? That is a second NMI from one press. Then the same board with an NMOS Z80 in the chip's place: its MREQ pin the reference driver, its NMI input the die's own circuit.
 
-Circuit: Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R26 on the +2, R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them)
+Circuit: Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them). The NMOS Z80's NMI input is the die's switch-level netlist (the one perfectz80 simulates): two inverters, a stage that passes a low only once it has lasted, and two latches that take NMI by its edge, without a clock. That netlist has no device sizes: a depletion-load process of the time is assumed, with a 1.4 V threshold; so built it takes a clean edge after 45 ns and catches a low pulse from 30 ns (the datasheet promises 80 ns)
 
-NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI? Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. The coupling is a guess.
+NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI? Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess.
 
 ![the circuit simulated](spectrum_nmi_release.circuit.svg)
 
@@ -500,6 +485,7 @@ NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it 
 |---|---|---|---|---|
 | NMIs from one release, 2 pF to MREQ | 0 | 3 (double), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 |
 | NMIs from one release, 4 pF to MREQ | 0 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 |
+| NMIs from one release, 8 pF to MREQ | 0 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 |
 
 | Figure | tt | ss | ff |
 |---|---|---|---|
@@ -507,6 +493,7 @@ NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it 
 | release timings that give the pad's core side a second falling edge, ns wide (1 pF) | 0.00 | 0.00 | 8.00 |
 | of those seen high first, a second NMI, ns wide (1 pF) | 0.00 | 0.00 | 0.00 |
 | core side low for, ns (1 pF) | - | - | 4.6 to 11.6 |
+| MREQ pin falls by (this chip) | 5.0 V in 7.1 ns | 4.5 V in 12.2 ns | 5.5 V in 4.7 ns |
 | NMI line taken down by, V (2 pF) | 0.33 | 0.22 | 0.42 |
 | release timings that give the pad's core side a second falling edge, ns wide (2 pF) | 16.00 | 8.00 | 16.00 |
 | of those seen high first, a second NMI, ns wide (2 pF) | 8.00 | 0.00 | 12.00 |
@@ -515,12 +502,25 @@ NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it 
 | release timings that give the pad's core side a second falling edge, ns wide (4 pF) | 36.00 | 36.00 | 28.00 |
 | of those seen high first, a second NMI, ns wide (4 pF) | 28.00 | 24.00 | 24.00 |
 | core side low for, ns (4 pF) | 18.7 to 48.4 | 8.8 to 47.1 | 24.8 to 45.8 |
+| NMI line taken down by, V (8 pF) | 1.35 | 1.11 | 1.56 |
+| release timings that give the pad's core side a second falling edge, ns wide (8 pF) | 36.00 | 48.00 | 28.00 |
+| of those seen high first, a second NMI, ns wide (8 pF) | 28.00 | 36.00 | 24.00 |
+| core side low for, ns (8 pF) | 68.9 to 93.0 | 58.7 to 93.3 | 72.2 to 89.9 |
+| NMI line taken down by, V (NMOS Z80, 1 pF) | 0.04 | 0.04 | 0.03 |
+| release timings at which it takes an NMI again, ns wide (NMOS Z80, 1 pF) | 0.00 | 0.00 | 0.00 |
+| MREQ pin falls by (NMOS Z80) | 3.8 V in 10.2 ns | 3.3 V in 9.5 ns | 4.3 V in 10.9 ns |
+| NMI line taken down by, V (NMOS Z80, 2 pF) | 0.20 | 0.18 | 0.21 |
+| release timings at which it takes an NMI again, ns wide (NMOS Z80, 2 pF) | 0.00 | 0.00 | 0.00 |
+| NMI line taken down by, V (NMOS Z80, 4 pF) | 0.50 | 0.45 | 0.55 |
+| release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF) | 4.00 | 0.00 | 0.00 |
+| NMI line taken down by, V (NMOS Z80, 8 pF) | 0.97 | 0.86 | 1.08 |
+| release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF) | 40.00 | 44.00 | 40.00 |
 
-Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. Whether an NMOS Z80's input answers a dip this short is not known. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt).
+Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt).
 
 ## spectrum_nmi_release_pullup
 
-**ZX Spectrum Issue 3, Issue 2, Issue 6A, 128K, +2, +2A: the same with a stronger pull-up on NMI.** spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.
+**ZX Spectrum Issue 3, Issue 2, 128K, +2A: the same with a stronger pull-up on NMI.** spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.
 
 Circuit: as spectrum_nmi_release; the pull-up is the remedy tried
 
@@ -550,7 +550,7 @@ On 2.2k the line is well past the threshold by the time MREQ moves it: no releas
 
 ## chip_nmi_schmitt
 
-**ZX Spectrum Issue 3, Issue 2, Issue 6A, 128K, +2, +2A: the same with a Schmitt-trigger pad on NMI, which this chip does not have.** spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.
+**ZX Spectrum Issue 3, Issue 2, 128K, +2A: the same with a Schmitt-trigger pad on NMI, which this chip does not have.** spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.
 
 Circuit: as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s
 
@@ -583,15 +583,15 @@ Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it? Only
 
 With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.
 
-## spectrum6a_upper_ram
+## spectrum128_upper_ram
 
-**ZX Spectrum Issue 6A, 128K, +2: upper RAM's RAS and CAS from the ZX8401 through an opcode fetch.** From issue 5 one Mullard chip, the ZX8401, replaces the six 74LS that made the upper RAM's strobes, and the 128K and the +2 keep it. RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with R89 8k2 to +5 V and C103 25 pF, is the chip's "delayed MREQ"; the chip also takes MREQ, RD and A15 straight from the CPU and WR through two more inverters, and gives CAS onto 180 pF (C105) and the eight RAMs. C103 is on the 6A drawing but "not used" in its parts list, and fitted on the +2 (C61). On the 128K and the +2 the chip's A15 comes through the PAL. The same opcode fetch and refresh as spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS for the row address.
+**ZX Spectrum 128K: upper RAM's RAS and CAS from the ZX8401 through an opcode fetch.** One Mullard chip, the ZX8401, makes the strobes of the RAM above 8000h (it came with issue 5 of the 48K board, in place of six 74LS). RAS is MREQ through two 74LS04 inverters. That RAS, through R88 1k with R89 8k2 to +5 V and C103 25 pF, is the chip's "delayed MREQ"; the chip also takes MREQ and RD straight from the CPU, A15 through the PAL and WR through two more inverters, and gives CAS onto 180 pF (C105) and the eight RAMs. C103 is on the drawing; the 48K's parts list has it "not used" and a third party reports it not fitted on the 128K: both are run. The same opcode fetch and refresh as spectrum_upper_ram: RAS must fall and rise twice, CAS once, and CAS must come late enough after RAS for the row address.
 
-Circuit: Sinclair service manual, supplement 1 and the issue 6A drawing (IC27 ZX8401, IC28 74LS04, R88, R89, C103, C105); the 128K's and the +2's drawings (R68, R69, C61, C80 there). What is inside the ZX8401 is J. L. Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF of pin and track; the PAL as 25 ns
+Circuit: Spectrum 128 schematic (IC27 ZX8401, IC28 74LS04, R88, R89, C103, C105), which is the 48K issue 6A's on these parts but for the PAL; the grey +2 has the same as R68, R69, C61, C80. What is inside the ZX8401 is J. L. Novellon's reconstruction from the issue 4 and 5 drawings, not Mullard's; its gates are taken as 10 ns each and its outputs as LS-TTL; without C103, 6 pF of pin and track; the PAL as 25 ns
 
-The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or CAS? No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns without; the row address stays 47 to 55 ns, or 18 to 20 ns. The same with A15 through the PAL. All with 10 ns taken for each gate inside the ZX8401.
+The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or CAS? No: RAS falls and rises twice, CAS once. CAS follows RAS by 65 to 75 ns with C103 and by 37 to 40 ns without; the row address stays 47 to 55 ns, or 18 to 20 ns. All with 10 ns taken for each gate inside the ZX8401.
 
-![the circuit simulated](spectrum6a_upper_ram.circuit.svg)
+![the circuit simulated](spectrum128_upper_ram.circuit.svg)
 
 | Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
 |---|---|---|---|---|
@@ -599,8 +599,6 @@ The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or C
 | CAS (with C103) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
 | RAS (without C103) | 4 | 4 (clean), 0.02 .. 5.00 | 4 (clean), 0.02 .. 4.50 | 4 (clean), 0.02 .. 5.50 |
 | CAS (without C103) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
-| RAS (128K and +2: A15 through the PAL) | 4 | 4 (clean), 0.02 .. 5.00 | 4 (clean), 0.02 .. 4.50 | 4 (clean), 0.02 .. 5.50 |
-| CAS (128K and +2: A15 through the PAL) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
 
 | Figure | tt | ss | ff |
 |---|---|---|---|
@@ -612,16 +610,12 @@ The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or C
 | CAS falls after RAS, ns (without C103) | 38.50 | 36.70 | 40.20 |
 | delayed MREQ, low level, V (without C103) | 0.56 | 0.50 | 0.62 |
 | CAS through the refresh, lowest, V (without C103) | 3.56 | 3.04 | 4.06 |
-| address select (inside the ZX8401) falls after RAS: the row address stays that long, ns (128K and +2: A15 through the PAL) | 50.80 | 46.70 | 54.70 |
-| CAS falls after RAS, ns (128K and +2: A15 through the PAL) | 69.80 | 64.80 | 74.60 |
-| delayed MREQ, low level, V (128K and +2: A15 through the PAL) | 0.56 | 0.50 | 0.62 |
-| CAS through the refresh, lowest, V (128K and +2: A15 through the PAL) | 3.56 | 3.04 | 4.06 |
 
 ## spectrum128_ay
 
-**ZX Spectrum 128K, +2: sound chip's BDIR behind R124 and D27 at the end of a register read.** The AY-3-8912's BDIR is RD through R124 470 ohm, held down by D27 (1N4148) into the PAL's PSG output: a diode-resistor AND (BC1 is the same from A14 with R125 and D26). While a register is read RD is low and PSG high. At the end RD and IORQ rise from one clock edge, and PSG falls one PAL delay (25 ns taken) after IORQ: until then BDIR follows RD up. On the AY that is BDIR = BC1 = 1, 'latch address', with the register's own value on the bus. The chip's RD pad against the NMOS reference: how high BDIR gets and for how long, and where BDIR rests afterwards (RD high, PSG low, the current through R124 and D27).
+**ZX Spectrum 128K: sound chip's BDIR behind R124 and D27 at the end of a register read.** The AY-3-8912's BDIR is RD through R124 470 ohm, held down by D27 (1N4148) into the PAL's PSG output: a diode-resistor AND (BC1 is the same from A14 with R125 and D26). While a register is read RD is low and PSG high. At the end RD and IORQ rise from one clock edge, and PSG falls one PAL delay (25 ns taken) after IORQ: until then BDIR follows RD up. On the AY that is BDIR = BC1 = 1, 'latch address', with the register's own value on the bus. The chip's RD pad against the NMOS reference: how high BDIR gets and for how long, and where BDIR rests afterwards (RD high, PSG low, the current through R124 and D27).
 
-Circuit: Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the +2's drawing has the same as R23, R22, D13, D12 and PAL IC7; the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates
+Circuit: Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates
 
 RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read? Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known.
 
@@ -647,30 +641,6 @@ RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR p
 | current out of RD at rest, mA (NMOS reference) | 1.50 | 1.20 | 1.90 |
 
 The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down.
-
-## plus2_clock
-
-**ZX Spectrum +2: clock from the ULA through a 74HCU04 and R59 into the CLK pad.** Amstrad's +2 has no transistor in the clock: the ULA's phi-CPU, with 1k5 to +5 V, goes into one section of IC12 (74HCU04, an unbuffered CMOS inverter), and that through R59 47 ohm to the CPU's pin. The same clock with a hold as spectrum_clock, at 3.55 MHz, into the chip's CLK pad and 15 pF: levels, edges, one switch of the core's clock per edge.
-
-Circuit: Amstrad Spectrum +2 service manual, Z70500 issue 3 (IC12 M74HCU04, R59 47R; the 1k5 pull-up's number, R101, only from I. Worsley's redraw); the ULA's output and the inverter are models
-
-One core clock per edge from the 74HCU04 and R59? Yes: full swing, 17 ns rise, low and high 131 and 151 ns.
-
-![the circuit simulated](plus2_clock.circuit.svg)
-
-| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
-|---|---|---|---|---|
-| core clock, seven periods and a hold (weak ULA) | 13 | 13 (clean), -0.02 .. 5.08 | 13 (clean), -0.03 .. 4.60 | 13 (clean), -0.02 .. 5.55 |
-| core clock, seven periods and a hold (strong ULA) | 13 | 13 (clean), -0.03 .. 5.08 | 13 (clean), -0.03 .. 4.60 | 13 (clean), -0.02 .. 5.55 |
-
-| Figure | tt | ss | ff |
-|---|---|---|---|
-| CLK pin low / high, V (weak ULA) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
-| CLK rise 10-90 %, ns (weak ULA) | 16.90 | 16.90 | 16.90 |
-| core clock low / high, ns of 282 (weak ULA) | 131 / 151 | 132 / 150 | 131 / 151 |
-| CLK pin low / high, V (strong ULA) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
-| CLK rise 10-90 %, ns (strong ULA) | 16.90 | 16.90 | 16.90 |
-| core clock low / high, ns of 282 (strong ULA) | 131 / 151 | 132 / 150 | 130 / 152 |
 
 ## plus2a_clock
 
