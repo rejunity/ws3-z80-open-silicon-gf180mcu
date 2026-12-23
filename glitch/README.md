@@ -75,6 +75,10 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 Where a scenario has a choice of two things (this chip or an NMOS Z80; a weak or a strong ULA), its
 cases are named by both, "this chip, 2 pF", and the site offers each choice by itself.
 
+Each case of a plot carries a verdict of its own in `<scenario>.json`, which the site marks the
+case's button with. An NMOS Z80's case is judged as the chip's is, but does not count in the
+scenario's verdict: that one is about the chip.
+
 A circuit that several boards share is one scenario, listed under each of them (`scenario()` takes
 the boards; `ABOUT` says which build of a board was read). The Spectrum's boards differ on the
 CPU's pins in few places: the clock stage, the upper RAM's strobes, issue 2's RFSH resistor, and

@@ -51,6 +51,16 @@ def view(views, label, w, t0, t1, traces):
         v["traces"][name] = bench.sample(w, [node], t0, t1, n=1500)[node]
 
 
+def judge(views, label, *found):
+    """What the site marks a view's button with: the worst of these watch() results or verdicts. So an NMOS Z80's
+    case is judged as the chip's is without counting in the scenario's own verdict, which is about the chip.
+    A view never judged takes its scenario's verdict."""
+    v = views[label]
+    for f in found:
+        v["verdict"] = max(v.get("verdict", "clean"), f["verdict"] if isinstance(f, dict) else f,
+                           key=("clean", "runt", "double").index)
+
+
 # The NMOS Z80 as a reference driver: twice the datasheet's guaranteed drive
 # (2.0 mA at 0.4 V, 0.25 mA at 2.4 V), the pull-up a source follower with
 # its square law, which gives 3.7 mA into a pin at 0 V and a rise of about
@@ -316,14 +326,16 @@ def zx81_halt_nmi_wait(ctx, corner, arr):
             k = f"{'chip' if cpu == 'chip' else 'NMOS reference'}, {'strong' if strong else 'weak'} ULA"
             figs[f"NMI line lifted to, V, as HALT rises ({k})"] = bench.extremes(w, "nmi", 190, 400)[1]
             figs[f"NMI line 300 ns later, V, TR1 on ({k})"] = bench.at(w, "nmi", 510)
-            view(views, f"{'this chip' if cpu == 'chip' else 'NMOS Z80'}, {'strong' if strong else 'weak'} ULA", w, 195, 290,
-                 {"HALT": "halt", "NMI": "nmi", "WAIT": "wait", "NMI pad, core side": "ynmi"})
+            label = f"{'this chip' if cpu == 'chip' else 'NMOS Z80'}, {'strong' if strong else 'weak'} ULA"
+            view(views, label, w, 195, 290, {"HALT": "halt", "NMI": "nmi", "WAIT": "wait", "NMI pad, core side": "ynmi"})
+            half = d.vdd / 2
+            seen = [watch(w, "ynmi", 30, 759, 2, f"NMI pad's core side ({k})", half - 0.5, half + 0.5),
+                    watch(w, "ywait", 30, 759, 2, f"WAIT pad's core side ({k})", half - 0.5, half + 0.5)]
+            judge(views, label, *seen)
             if cpu == "chip":
-                half = d.vdd / 2
                 sw = bench.switches(w, "ynmi", 190, 400, half - 0.5, half + 0.5)
                 figs[f"NMI pad's core side high for, ns ({k})"] = round(sw[1] - sw[0], 1) if len(sw) > 1 else 0
-                watched.append(watch(w, "ynmi", 30, 759, 2, f"NMI pad's core side ({k})", half - 0.5, half + 0.5))
-                watched.append(watch(w, "ywait", 30, 759, 2, f"WAIT pad's core side ({k})", half - 0.5, half + 0.5))
+                watched += seen
                 if not strong:
                     waves["HALT rising with NMI low, weak ULA"] = bench.sample(w, ["halt", "nmi", "wait"], 195, 280)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "this chip, weak ULA"}
@@ -691,6 +703,7 @@ def spectrum_nmi_release(ctx, corner, arr):
         w, te, rows, dip = nmi_release(ctx, corner, arr, f"c_10k_{cc}", IN_C, 10000, cc)
         second, again = nmi_figures(figs, f"{cc} pF", rows, dip)
         nmi_view(views, f"this chip, {cc} pF", w, te, rows)
+        judge(views, f"this chip, {cc} pF", nmi_watch("", rows))
         if cc == 1:
             figs["MREQ pin falls by (this chip)"] = mreq_fall(w, te)
         if cc >= 2:
@@ -712,6 +725,7 @@ def spectrum_nmi_release(ctx, corner, arr):
         i = pick[len(pick) // 2]["i"]
         view(views, k, w, te - 40, te + 120, {"MREQ": "mreq", "NMI line": f"nmi{i}", "NMOS Z80: NMI inside": f"s{i}",
                                               "NMOS Z80: NMI taken": f"p{i}"})
+        judge(views, k, "double" if taken else "clean")
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "this chip, 2 pF"}
 
 
@@ -732,6 +746,7 @@ def spectrum_nmi_release_pullup(ctx, corner, arr):
             nmi_figures(figs, k, rows, dip)
             watched.append(nmi_watch(f"NMIs from one release ({k})", rows))
             nmi_view(views, f"{cc} pF", w, te, rows)
+            judge(views, f"{cc} pF", watched[-1])
             if rup == 2200 and cc == 2:
                 waves["NMI let go on 2.2k as MREQ falls, 2 pF"] = bench.sample(w, ["mreq", "nmi8", "y8"], te - 40, te + 80)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "2 pF"}
@@ -753,6 +768,7 @@ def chip_nmi_schmitt(ctx, corner, arr):
         nmi_figures(figs, f"{cc} pF", rows, dip)
         watched.append(nmi_watch(f"NMIs from one release, {cc} pF to MREQ", rows))
         nmi_view(views, f"{cc} pF", w, te, rows)
+        judge(views, f"{cc} pF", watched[-1])
         if cc == 2:
             waves["Schmitt pad: NMI let go as MREQ falls, 2 pF"] = bench.sample(w, ["mreq", "nmi8", "y8"], te - 40, te + 80)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "4 pF"}
@@ -776,6 +792,7 @@ def clock_run(d, k, T, figs, watched, views, src, edges=13):
         figs[f"core clock low / high, ns of {T:.0f} ({k})"] = f"{sw[1] - sw[0]:.0f} / {sw[2] - sw[1]:.0f}"
     watched.append(watch(w, "y", 10, tend, edges, f"core clock, seven periods and a hold ({k})", half - 0.5, half + 0.5))
     view(views, k, w, 20 + T, 20 + 3.2 * T, {"ULA output": src, "CLK pin": "clk", "core clock": "y"})
+    judge(views, k, watched[-1])
     return w
 
 
@@ -867,11 +884,14 @@ def spectrum2_rfsh_ras(ctx, corner, arr):
                 f0 = bench.crossing(w, "rfsh", 0.9 * d.vio, False, tf)
                 f1 = bench.crossing(w, "rfsh", 0.1 * d.vio, False, tf)
                 figs[f"RFSH pin falling 90-10 % on C54, ns ({k})"] = round(f1 - f0, 1) if f0 and f1 else "-"
-                watched.append({"what": f"RAS at a low level by the end of the ULA's pulse ({k})", "expect": 0, "switched_at": [],
-                                "min_V": bench.extremes(w, "ras", t1 + 40, t2 - 2)[0], "max_V": low,
-                                "verdict": "clean" if low <= VIL else "runt"})
-                watched.append(watch(w, "rfsh", tf - 5, tr + 199, 2, f"RFSH pin on C54 ({k})"))
+            seen = [{"what": f"RAS at a low level by the end of the ULA's pulse ({k})", "expect": 0, "switched_at": [],
+                     "min_V": bench.extremes(w, "ras", t1 + 40, t2 - 2)[0], "max_V": low,
+                     "verdict": "clean" if low <= VIL else "runt"},
+                    watch(w, "rfsh", tf - 5, tr + 199, 2, f"RFSH pin on C54 ({k})")]
+            if cpu == "chip":
+                watched += seen
             view(views, k, w, 0, tr + 200, {"RFSH": "rfsh", "RAS": "ras"})
+            judge(views, k, *seen)
     return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "this chip, ULA sinks 12 mA"}
 
 
@@ -918,9 +938,11 @@ def spectrum_iorq_gate(ctx, corner, arr):
         if diode:
             figs[f"A0 pin with IORQ high, V ({k})"] = bench.at(w, "a0", t1 - 5)
             figs[f"from the +12 V rail into the A0 pin then, mA ({k})"] = round((12 - bench.at(w, "a0", t1 - 5)) / 4.7, 1)
+        seen = watch(w, "iorqula", t1 - 10, t2 + 119, 0 if a0 else 2, f"IORQ at the ULA, {k}")
         if cpu == "chip":
-            watched.append(watch(w, "iorqula", t1 - 10, t2 + 119, 0 if a0 else 2, f"IORQ at the ULA, {k}"))
+            watched.append(seen)
         view(views, k, w, t1 - 10, t2 + 110, {"IORQ": "iorq", "A0": "a0", "IORQ at the ULA": "iorqula"})
+        judge(views, k, seen)
     return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "this chip, odd port"}
 
 
@@ -1141,12 +1163,14 @@ def spectrum128_ay(ctx, corner, arr):
         figs[f"BDIR over 2.0 V for, ns ({k})"] = round(dn - up, 1) if up and dn else 0
         figs[f"BDIR at rest (RD high, PSG low), V ({k})"] = bench.at(w, "bdir", t2 + 195)
         figs[f"current out of RD at rest, mA ({k})"] = round((bench.at(w, "rd", t2 + 195) - bench.at(w, "bdir", t2 + 195)) / 0.47, 1)
+        seen = watch(w, "bdir", t2 - 20, t2 + 199, 0, f"BDIR as the read ends ({k})")
         if cpu == "chip":
-            watched.append(watch(w, "bdir", t2 - 20, t2 + 199, 0, "BDIR as the read ends (chip)"))
+            watched.append(seen)
         waves.setdefault("BDIR at the end of an AY read", {})[k] = bench.sample(w, ["bdir"], t2 - 5, t2 + 90)["bdir"]
         if cpu == "chip":
             waves["BDIR at the end of an AY read"]["RD pin (chip)"] = bench.sample(w, ["rd"], t2 - 5, t2 + 90)["rd"]
         view(views, "this chip" if cpu == "chip" else "NMOS Z80", w, t2 - 5, t2 + 90, {"RD": "rd", "BDIR": "bdir", "PSG": "psg"})
+        judge(views, "this chip" if cpu == "chip" else "NMOS Z80", seen)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "this chip"}
 
 
@@ -1442,6 +1466,7 @@ def c128_bus_handover(ctx, corner, arr):
         tf = t2 + 45                                             # both drive
         view(views, "this chip" if cpu == "chip" else "NMOS Z80", w, t2 - 10, t2 + 150,
              {"BUSAK": "busak", "AEC": "aec", "line, Z80 drives 0": "a0", "line, Z80 drives 1": "a1"})
+        judge(views, "this chip" if cpu == "chip" else "NMOS Z80", watch(w, "a1", t1 - 5, t2 + 159, 2, ""), watch(w, "a0", t1 - 5, t2 + 159, 2, ""))
         figs[f"Z80 drives 1 against the 8502's 0: line, V ({k})"] = bench.at(w, "a1", tf)
         figs[f"Z80 drives 0 against the 8502's 1: line, V ({k})"] = bench.at(w, "a0", tf)
         if cpu == "chip":
@@ -1452,6 +1477,7 @@ def c128_bus_handover(ctx, corner, arr):
             watched += [watch(w, "a1", t1 - 5, t2 + 159, 2, "address line, Z80 1 and 8502 0"),
                         watch(w, "a0", t1 - 5, t2 + 159, 2, "address line, Z80 0 and 8502 1"),
                         watch(w, "l3", t1 - 5, t2 + 159, 0, "U31's write latch", 0.3, 0.7)]
+            judge(views, "this chip", *watched)
             figs["WR let go, lowest, V"] = bench.extremes(w, "wr", t1, t2 + 159)[0]
             waves["address lines handed back to the Z80"] = bench.sample(w, ["a0", "a1", "aec"], t2 - 10, t2 + 150)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views}

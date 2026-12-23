@@ -136,7 +136,8 @@ def thin(pts, eps=0.012):
 
 def waveforms(name, res, out):
     """<scenario>.json: {"signals": [in the order of their colours], "default": a view's label,
-    "corners": {corner: [{"label", "traces": [{"name", "t": [ns from the view's start], "v": [V]}]}]}}"""
+    "corners": {corner: [{"label", "verdict": this case's own, or the scenario's where the scenario does not judge
+    its cases one by one, "traces": [{"name", "t": [ns from the view's start], "v": [V]}]}]}}"""
     sig = circuits.signals(name)
     doc = {"signals": sig, "default": None, "corners": {}}
     for corner, r in res.items():
@@ -148,7 +149,7 @@ def waveforms(name, res, out):
             for nm in sorted(v["traces"], key=sig.index):          # (a name circuits.py does not draw stops here)
                 pts = thin(v["traces"][nm])
                 traces.append({"name": nm, "t": [round(t - v["t0"], 2) for t, _ in pts], "v": [round(y, 3) for _, y in pts]})
-            doc["corners"][corner].append({"label": label, "traces": traces})
+            doc["corners"][corner].append({"label": label, "verdict": v.get("verdict") or r.get("verdict", "clean"), "traces": traces})
     with open(os.path.join(out, name + ".json"), "w") as f:
         json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
         f.write("\n")
