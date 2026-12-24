@@ -96,6 +96,7 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | Pentagon 128K | `pentagon_clock` | clock from a 74ALS04 with only 10 kohm to +5 V | SKS schematic album, 1994; no factory drawing exists |
 | Pentagon 128K | `pentagon_reset` | RESET on a bare 10 kohm and 10 uF | SKS album; the noise is an assumption |
 | Pentagon 128K | `pentagon_dos_latch` | the TR-DOS latch's preset from M1, MREQ and A14 / A15 as an opcode fetch ends | SKS album; 74ALS delays are typicals |
+| Pentagon 128K | `pentagon_ay_strobes` | the sound chip's BDIR and BC1 from IORQ, WR and M1 by 74ALS gates, with no RD in them | SKS album, addition 1; 74ALS delays are typicals |
 | Spectravideo SV-328 | `sv328_clock` | clock from a 7406 with R1 220 ohm | Spectravideo circuit diagrams v. 1.5 (Mk I board); the 7406 is a model |
 | Spectravideo SV-328 | `sv328_m1_wait` | the opcode fetch's wait state from IC19, clocked ahead of the CPU, straight onto WAIT | Spectravideo circuit diagrams |
 | Spectravideo SV-328 | `sv328_vdp_write` | the video chip's CSW made from IORQ alone, four gates after it | Spectravideo circuit diagrams; one gate is lettered twice; the 30 ns hold is an assumption |

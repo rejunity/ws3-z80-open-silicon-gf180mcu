@@ -2800,6 +2800,45 @@ def pentagon_dos_latch(ctx, corner, arr):
                      [("pins as timed", "mid", "mid", False), ("A14 earliest, M1 and MREQ latest, fast gates", "early", "late", True)])
 
 
+@scenario("pentagon_ay_strobes", PENT, "the sound chip's BDIR and BC1: plain gates on IORQ, WR and M1",
+          """On Sinclair's 128K RD reaches the sound chip's BDIR through a resistor, and a pulse comes out after
+          every register read. The Pentagon's sound chip, an addition in the same album, is decoded by gates
+          alone: IORQ with A15, A13 and A1 makes a select two 74ALS gates deep, BDIR is that select NORed with
+          WR, BC1 the same select NORed with A14 and M1, and RD is not used at all. IORQ and WR fall from one
+          clock edge and rise from another. BDIR and BC1 should each rise once as a write to port FFFDh begins
+          and fall once as it ends; and BC1 high without BDIR, which the chip reads as "put a register on the
+          bus", should stay far shorter than the chip can answer. With IORQ's pad at its earliest and WR's at
+          its latest as the write begins, the other way round as it ends; gates of 5 ns (typical) and 3 ns.""",
+          "\"Pentagon-128\" schematic album, SKS 1994, addition 1 (DD104 1533ЛА3, DD105 1533ЛЕ1, AY-3-8910 pins 27 and "
+          "29); 74ALS delays are typicals")
+def pentagon_ay_strobes(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1 = 30.0
+    for begins in (1, 0):
+        for tpd in (5, 3):
+            k = f"a write {'begins' if begins else 'ends'}, gates {tpd} ns"
+            d = Deck(ctx, corner, f"pentagon_ay_{begins}_{tpd}")
+            lv = 0 if begins else 1
+            d.pin(arr, "IORQ", "iorq", 1 - lv, [(t1, "rise" if begins else "fall", lv)], when="early" if begins else "late")
+            d.pin(arr, "WR", "wr", 1 - lv, [(t1, "rise" if begins else "fall", lv)], when="late" if begins else "early")
+            d.c("iorq", 20)
+            d.c("wr", 20)
+            d.gate("s1", "1-hi(v(iorq))", ["iorq"], tpd=tpd)                               # DD105.3: NOR with A1
+            d.gate("nsel", "1-hi(v(s1))", ["s1"], tpd=tpd)                                 # DD104.3: NAND with A15 and A13
+            d.gate("bdir", "(1-hi(v(nsel)))*(1-hi(v(wr)))", ["nsel", "wr"], tpd=tpd)       # DD105.2
+            d.gate("bc1", "1-hi(v(nsel))", ["nsel"], tpd=tpd)                              # DD105.1: NOR with NAND(A14, M1)
+            d.c("bdir", 15)
+            d.c("bc1", 15)
+            w = d.run(["iorq", "wr", "bdir", "bc1"], t1 + 90)
+            a, b = bench.crossing(w, "bc1", 1.3, bool(begins), t1), bench.crossing(w, "bdir", 1.3, bool(begins), t1)
+            figs[f"BC1 is high without BDIR for, ns ({k})"] = round(b - a if begins else a - b, 1)
+            seen = [watch(w, n, t1 - 5, t1 + 89, 1, f"{nm} ({k})") for n, nm in (("bdir", "BDIR"), ("bc1", "BC1"))]
+            watched += seen
+            view(views, k, w, t1, t1 + 60, {"IORQ": "iorq", "WR": "wr", "BDIR": "bdir", "BC1": "bc1"})
+            judge(views, k, *seen)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "a write ends, gates 5 ns"}
+
+
 # =========================================================== Heathkit H89
 H89 = "Heathkit H89"
 H89_T = 1000 / 2.048
@@ -3342,6 +3381,10 @@ NOTES = {
         "TR-DOS latch",
         "The TR-DOS latch is preset by M1, MREQ and the address; as a fetch from the disk ROM ends the refresh address may raise A14 while the others leave. A dip?",
         "No. A14 is high 0.5 to 2.2 ns after M1 and has one gate more to pass: the preset, with 270 pF on it, does not move."),
+    "pentagon_ay_strobes": (
+        "Sound chip strobes",
+        "Sinclair's 128K lets RD onto the sound chip's BDIR and gets a pulse after every read. Does the Pentagon's decoder, plain gates on IORQ, WR and M1, do anything like it?",
+        "No. RD is not in it. BDIR and BC1 each rise once as a write begins and fall once as it ends. As it ends BC1 outlasts BDIR by 7 to 12 ns, two gates' worth and the board's own: far less than the chip takes to answer a read."),
     "h89_clock": (
         "Clock",
         "A 7492 with 330 Ω to +5 V drives the CPU, four flip-flops and three card connectors: one core clock per edge?",
@@ -3493,7 +3536,9 @@ ABOUT[MZ] = ("Every control output of the CPU passes one 74LS244 before it meets
              "simulated.")
 ABOUT[SANTAKA] = ("A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints "
                   "neither resistor values nor part types: types are told from pinouts, and two values are tried for the "
-                  "clock's pull-up. The RAM's strobes come from the PLAs and are not simulated.")
+                  "clock's pull-up. The upper RAM's strobes pass two RC delays of unknown value and are not simulated. NMI rests on "
+                  "a bare pull-up as on Sinclair's boards: what the Spectrum's NMI tab shows applies here as far as the tracks "
+                  "run alike, and was not tried on this board. RFSH goes to the connector only, and there is no sound chip.")
 ABOUT[SVI] = ("The Mk I board of discrete TTL, drawn in its 16K form; the Mk II with a gate array was not read. The RAM's "
               "strobes come from three flip-flops on the two clock phases, and its write enable from RD alone (WR goes only "
               "to the expansion connector): not simulated. NMI comes from a 74LS32, INT from a 74LS08 on 3.3 kΩ.")
@@ -3506,7 +3551,8 @@ ABOUT[BBC] = ("The BBC Micro itself has a 6502: this is Acorn's Z80 Second Proce
               "Torch's Z80 card was found.")
 ABOUT[PENT] = ("Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. "
                "The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before "
-               "each rising clock edge: not simulated. The MAGIC button puts the M1 pin itself on the NMI one-shot's trigger. "
+               "each rising clock edge: not simulated. NMI is driven by a one-shot (its trigger is the MAGIC button on the M1 pin "
+               "itself), so it is not left to rise on a pull-up as on Sinclair's boards; RFSH does not touch RAS. "
                "WAIT and BUSRQ rest on 10 kΩ, and the clock is never stopped.")
 ABOUT[PAC] = ("The custom bus controller 6D is taken to do what Midway's own TTL substitute board for it does. WR is not "
               "connected to anything: a write is \"selected and not reading\", timed by the video clock, and that path is not "

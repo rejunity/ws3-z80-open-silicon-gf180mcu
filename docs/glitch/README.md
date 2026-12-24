@@ -42,6 +42,7 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | Pentagon 128K | [clock from a 74ALS04 with only 10 kohm to +5 V into the CLK pad](#pentagon_clock) | clean | clean | clean | clean |
 | Pentagon 128K | [RESET on a bare 10 kohm and 10 uF](#pentagon_reset) | clean | clean | clean | clean |
 | Pentagon 128K | [the TR-DOS latch: set by M1, MREQ and the address as a fetch ends](#pentagon_dos_latch) | clean | clean | clean | clean |
+| Pentagon 128K | [the sound chip's BDIR and BC1: plain gates on IORQ, WR and M1](#pentagon_ay_strobes) | clean | clean | clean | clean |
 | Sam Coupé | [6 MHz straight from the ASIC into the CLK pad](#sam_clock) | clean | clean | clean | clean |
 | Sam Coupé | [RESET on a bare 10 kohm and 47 uF](#sam_reset) | clean | clean | clean | clean |
 | Sam Coupé | [sound chip and disk drives written by the CPU's own WR](#sam_sound_write) | clean | clean | clean | clean |
@@ -102,8 +103,8 @@ Schematics the boards were read from:
 - ZX Spectrum Issue 3: [circuit diagrams, issues 3 and 3B](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF). Issue 6A with a Ferranti ULA is this board with the 128K's upper RAM circuit.
 - ZX Spectrum 128K: [circuit diagrams (I. Worsley's redraw)](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/), [the ZX8401 reconstructed (J. L. Novellon), not Mullard's](https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html), [service manual](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/). Its clock stage has 100 pF more on TR3's base (C129) and is not simulated. What is inside the ZX8401 is a third party's reconstruction. The grey +2 (Z70500) is this board with a 74HCU04 and 47 ohm in the clock, which the chip's pad takes cleanly.
 - ZX Spectrum +2A: [circuit diagram, +2A / +3](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Circuit%20Diagrams/XL/), [Amstrad service manuals, +2A / +3 and the +2B / +3B amendment](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Service%20Manuals/). Board Z70830, the +3's without the disk parts; the +2B (Z70833) is the same on these nets. The data bus split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: what the CPU's pins meet there is not published.
-- Santaka-002 (ZX Spectrum clone): [factory drawing ЦЮ5.195.048, sheets 31 and 32](https://github.com/0ddjob/Santaka002_PLA). A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints neither resistor values nor part types: types are told from pinouts, and two values are tried for the clock's pull-up. The RAM's strobes come from the PLAs and are not simulated.
-- Pentagon 128K: [schematic album, S. V. Gushchin, SKS, Moscow 1994](https://web.archive.org/web/20060507221614id_/http://www.zxspectrum.it/doc/Pentagon.pdf). Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before each rising clock edge: not simulated. The MAGIC button puts the M1 pin itself on the NMI one-shot's trigger. WAIT and BUSRQ rest on 10 kΩ, and the clock is never stopped.
+- Santaka-002 (ZX Spectrum clone): [factory drawing ЦЮ5.195.048, sheets 31 and 32](https://github.com/0ddjob/Santaka002_PLA). A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints neither resistor values nor part types: types are told from pinouts, and two values are tried for the clock's pull-up. The upper RAM's strobes pass two RC delays of unknown value and are not simulated. NMI rests on a bare pull-up as on Sinclair's boards: what the Spectrum's NMI tab shows applies here as far as the tracks run alike, and was not tried on this board. RFSH goes to the connector only, and there is no sound chip.
+- Pentagon 128K: [schematic album, S. V. Gushchin, SKS, Moscow 1994](https://web.archive.org/web/20060507221614id_/http://www.zxspectrum.it/doc/Pentagon.pdf). Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before each rising clock edge: not simulated. NMI is driven by a one-shot (its trigger is the MAGIC button on the M1 pin itself), so it is not left to rise on a pull-up as on Sinclair's boards; RFSH does not touch RAS. WAIT and BUSRQ rest on 10 kΩ, and the clock is never stopped.
 - Sam Coupé: [MGT drawing 100889 rev. C, at World of Sam](https://www.worldofsam.org/products/internal-pcb). Only the ASIC stands between the CPU and the rest: paging, the RAM's strobes, WAIT (through 330 Ω) and INT (through 330 Ω, no pull-up) are made inside it and are not simulated. NMI is a bare button to ground on 4.7 kΩ.
 - MSX (Philips VG8020): [Philips VG 8020/00 service manual](https://archive.org/details/philipsvg8020sm)
 - MSX (Yamaha YIS-503): [Yamaha CX5M / YIS-503F service manual](https://archive.org/details/yamahacx5myis503sm), [Technical Summary (the wait generator)](https://archive.org/details/yamahacx5myis503ts). Read from the service manual of the CX5M / YIS-503F, the same computer with the sound-module connector; the plain YIS-503's own manual was not found. The slot selects and the RAM's strobes are made inside the YM5214 and are not simulated. NMI and BUSRQ rest together on 1 kΩ.
@@ -841,6 +842,34 @@ The TR-DOS latch is preset by M1, MREQ and the address; as a fetch from the disk
 | the latch's preset, lowest, V (pins as timed) | 4.11 | 3.67 | 4.56 |
 | A14 is high after M1 is, by ns; negative: before (A14 earliest, M1 and MREQ latest, fast gates) | 0.80 | 1.30 | 0.50 |
 | the latch's preset, lowest, V (A14 earliest, M1 and MREQ latest, fast gates) | 4.11 | 3.67 | 4.56 |
+
+## pentagon_ay_strobes
+
+**Pentagon 128K: the sound chip's BDIR and BC1: plain gates on IORQ, WR and M1.** On Sinclair's 128K RD reaches the sound chip's BDIR through a resistor, and a pulse comes out after every register read. The Pentagon's sound chip, an addition in the same album, is decoded by gates alone: IORQ with A15, A13 and A1 makes a select two 74ALS gates deep, BDIR is that select NORed with WR, BC1 the same select NORed with A14 and M1, and RD is not used at all. IORQ and WR fall from one clock edge and rise from another. BDIR and BC1 should each rise once as a write to port FFFDh begins and fall once as it ends; and BC1 high without BDIR, which the chip reads as "put a register on the bus", should stay far shorter than the chip can answer. With IORQ's pad at its earliest and WR's at its latest as the write begins, the other way round as it ends; gates of 5 ns (typical) and 3 ns.
+
+Circuit: "Pentagon-128" schematic album, SKS 1994, addition 1 (DD104 1533ЛА3, DD105 1533ЛЕ1, AY-3-8910 pins 27 and 29); 74ALS delays are typicals
+
+Sinclair's 128K lets RD onto the sound chip's BDIR and gets a pulse after every read. Does the Pentagon's decoder, plain gates on IORQ, WR and M1, do anything like it? No. RD is not in it. BDIR and BC1 each rise once as a write begins and fall once as it ends. As it ends BC1 outlasts BDIR by 7 to 12 ns, two gates' worth and the board's own: far less than the chip takes to answer a read.
+
+![the circuit simulated](pentagon_ay_strobes.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| BDIR (a write begins, gates 5 ns) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.12 | 1 (clean), 0.00 .. 4.13 |
+| BC1 (a write begins, gates 5 ns) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.12 | 1 (clean), 0.00 .. 4.13 |
+| BDIR (a write begins, gates 3 ns) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.13 | 1 (clean), 0.00 .. 4.13 |
+| BC1 (a write begins, gates 3 ns) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.13 | 1 (clean), 0.00 .. 4.13 |
+| BDIR (a write ends, gates 5 ns) | 1 | 1 (clean), 0.00 .. 4.11 | 1 (clean), 0.00 .. 3.67 | 1 (clean), 0.00 .. 4.56 |
+| BC1 (a write ends, gates 5 ns) | 1 | 1 (clean), 0.00 .. 4.11 | 1 (clean), 0.00 .. 3.67 | 1 (clean), 0.00 .. 4.56 |
+| BDIR (a write ends, gates 3 ns) | 1 | 1 (clean), 0.00 .. 4.11 | 1 (clean), 0.00 .. 3.67 | 1 (clean), 0.00 .. 4.56 |
+| BC1 (a write ends, gates 3 ns) | 1 | 1 (clean), 0.00 .. 4.11 | 1 (clean), 0.00 .. 3.67 | 1 (clean), 0.00 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| BC1 is high without BDIR for, ns (a write begins, gates 5 ns) | 0.00 | 0.00 | 0.00 |
+| BC1 is high without BDIR for, ns (a write begins, gates 3 ns) | 0.00 | 0.00 | 0.00 |
+| BC1 is high without BDIR for, ns (a write ends, gates 5 ns) | 11.70 | 12.30 | 11.40 |
+| BC1 is high without BDIR for, ns (a write ends, gates 3 ns) | 7.60 | 8.20 | 7.40 |
 
 ## sam_clock
 

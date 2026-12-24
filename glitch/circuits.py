@@ -1287,6 +1287,27 @@ def _(s):
     s.probe((422, 97), "latch preset", "")
 
 
+@circuit("pentagon_ay_strobes", ["IORQ", "WR", "BDIR", "BC1"], w=500, h=205)
+def _(s):
+    p = s.chip(8, 30, 62, 140, right=[("IORQ", 30), ("WR", 110)])
+    g = s.box(140, 38, 108, 44, "DD105.3, DD104.3", "A15, A13, not A1", left=[(" ", 22)], right=[("", 22)])
+    s.wire(p["IORQ"], g[" "])
+    s.probe((106, 60), "IORQ")
+    a = s.gate("nor", 316, 67, "DD105.1")
+    b = s.gate("nor", 316, 133, "DD105.2", below=True)
+    s.dot((276, 60))
+    s.wire(g[""], (296, 60), a["i"][0])
+    s.wire((298, 74), a["i"][1])
+    s.text(295, 86, "A14, M1", "end", "m")
+    s.wire((276, 60), (276, 126), b["i"][0])
+    s.wire(p["WR"], b["i"][1])
+    s.probe((106, 140), "WR")
+    u = s.box(410, 22, 82, 140, "AY-3-8910", "sound chip", left=[("BC1", 45), ("BDIR", 111)])
+    s.wire(a["o"], u["BC1"])
+    s.wire(b["o"], u["BDIR"])
+    s.probe((378, 67), "BC1")
+    s.probe((378, 133), "BDIR")
+
 # ---------------------------------------------------------- Heathkit H89
 @circuit("h89_clock", ["CLK pin", "core clock"], h=165)
 def _(s):

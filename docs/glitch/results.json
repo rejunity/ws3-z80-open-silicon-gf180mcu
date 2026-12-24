@@ -9281,6 +9281,294 @@
     }
    }
   },
+  "pentagon_ay_strobes": {
+   "machine": "Pentagon 128K",
+   "title": "the sound chip's BDIR and BC1: plain gates on IORQ, WR and M1",
+   "what": "On Sinclair's 128K RD reaches the sound chip's BDIR through a resistor, and a pulse comes out after every register read. The Pentagon's sound chip, an addition in the same album, is decoded by gates alone: IORQ with A15, A13 and A1 makes a select two 74ALS gates deep, BDIR is that select NORed with WR, BC1 the same select NORed with A14 and M1, and RD is not used at all. IORQ and WR fall from one clock edge and rise from another. BDIR and BC1 should each rise once as a write to port FFFDh begins and fall once as it ends; and BC1 high without BDIR, which the chip reads as \"put a register on the bus\", should stay far shorter than the chip can answer. With IORQ's pad at its earliest and WR's at its latest as the write begins, the other way round as it ends; gates of 5 ns (typical) and 3 ns.",
+   "source": "\"Pentagon-128\" schematic album, SKS 1994, addition 1 (DD104 1533\u041b\u04103, DD105 1533\u041b\u04151, AY-3-8910 pins 27 and 29); 74ALS delays are typicals",
+   "expect": "clean",
+   "tab": "Sound chip strobes",
+   "ask": "Sinclair's 128K lets RD onto the sound chip's BDIR and gets a pulse after every read. Does the Pentagon's decoder, plain gates on IORQ, WR and M1, do anything like it?",
+   "answer": "No. RD is not in it. BDIR and BC1 each rise once as a write begins and fall once as it ends. As it ends BC1 outlasts BDIR by 7 to 12 ns, two gates' worth and the board's own: far less than the chip takes to answer a read.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "BC1 is high without BDIR for, ns (a write begins, gates 5 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write begins, gates 3 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write ends, gates 5 ns)": 11.7,
+      "BC1 is high without BDIR for, ns (a write ends, gates 3 ns)": 7.6
+     },
+     "watch": [
+      {
+       "what": "BDIR (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        60.96
+       ],
+       "min_V": 0.0,
+       "max_V": 3.629,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        60.96
+       ],
+       "min_V": 0.0,
+       "max_V": 3.629,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        54.86
+       ],
+       "min_V": 0.0,
+       "max_V": 3.631,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        54.86
+       ],
+       "min_V": 0.0,
+       "max_V": 3.631,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        53.06
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        64.76
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        51.05
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        58.65
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 24.6
+    },
+    "ss": {
+     "figures": {
+      "BC1 is high without BDIR for, ns (a write begins, gates 5 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write begins, gates 3 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write ends, gates 5 ns)": 12.3,
+      "BC1 is high without BDIR for, ns (a write ends, gates 3 ns)": 8.2
+     },
+     "watch": [
+      {
+       "what": "BDIR (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        72.66
+       ],
+       "min_V": 0.0,
+       "max_V": 3.124,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        72.66
+       ],
+       "min_V": 0.0,
+       "max_V": 3.124,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        66.54
+       ],
+       "min_V": 0.0,
+       "max_V": 3.127,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        66.54
+       ],
+       "min_V": 0.0,
+       "max_V": 3.127,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        61.74
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        74.01
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        59.69
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        67.96
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 24.5
+    },
+    "ff": {
+     "figures": {
+      "BC1 is high without BDIR for, ns (a write begins, gates 5 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write begins, gates 3 ns)": 0.0,
+      "BC1 is high without BDIR for, ns (a write ends, gates 5 ns)": 11.4,
+      "BC1 is high without BDIR for, ns (a write ends, gates 3 ns)": 7.4
+     },
+     "watch": [
+      {
+       "what": "BDIR (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        55.19
+       ],
+       "min_V": 0.0,
+       "max_V": 4.13,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        55.19
+       ],
+       "min_V": 0.0,
+       "max_V": 4.13,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        49.03
+       ],
+       "min_V": 0.0,
+       "max_V": 4.132,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write begins, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        49.03
+       ],
+       "min_V": 0.0,
+       "max_V": 4.132,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        49.26
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 5 ns)",
+       "expect": 1,
+       "switched_at": [
+        60.66
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "BDIR (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        47.23
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "BC1 (a write ends, gates 3 ns)",
+       "expect": 1,
+       "switched_at": [
+        54.58
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 24.7
+    }
+   }
+  },
   "h89_clock": {
    "machine": "Heathkit H89",
    "title": "clock from a 7492 with R503 330 ohm into the CLK pad",
@@ -10261,7 +10549,7 @@
      "https://github.com/0ddjob/Santaka002_PLA"
     ]
    ],
-   "note": "A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints neither resistor values nor part types: types are told from pinouts, and two values are tried for the clock's pull-up. The RAM's strobes come from the PLAs and are not simulated."
+   "note": "A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints neither resistor values nor part types: types are told from pinouts, and two values are tried for the clock's pull-up. The upper RAM's strobes pass two RC delays of unknown value and are not simulated. NMI rests on a bare pull-up as on Sinclair's boards: what the Spectrum's NMI tab shows applies here as far as the tracks run alike, and was not tried on this board. RFSH goes to the connector only, and there is no sound chip."
   },
   {
    "name": "Pentagon 128K",
@@ -10271,7 +10559,7 @@
      "https://web.archive.org/web/20060507221614id_/http://www.zxspectrum.it/doc/Pentagon.pdf"
     ]
    ],
-   "note": "Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before each rising clock edge: not simulated. The MAGIC button puts the M1 pin itself on the NMI one-shot's trigger. WAIT and BUSRQ rest on 10 k\u03a9, and the clock is never stopped."
+   "note": "Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before each rising clock edge: not simulated. NMI is driven by a one-shot (its trigger is the MAGIC button on the M1 pin itself), so it is not left to rise on a pull-up as on Sinclair's boards; RFSH does not touch RAS. WAIT and BUSRQ rest on 10 k\u03a9, and the clock is never stopped."
   },
   {
    "name": "Sam Coup\u00e9",
