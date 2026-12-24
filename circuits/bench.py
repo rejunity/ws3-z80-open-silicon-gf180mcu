@@ -119,10 +119,39 @@ class Arrivals:
 # ngspice runs at a time, whatever the number of threads that want one: scenarios run their cases side by side
 DAMPED = ["option itl4=200", "option xmu=0.49"]
 SLOTS = [threading.BoundedSemaphore(os.cpu_count() or 2)]
+RUNS = [0]                             # ngspice runs finished, for run.py's progress lines
+COUNT = threading.Lock()
+CLAMPED = []                           # the decks that ran only with the rail clamp, at a corner that has none
 
 
 def slots(n):
     SLOTS[0] = threading.BoundedSemaphore(max(1, n))
+
+
+# What stands between the die's pad and the node a scenario calls the pin, in the decks run "with parasitics"
+# (a context with "wiring": WIRING). Estimates, not measurements:
+#   l_pkg    nH  a bond wire (2), the trace of an adapter to the DIP-40 footprint (8), a pin in its socket (5).
+#                A moulded DIP-40's own leads are 4 nH in the middle of a side to 18 nH at its ends.
+#   c_pkg    pF  at the pin: adapter pad, pin and socket contact
+#   l_track  nH  6 cm of track on a two-layer board with no ground plane, 10 nH/cm
+#   damp     ohm across each inductance: the losses (skin effect, the laminate, radiation) that give a
+#                board's ringing a Q of 10 to 30 at 100 MHz
+WIRING = {"l_pkg": 15.0, "c_pkg": 2.0, "l_track": 60.0, "damp": 1000.0}
+
+
+def moscaps(mc):
+    """The PDK's MOS capacitors as plain ones, for a deck whose chip rails are not ideal sources. The PDK's are
+    C(V) = C0 (a + b tanh(...)) behavioural capacitors, which ngspice cannot start a transient on once the
+    voltage across them is free to move; in the pads they sit between the rails (and in the ESD clamp's
+    trigger), biased far into inversion, where C(V) is flat at C0 (a + b)."""
+    k = {"ff": 0.9, "ss": 1.1}.get(mc, 1.0)
+    L = []
+    for name, a, b in (("cap_nmos_03v3", 0.002003, 0.00198), ("cap_pmos_03v3", 0.001998, 0.00196),
+                       ("cap_nmos_06v0", 0.001107, 0.00107), ("cap_pmos_06v0", 0.001107, 0.00107),
+                       ("cap_nmos_03v3_b", 0.002458, 0.001533), ("cap_pmos_03v3_b", 0.002435, 0.00154),
+                       ("cap_nmos_06v0_b", 0.001293, 0.000863), ("cap_pmos_06v0_b", 0.001325, 0.000865)):
+        L += [f".subckt {name} 1 2 c_length=1u c_width=1u dtemp=0", f"c_moscap 1 2 c='{k * (a + b)}*c_length*c_width'", f".ends {name}"]
+    return L
 
 
 class Deck:
@@ -133,14 +162,19 @@ class Deck:
         _, self.mc, self.temp, self.vdd, self.vio = PDK["corners"][corner]
         self.vcc = self.vio                                    # the board's supply
         self.L, self.k = [], 0
+        self.own_rails = False                                 # the chip's rails are nodes of the deck
+        self.wiring = ctx.get("wiring")
         # With the slow corner's models ngspice stops ("timestep too small")
         # as soon as a pad's pin is taken about 90 mV outside its supply
         # rails, at any temperature and with either integration method; the
         # typical and fast corners follow it. So at ss every pin carries an
         # ideal clamp that conducts from 30 mV outside each rail (0.5 ohm): levels
         # between the rails, which is where switching is counted, are the
-        # pads' own.
+        # pads' own. At the other corners a deck gets the clamp only when
+        # ngspice cannot finish it without (run(), CLAMPED): with a lead's
+        # inductance at a pin, some ring far enough outside the rails.
         self.clamp = corner == "ss"
+        self.clamps = []
         self.rail = {"VDD": "vdd", "DVDD": "dvdd", "VSS": "0", "DVSS": "0"}
         self.add(f"V_vdd vdd 0 {self.vdd}", f"V_dvdd dvdd 0 {self.vio}", f"V_vcc vcc 0 {self.vcc}",
                  f"V_hi hi 0 {self.vdd}", "V_lo lo 0 0")
@@ -153,9 +187,22 @@ class Deck:
         return f"{p}_{self.k}"            # (the underscore keeps these apart from a scenario's own node names)
 
     # ---- the chip's pads
+    def lead(self, node):
+        """the die's pad for a pin on the board's node: itself, or with parasitics (WIRING) a node behind the
+        package's lead and the board's track"""
+        w = self.wiring
+        if not w:
+            return node
+        die, pin = self.uid("die"), self.uid("pin")
+        self.add(f"L{self.uid()} {die} {pin} {w['l_pkg']}n", f"R{self.uid()} {die} {pin} {w['damp']}",
+                 f"C{self.uid()} {pin} 0 {w['c_pkg']}p",
+                 f"L{self.uid()} {pin} {node} {w['l_track']}n", f"R{self.uid()} {pin} {node} {w['damp']}")
+        return die
+
     def bi_t(self, pad, a, oe, ie="lo", y=None, rail=None):
         """a bus pad: data a, enable oe (core-side nodes), the pin `pad`"""
         r = rail or self.rail
+        pad = self.lead(pad)
         lo, hi = r.get("lo", "lo"), r.get("hi", "hi")
         n = dict(A=a, CS=lo, DVDD=r["DVDD"], DVSS=r["DVSS"], IE=r.get(ie, ie), OE=r.get(oe, oe), PAD=pad, PD=lo, PDRV0=lo,
                  PDRV1=lo, PU=lo, SL=hi, VDD=r["VDD"], VSS=r["VSS"], Y=y or self.uid("y"))
@@ -164,14 +211,16 @@ class Deck:
         self._clamp(pad, r)
 
     def _clamp(self, pad, r):
-        if self.clamp:
-            self.add(f"B{self.uid()} {r['DVSS']} {pad} I = rail(v({r['DVSS']})-0.03-v({pad}))",
-                     f"B{self.uid()} {pad} {r['DVDD']} I = rail(v({pad})-v({r['DVDD']})-0.03)")
+        self.clamps += [f"B{self.uid()} {r['DVSS']} {pad} I = rail(v({r['DVSS']})-0.03-v({pad}))",
+                        f"B{self.uid()} {pad} {r['DVDD']} I = rail(v({pad})-v({r['DVDD']})-0.03)"]
 
-    def in_pad(self, cell, pad, y, rail=None):
-        """an input pad (IN_C, IN_S): the pin `pad`, the core side `y`"""
+    def in_pad(self, cell, pad, y, rail=None, wired=True):
+        """an input pad (IN_C, IN_S): the pin `pad`, the core side `y`; wired=False: a pad to measure against,
+        never behind a lead"""
         r = rail or self.rail
         lo = r.get("lo", "lo")
+        if wired:
+            pad = self.lead(pad)
         if "schmitt" in self.fix and cell == IN_C:             # the fix to try that is a change to the chip
             cell = IN_S
         n = dict(DVDD=r["DVDD"], DVSS=r["DVSS"], PAD=pad, PD=lo, PU=lo, VDD=r["VDD"], VSS=r["VSS"], Y=y)
@@ -322,16 +371,27 @@ class Deck:
         meets the same at the slow corner): a deck that stops is run again
         with the trapezoidal method, then with a third of the step, then with
         the trapezoidal method damped (xmu) and more iterations a point, which
-        is what gets past an input pad that flips back on a slow line."""
+        is what gets past an input pad that flips back on a slow line. A deck
+        without the rail clamp that still stops is then run with it, and named
+        in CLAMPED."""
         c = self.ctx
         d = os.path.join(c["build"], self.corner)
         sp, dat = os.path.join(d, self.name + ".sp"), os.path.join(d, self.name + ".dat")
         why = ""
-        for method, step, more in (("gear", tmax, []), ("trap", tmax, []), ("gear", tmax / 3, []), ("trap", tmax / 3, []),
-                                   ("trap", tmax, DAMPED), ("trap", tmax / 3, DAMPED), ("gear", tmax, DAMPED[:1])):
+        ladder = [(self.clamp, "gear", tmax, []), (self.clamp, "trap", tmax, []), (self.clamp, "gear", tmax / 3, []),
+                  (self.clamp, "trap", tmax / 3, []), (self.clamp, "trap", tmax, DAMPED),
+                  (self.clamp, "trap", tmax / 3, DAMPED), (self.clamp, "gear", tmax, DAMPED[:1])]
+        if not self.clamp:
+            ladder += [(True, "gear", tmax, []), (True, "trap", tmax, []), (True, "trap", tmax, DAMPED)]
+        for clamp, method, step, more in ladder:
             L = [f"* {self.name} at {self.corner}"] + pads.models("gf180mcu", c["root"], c["build"], self.mc)
-            L += [f".include {c['root']}/{PDK['netlist']}", f".temp {self.temp}", PARTS] + self.L
-            L += [".control", "set wr_singlescale", "set wr_vecnames", "option numdgt=9", f"option method={method}", *more,
+            if self.own_rails:
+                L = [ln for ln in L if "moscap" not in ln] + moscaps(self.mc)
+            L += [f".include {c['root']}/{PDK['netlist']}", f".temp {self.temp}", PARTS] + self.L + (self.clamps if clamp else [])
+            # one thread a run: ngspice's OpenMP threads spin while they wait, so runs side by side (SLOTS) cost each
+            # other many times what they gain; the waveforms are the same to the last digit
+            L += [".control", "set num_threads=1", "set wr_singlescale", "set wr_vecnames", "option numdgt=9",
+                  f"option method={method}", *more,
                   f"tran {step / 2:.5f}n {tstop:.3f}n 0 {step:.5f}n",
                   f"wrdata {self.name}.dat " + " ".join(f"v({v})" if "(" not in v else v for v in vectors),
                   "quit", ".endc", ".end"]
@@ -340,6 +400,8 @@ class Deck:
                 os.remove(dat)
             with SLOTS[0]:
                 p = subprocess.run([c["ngspice"], "-b", sp], cwd=d, capture_output=True, text=True)
+            with COUNT:
+                RUNS[0] += 1
             log = "\n".join(ln for ln in (p.stdout + p.stderr).splitlines() if "Reference value" not in ln)
             open(os.path.join(d, self.name + ".log"), "w").write(log)
             if p.returncode == 0 and os.path.exists(dat) and "simulation(s) aborted" not in log:
@@ -348,6 +410,9 @@ class Deck:
                 w = {re.sub(r"^v\((.*)\)$", r"\1", h.lower()): [r[i] for r in rows] for i, h in enumerate(head)}
                 w["t"] = [x * 1e9 for x in w.pop("time")]
                 if w["t"][-1] >= tstop - 0.5:
+                    if clamp and not self.clamp:
+                        with COUNT:
+                            CLAMPED.append(f"{self.name} {self.corner}" + (" with parasitics" if self.wiring else ""))
                     return w
             why = log[-600:]
         raise RuntimeError(f"ngspice failed: {sp}\n{why}")

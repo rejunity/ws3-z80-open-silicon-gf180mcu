@@ -82,7 +82,7 @@ jobs:
   boards:
     name: the pads on the machines' circuits, ${{ matrix.corner }} (ngspice)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -110,9 +110,9 @@ jobs:
       - name: run.py --check (every verdict and figure as docs/circuits/results.json has it)
         run: |
           rc=0
-          python3 circuits/run.py --corners ${{ matrix.corner }} --pdk-root "$PWD/gf180mcu/ciel" --jobs 4 --out build/circuits --check > circuits.txt || rc=$?
-          cat circuits.txt
-          { echo '# Can a pad switch twice? (${{ matrix.corner }})'; echo '```'; grep -v '^ ' circuits.txt | tail -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          set -o pipefail      # run.py's progress lines appear as they are printed; the summary keeps the results
+          python3 circuits/run.py --corners ${{ matrix.corner }} --pdk-root "$PWD/gf180mcu/ciel" --jobs 4 --out build/circuits --check | tee circuits.txt || rc=$?
+          { echo '# Can a pad switch twice? (${{ matrix.corner }})'; echo '```'; grep -v '^ \|^\[' circuits.txt | tail -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
           exit $rc
       - name: Upload the figures and waveforms
         if: success() || failure()

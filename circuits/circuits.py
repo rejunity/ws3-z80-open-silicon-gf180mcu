@@ -145,6 +145,70 @@ def _(s):
     s.probe((330, 80), "core clock")
 
 
+def coil(s, x, y, label="", n=3):
+    """an inductance from (x, y) down, and where it ends"""
+    s.path(f"M{x},{y} " + "a4,5 0 0 1 0,10 " * n)
+    if label:
+        s.text(x + 10, y + 5 * n + 4, label, "start", "m")
+    return (x, y + 10 * n)
+
+
+@circuit("chip_ground_bounce", ["a switching pin", "die ground", "pad holding low", "pad holding high", "core clock, pin low",
+                                "plain input, pin at 2.4 V"], w=500, h=230)
+def _(s):
+    p = s.box(150, 20, 150, 130, "RZ80", "", left=[("CLK", 34), ("in", 92)], right=[("A", 30), ("low", 72), ("high", 108)],
+              bottom=[("GND", 60)], chip=True)
+    s.text(56, 50, "its highest low,", "middle", "m")
+    s.text(56, 61, "0.45 V", "middle", "m")
+    s.wire((98, 54), p["CLK"])
+    g = s.gate("buf", 200, 54, schmitt=True)
+    s.wire((150, 54), g["i"][0])
+    s.wire(g["o"], (250, 54))
+    s.probe((240, 54), "core clock, pin low", "core clock", dy=17)
+    s.text(56, 108, "a weak TTL high,", "middle", "m")
+    s.text(56, 119, "2.4 V", "middle", "m")
+    s.wire((98, 112), p["in"])
+    g = s.gate("buf", 200, 112)
+    s.wire((150, 112), g["i"][0])
+    s.wire(g["o"], (250, 112))
+    s.probe((240, 112), "plain input, pin at 2.4 V", "core side", dy=17)
+    s.wire(p["A"], (440, 50))
+    s.probe((346, 50), "a switching pin", "8 or 16 pins")
+    s.load((420, 50), "50 pF")
+    s.dot((420, 50))
+    s.wire(p["low"], (372, 92))
+    s.probe((346, 92), "pad holding low", "held low", dy=17)
+    s.wire(p["high"], (372, 128))
+    s.probe((346, 128), "pad holding high", "held high", dy=17)
+    e = coil(s, p["GND"][0], p["GND"][1], "the ground pads' leads, 5 or 15 nH")
+    s.gnd(e)
+    s.probe(p["GND"], "die ground", dx=-10, dy=4, a="end")
+
+
+@circuit("chip_neighbour_pins", ["a neighbour", "input, at the pin", "input, on the board", "input pad, core side"], w=500, h=225)
+def _(s):
+    p = s.chip(8, 30, 96, 160, right=[("out", 28), ("in", 80), ("out ", 132)])
+    for k, y in (("out", 58), ("out ", 162)):
+        s.wire(p[k], (330, y))
+        s.load((310, y), "30 pF")
+        s.dot((310, y))
+    s.wire(p["in"], (450, 110))
+    s.pull((450, 110), "10 or 1 kΩ", side=-1)
+    s.load((400, 110), "15 pF")
+    s.dot((400, 110))
+    s.probe((160, 58), "a neighbour")
+    s.probe((160, 110), "input, at the pin", "at the pin", dy=17)
+    s.probe((350, 110), "input, on the board", "on the board", dy=17)
+    s.probe((60, 110), "input pad, core side", "core side", dy=17)
+    for y in (84, 136):
+        s.cap(220, y, v=True, dash=True, lead=26)
+    s.dot((220, 58))
+    s.dot((220, 110))
+    s.dot((220, 162))
+    s.text(232, 88, "3 or 8 pF, and", "start", "m")
+    s.text(232, 99, "coupled 0.3 or 0.4", "start", "m")
+
+
 @circuit("chip_same_edge_order", ["rising pin", "falling pin"], h=170)
 def _(s):
     p = s.chip(8, 30, 62, 110, right=[("MREQ", 30), ("RFSH", 90)])
@@ -206,7 +270,7 @@ def _(s):
     reset_rc(s, "R21 220 kΩ", "C10 1 µF", "also the expansion connector")
 
 
-@circuit("zx80_load_pulse", ["Q", "pulse", "CLK pin", "MREQ", "load"], w=570, h=215)
+@circuit("zx80_load_pulse", ["Q", "pulse", "CLK pin", "MREQ", "load"], w=570, h=286)
 def _(s):
     u = s.box(8, 20, 64, 150, "IC18", "74LS74", right=[("Q", 30), ("not Q", 120)])
     s.wire(u["Q"], (140, 50))
@@ -230,6 +294,7 @@ def _(s):
     v = s.box(496, 68, 66, 62, "IC9", "74LS165", left=[("LD", 42)])
     s.wire(a["o"], v["LD"])
     s.probe((466, 110), "load")
+    fixes(s, 212, "MREQ")
 
 
 @circuit("zx81_clock", ["ULA output", "CLK pin", "core clock"], h=165)
@@ -786,15 +851,19 @@ def clock_from(s, title, sub, parts, src=None, y=100):
     cpu_clock(s, y, cur)
 
 
-def reset_rc(s, r, c, also):
-    """RESET on a resistor and a capacitor, into this chip's Schmitt pad"""
+def reset_rc(s, r, c, also, button=None):
+    """RESET on a resistor and a capacitor, into this chip's Schmitt pad; button: the reset button across the
+    capacitor, drawn open, since what is simulated is the capacitor charging after it is let go"""
     p = s.chip(300, 50, 160, 80, left=[("RESET", 40)], above=True)
     s.wire((110, 90), p["RESET"])
     s.pull((110, 90), r)
     s.load((160, 90), c, side=-1)
     s.dot((160, 90))
+    if button:
+        s.switch((204, 90), button)
+        s.dot((204, 90))
     s.text(20, 146, also, "start", "m")
-    s.probe((240, 90), "RESET pin")
+    s.probe((262 if button else 240, 90), "RESET pin")
     g = s.gate("buf", 372, 90, schmitt=True)
     s.wire((300, 90), g["i"][0])
     s.wire(g["o"], (450, 90))
@@ -921,7 +990,7 @@ def _(s):
 
 @circuit("sam_reset", ["RESET pin", "RESET pad, core side"], h=160)
 def _(s):
-    reset_rc(s, "R9 10 kΩ", "C4 47 µF", "also the ASIC, the disk drives, the reset button")
+    reset_rc(s, "R9 10 kΩ", "C4 47 µF", "also the ASIC and the disk drives", "SW2,\nlet go")
 
 
 @circuit("sam_sound_write", ["IORQ", "WR", "data pin"], h=215)
@@ -1051,7 +1120,7 @@ def _(s):
 
 @circuit("santaka_reset", ["RESET pin", "RESET pad, core side"], h=160)
 def _(s):
-    reset_rc(s, "R26", "C3", "also the reset button and the edge connector")
+    reset_rc(s, "R26", "C3", "also the edge connector", "S1,\nlet go")
 
 
 @circuit("santaka_port_fe", ["IORQ", "WR", "latch clock", "data pin"], h=215)
@@ -1291,7 +1360,7 @@ def _(s):
 
 @circuit("pentagon_reset", ["RESET pin", "RESET pad, core side"], h=160)
 def _(s):
-    reset_rc(s, "10 kΩ", "C8 10 µF", "also the paging latch, the disk interface, the reset button")
+    reset_rc(s, "10 kΩ", "C8 10 µF", "also the paging latch and the disk interface", "button,\nlet go")
 
 
 @circuit("pentagon_dos_latch", ["M1", "MREQ", "A14", "latch preset"], w=524, h=195)

@@ -42,7 +42,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "spice"))
 import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
-META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer")
+META = ("machine", "also", "title", "what", "source", "expect", "expect_wired", "reading", "tab", "ask", "answer")
+IDEAL, WIRED = "ideal wiring", "with parasitics"
 MACHINES = ["chip", "ZX80", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "Santaka-002 (ZX Spectrum clone)",
             "Pentagon 128K", "Sam Coupé", "MSX (Philips VG8020)", "MSX (Yamaha YIS-503)", "MSX (Casio MX-10)", "MSX2 (Philips NMS 8245)", "MSX2 (Panasonic FS-A1)",
             "MSX2 (Sony HB-F1XD)", "Spectravideo SV-328", "Amstrad CPC464", "TRS-80 Model I", "Heathkit H89", "Luxor ABC 80", "Sharp MZ-80K", "Sega Master System",
@@ -50,7 +51,7 @@ MACHINES = ["chip", "ZX80", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3"
             "Pac-Man (arcade)", "Galaxian (arcade)", "any board"]
 
 
-def one(ctx, arr, sc, corner):
+def once(ctx, arr, sc, corner):
     t0 = time.time()
     try:
         r = sc["fn"](ctx, corner, arr)
@@ -59,6 +60,70 @@ def one(ctx, arr, sc, corner):
     r["verdict"] = max((w["verdict"] for w in r["watch"]), key=RANK.get) if r.get("watch") else "clean"
     r["seconds"] = round(time.time() - t0, 1)
     return r
+
+
+def cases(labels):
+    """A scenario's view labels as the site can split them into choices ("a, b": one of each), so that the
+    wiring can be one choice more: labels that are not every combination of their parts lose their commas"""
+    parts = [x.split(", ") for x in labels]
+    ok = bool(parts) and all(len(q) == len(parts[0]) for q in parts)
+    if ok and len(parts[0]) > 1:
+        n = 1
+        for k in range(len(parts[0])):
+            n *= len({q[k] for q in parts})
+        ok = n == len(labels)
+    return {x: x if ok else x.replace(", ", "; ") for x in labels}
+
+
+def one(ctx, arr, sc, corner):
+    """A scenario at a corner: as its schematic draws it, and, with ctx["wired"] (a second context, in a build
+    directory of its own), once more with the leads' and tracks' parasitics (bench.WIRING). The second run's
+    verdict, figures and watched nodes go under "wired"; its views beside the first run's, as one choice more."""
+    r = once(ctx, arr, sc, corner)
+    if "error" in r or not ctx.get("wired") or sc.get("own"):
+        return r
+    w = once(ctx["wired"], arr, sc, corner)
+    r["seconds"] = round(r["seconds"] + w.get("seconds", 0), 1)
+    if "error" in w:
+        r["wired"] = {"error": w["error"]}
+        return r
+    r["wired"] = {k: w[k] for k in ("verdict", "figures", "watch") if k in w}
+    views = {}
+    for run, tag in ((r, IDEAL), (w, WIRED)):
+        name = cases(list(run.get("views") or {}))
+        for label, v in (run.get("views") or {}).items():
+            v["verdict"] = v.get("verdict") or run["verdict"]
+            views[f"{name[label]}, {tag}"] = v
+        if run is r and r.get("view") in name:
+            r["view"] = f"{name[r['view']]}, {tag}"
+    r["views"] = views
+    return r
+
+
+def gather(fut, every=300):
+    """The results of {(scenario, corner): future}, with a line as each comes in: how many are in, the time since
+    the start, its verdicts and how long it took. When `every` seconds pass with none, a line that says which are
+    still open and how many ngspice runs are behind us, so that a long run never sits silent."""
+    t0, left, key = time.time(), set(fut.values()), {f: k for k, f in fut.items()}
+
+    def clock():
+        m, sec = divmod(int(time.time() - t0), 60)
+        return f"{m:3}:{sec:02}"
+
+    while left:
+        done, left = concurrent.futures.wait(left, timeout=every, return_when=concurrent.futures.FIRST_COMPLETED)
+        for i, f in enumerate(sorted(done, key=lambda f: key[f])):
+            (n, k), r = key[f], f.result()
+            w = r.get("wired")
+            print(f"[{len(fut) - len(left) - len(done) + i + 1:3}/{len(fut)} {clock()}] {n} {k}: "
+                  + ("ERROR" if "error" in r else r["verdict"])
+                  + (", with parasitics " + ("ERROR" if "error" in w else w["verdict"]) if w else "")
+                  + (f"  ({r['seconds']:.0f} s)" if "seconds" in r else ""))
+        if not done:
+            names = sorted(key[f] for f in left)
+            print(f"[{len(fut) - len(left):3}/{len(fut)} {clock()}] {bench.RUNS[0]} ngspice runs done; open: "
+                  + ", ".join(f"{n} {k}" for n, k in names[:12]) + (f" and {len(names) - 12} more" if len(names) > 12 else ""))
+    return {k: f.result() for k, f in fut.items()}
 
 
 def differs(new, old, path=""):
@@ -153,9 +218,25 @@ def waveforms(name, res, out):
                 pts = thin(v["traces"][nm])
                 traces.append({"name": nm, "t": [round(t - v["t0"], 2) for t, _ in pts], "v": [round(y, 3) for _, y in pts]})
             doc["corners"][corner].append({"label": label, "verdict": v.get("verdict") or r.get("verdict", "clean"), "traces": traces})
+    doc["default"] = first_shown(doc)
     with open(os.path.join(out, name + ".json"), "w") as f:
         json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
         f.write("\n")
+
+
+def first_shown(doc):
+    """The case a plot opens on: the scenario's own choice, unless that one is clean at every corner while
+    another case of the chip as it is (no fix, no NMOS part) is not, as when only the parasitics bring the
+    finding out. Then the first such case that keeps the scenario's own choices, the earlier ones first, so that
+    the page does not open on a row of green switches under a red tab."""
+    own = doc["default"]
+    seen = {c: {v["label"]: v["verdict"] for v in vs} for c, vs in doc["corners"].items()}
+    if own is None or any(seen[c].get(own, "clean") != "clean" for c in seen):
+        return own
+    parts = own.split(", ")
+    found = [v["label"] for c in ("tt", "ss", "ff") for v in doc["corners"].get(c, [])
+             if v["verdict"] != "clean" and " + " not in v["label"] and not v["label"].startswith("NMOS")]
+    return max(found, key=lambda l: [a == b for a, b in zip(l.split(", "), parts)], default=own)
 
 
 def drawings(doc, out):
@@ -172,13 +253,16 @@ def readme(doc, out):
          "What `circuits/` found, as `circuits/run.py` wrote it (do not edit: `make circuits-results`). What the scenarios are,",
          "how the boards were read from their schematics and what the models leave out: [`circuits/README.md`](../../circuits/README.md).",
          "", f"ngspice {doc['simulator']}, PDK `{doc['pdk']}`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 °C 5.5 V.", "",
-         "| Machine | Scenario | tt | ss | ff | Expected |", "|---|---|---|---|---|---|"]
+         "Each scenario runs twice: as its schematic draws it, and with what a pin's lead and track add (`bench.WIRING`:",
+         "the last column, tt / ss / ff).", "",
+         "| Machine | Scenario | tt | ss | ff | Expected | With parasitics |", "|---|---|---|---|---|---|---|"]
     for m in MACHINES:
         for name, s in doc["scenarios"].items():
             if m not in boards(s):
                 continue
             v = [s["corners"].get(k, {}).get("verdict", "-") for k in ("tt", "ss", "ff")]
-            L.append(f"| {m} | [{s['title']}](#{name}) | {v[0]} | {v[1]} | {v[2]} | {s['expect']} |")
+            wv = [s["corners"].get(k, {}).get("wired", {}).get("verdict", "-") for k in ("tt", "ss", "ff")]
+            L.append(f"| {m} | [{s['title']}](#{name}) | {v[0]} | {v[1]} | {v[2]} | {s['expect']} | {' / '.join(wv)} |")
     L += ["", "Schematics the boards were read from:", ""]
     for m in doc.get("machines", []):
         if m["schematics"] or m.get("note"):
@@ -226,9 +310,11 @@ def main():
     ap.add_argument("--ngspice")
     ap.add_argument("--keep")
     ap.add_argument("--text", action="store_true", help="run nothing: rewrite OUT's text from scenarios.py")
+    ap.add_argument("--ideal", action="store_true", help="skip the second run of each scenario, with parasitics")
     ap.add_argument("--check", action="store_true", help="compare with --ref; with --out elsewhere, e.g. build/circuits")
     ap.add_argument("--ref", default=os.path.join(HERE, "..", "docs", "circuits", "results.json"))
     a = ap.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)                 # a log file or a CI job sees each line as it is printed
     want = [s for s in a.only.split(",") if s]
     todo = {n: s for n, s in scenarios.ALL.items() if not want or any(n.startswith(x) for x in want)}
     if a.text:
@@ -243,29 +329,42 @@ def main():
     same = a.check and os.path.abspath(a.ref) == os.path.abspath(old_path)      # checking in place: write nothing
     with tempfile.TemporaryDirectory() as tmp:
         ctx = bench.context(pdk, a.keep or tmp, a.ngspice)
+        if not a.ideal:
+            ctx["wired"] = dict(bench.context(pdk, os.path.join(a.keep or tmp, "wired"), a.ngspice), wiring=dict(bench.WIRING))
         ver = os.popen(f"{ctx['ngspice']} -v").read()
         ver = next((x for x in ver.split() if x.startswith("ngspice-")), "ngspice").replace("ngspice-", "")
         bench.slots(a.jobs)                 # --jobs ngspice at a time; the threads beyond that wait for one
         with concurrent.futures.ThreadPoolExecutor(max(a.jobs, len(todo) * len(corners))) as ex:
             fut = {(n, k): ex.submit(one, ctx, arr, s, k) for n, s in todo.items() for k in corners}
-            res = {key: f.result() for key, f in fut.items()}
+            res = gather(fut)
+    if bench.CLAMPED:
+        print(f"{len(bench.CLAMPED)} runs finished only with the rail clamp (bench.py): " + ", ".join(sorted(bench.CLAMPED)))
     doc = {"simulator": ver, "pdk": pdk.split("/versions/")[-1].split("/")[0][:12], "scenarios": dict(old["scenarios"])}
     rc = 0
     for n, s in todo.items():
         entry = {k: s[k] for k in META if k in s}
         entry["corners"] = {k: res[(n, k)] for k in corners}
-        worst = "clean"
+        worst, wired = "clean", "clean"
         for k in corners:
             r = entry["corners"][k]
+            for x, what in ((r, ""), (r.get("wired", {}), " with parasitics")):
+                if "error" in x:
+                    print(f"{n} {k}{what}: ERROR\n{x['error']}")
+                    rc = 1
             if "error" in r:
-                print(f"{n} {k}: ERROR\n{r['error']}")
-                rc = 1
                 continue
             worst = max(worst, r["verdict"], key=RANK.get)
+            wired = max(wired, r.get("wired", {}).get("verdict", "clean"), key=RANK.get)
+        both = not a.ideal and all("wired" in entry["corners"][k] for k in corners)
         print(f"{n:28} " + "  ".join(f"{k} {entry['corners'][k].get('verdict', 'error'):6}" for k in corners)
-              + f"   (expected {s['expect']})")
-        if worst != s["expect"] and {"tt", "ss", "ff"} <= set(corners) and not any("error" in entry["corners"][k] for k in corners):
+              + f"   (expected {s['expect']})"
+              + ("   with parasitics: " + " ".join(entry["corners"][k]["wired"].get("verdict", "error") for k in corners) if both else ""))
+        whole = {"tt", "ss", "ff"} <= set(corners) and not any("error" in entry["corners"][k] for k in corners)
+        if worst != s["expect"] and whole:
             print(f"  FAIL: {n} is {worst}, declared {s['expect']}")
+            rc = 1
+        if both and whole and wired != s["expect_wired"] and not any("error" in entry["corners"][k]["wired"] for k in corners):
+            print(f"  FAIL: {n} with parasitics is {wired}, declared {s['expect_wired']}")
             rc = 1
         if a.check:
             if n not in ref:

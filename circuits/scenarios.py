@@ -18,13 +18,18 @@ DATA = [f"D{i}" for i in range(8)]
 ADDR = [f"A{i}" for i in range(16)]
 
 
-def scenario(name, machine, title, what, source, expect="clean", reading=None):
+def scenario(name, machine, title, what, source, expect="clean", reading=None, wired=None, own=False):
     """machine: the board the circuit is on, or several that have the same circuit, part for part (the
-    first is the one whose drawing is quoted; the others are in "also")"""
+    first is the one whose drawing is quoted; the others are in "also"). wired: the verdict expected with the
+    leads' and tracks' parasitics in (bench.WIRING), where it is not `expect`; own: the scenario is about
+    parasitics and has its own, so it is not run a second time with them"""
     def reg(fn):
         on = [machine] if isinstance(machine, str) else list(machine)
         ALL[name] = {"fn": fn, "machine": on[0], "title": title, "what": " ".join(what.split()),
-                     "source": " ".join(source.split()), "expect": expect}
+                     "source": " ".join(source.split()), "expect": expect, "expect_wired": wired or expect}
+        if own:
+            ALL[name]["own"] = True
+            del ALL[name]["expect_wired"]
         if on[1:]:
             ALL[name]["also"] = on[1:]
         if reading:
@@ -117,7 +122,11 @@ def nmos_z80(d, q, node):
           reading="""The pin is pushed for 1.4 to 3.8 ns and moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, and
           then floats there: it does not come back by itself and does not reach a logic level. It happens half a
           clock after WR has risen, when nothing reads the data bus. On a bare pin (10 pF) the push reaches the
-          0.8 - 2.0 V band.""")
+          0.8 - 2.0 V band. With the lead and the track in the way the 30 pF at their far end swing past
+          where they settle: the line peaks at 0.9 V (typical) and 1.2 V (fast) and comes to rest 0.6 to
+          1.0 V from its rail, inside the band at 30 pF as well; a bare pin then peaks at 1.5 to 2.4 V, past
+          the band at the fast corner. Nothing reads the bus then.""",
+          wired="runt")
 def chip_data_release(ctx, corner, arr):
     skew, pad = arr.skew(corner, DATA, "off")
     figs, watched, waves, views = {"longest push, ns": skew, "on pad": pad}, [], {}, {}
@@ -136,8 +145,10 @@ def chip_data_release(ctx, corner, arr):
             view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"pin, was low" if up else "pin, was high": "pin"})
             if up:
                 view(views, f"{load} pF", w, t1 - 2, t1 + 20, {"enable, core side": "oe"})
-            if load == 30:
-                watched.append(watch(w, "pin", t1 - 2, t1 + 49, 0, f"data pin at 30 pF, held {'low' if up else 'high'}"))
+            seen = watch(w, "pin", t1 - 2, t1 + 49, 0, f"data pin at {load} pF, held {'low' if up else 'high'}")
+            judge(views, f"{load} pF", seen)                # each load's button says what that load shows;
+            if load == 30:                                  # the verdict is the 30 pF of a bus with something on it
+                watched.append(seen)
                 waves.setdefault("data pin let go, 30 pF", {})["pushed up" if up else "pushed down"] = \
                     bench.sample(w, ["pin"], t1 - 2, t1 + 20)["pin"]
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "30 pF"}
@@ -286,6 +297,135 @@ def clock_stage(d, src, pin, rb, cb, rc, model="npnsw", cbe=None):
     d.r("vcc", pin, rc)
 
 
+def die_rails(d, lead, cdie=200.0):
+    """The die's ground and supply behind `lead` nH each (its leads, together), with cdie pF between them on the
+    die; the core's supply and the pads' tie-offs ride on the die's ground. Returns the pads' rail= argument.
+    The pads' own models need two things once their rails move (bench.py): the rail capacitors as plain ones,
+    and the clamp from 30 mV outside each rail that the slow corner always has."""
+    d.own_rails = d.clamp = True
+    damp = bench.WIRING["damp"]
+    d.add(f"L{d.uid()} gdie 0 {lead}n", f"R{d.uid()} gdie 0 {damp}", f"L{d.uid()} vdie dvdd {lead}n", f"R{d.uid()} vdie dvdd {damp}",
+          f"C{d.uid()} vdie gdie {cdie}p", f"V_cvdd cvdd gdie {d.vdd}", "V_clo clo gdie 0", f"V_chi chi gdie {d.vdd}")
+    return {"VDD": "cvdd", "DVDD": "vdie", "VSS": "gdie", "DVSS": "gdie", "lo": "clo", "hi": "chi"}
+
+
+@scenario("chip_ground_bounce", "chip", "ground bounce: the address pads switching through the die's ground pads",
+          """When the address bus changes, its pads discharge their tracks through the chip's ground at once,
+          and the die's ground lifts against the board's for a few nanoseconds; a pad that is holding a line
+          low lifts with it, and every input pad sees its pin through a ground that has moved. The die has
+          three ground pads and three supply pads for its pad ring. Two ways of bringing them out: each on a
+          lead of its own to a ground plane (15 nH each, 5 nH together), or joined on an adapter into the one
+          ground pin and the one supply pin a 40-pin Z80 socket has (10 nH more: 15 nH). Eight pads and
+          sixteen (the whole address bus) fall together into 50 pF and two TTL inputs each, and rise together
+          60 ns later. Beside them: a pad holding low, a pad holding high, the CLK pad with its pin at the
+          two levels Zilog allows a clock (0.45 V, and 0.6 V under the supply), and a plain input pad with
+          its pin at a TTL low (0.4 V) and at a weak TTL high (2.4 V). Every signal pin is behind its own
+          lead and 6 cm of track.""",
+          "the chip (three DVSS and three DVDD pads, librelane/slots/slot_0p5x0p5.yaml); no board. The leads are "
+          "estimates (bench.WIRING), and so are the 200 pF between the die's rails",
+          expect="double", own=True,
+          reading="""Each ground pad on its own lead (5 nH together): the die's ground moves 0.3 to 0.9 V against the
+          board's with eight pads and 0.4 to 1.4 V with sixteen. A line the chip holds low lifts with it, to
+          0.7 V at most with eight pads; with sixteen to 1.2 V at the fast corner, where an input resting at
+          2.4 V is also read low for 1.5 ns. The clock is not touched. Joined into one socket pin (15 nH):
+          0.5 to 1.5 V with eight pads (at the fast corner the input at 2.4 V is misread) and 0.8 to 2.3 V with
+          sixteen. With sixteen the line held low lifts
+          to 1.5 V (typical) and 2.5 V (fast) for a few nanoseconds, the input at 2.4 V is read low for 2 to
+          3 ns at both, and at the fast corner, as the sixteen rise while the CLK pin is at 0.45 V, the
+          die's ground dips 1.6 V and the core gets a clock pulse of 0.9 ns that was never on the pin. The
+          slow corner is clean throughout. An input at 2.4 V is the worst a TTL output may give; on a
+          pull-up it rests at the supply, where none of this reaches it. The address pads have paths from
+          both clock edges (arrivals.json), so the clock may be low when they switch. Sixteen pads the same
+          way at once is the worst an address bus does, and what moves the result most are the two
+          estimates: the inductance of the ground's path and the capacitance between the die's rails.""")
+def chip_ground_bounce(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t0 = 20.0
+    for n in (8, 16):
+        for lead in (5, 15):
+            k = f"{n} pads, {lead} nH"
+            d = Deck(ctx, corner, f"bounce_{n}_{lead}")
+            d.wiring = dict(bench.WIRING)
+            rail = die_rails(d, lead)
+            d.core("a", 1, [(t0, 0), (t0 + 60, 1)], ref="gdie")
+            for i in range(n):
+                d.bi_t(f"b{i}", "a", "hi", rail=rail)
+                d.c(f"b{i}", 50)
+                d.ls_in(f"b{i}", 2)
+            for node, lv in (("qlow", 0), ("qhigh", 1)):
+                d.core(f"c{node}", lv, [], ref="gdie")
+                d.bi_t(node, f"c{node}", "hi", rail=rail)
+                d.c(node, 30)
+                d.ls_in(node, 2)
+            ins = []
+            for cell, nm, levels in ((IN_S, "CLK pad", ((0.45, "its highest low, 0.45 V"), (d.vio - 0.6, "its lowest high, 0.6 V under the supply"))),
+                                     (IN_C, "plain input pad", ((0.4, "a TTL low, 0.4 V"), (2.4, "a weak TTL high, 2.4 V")))):
+                for v, lv in levels:
+                    pin, y = f"i{len(ins)}", f"y{len(ins)}"
+                    d.pwl(pin + "s", [(0, v)])
+                    d.r(pin + "s", pin, 30)                    # the TTL output that holds it
+                    d.c(pin, 15)
+                    d.in_pad(cell, pin, y, rail=rail)
+                    ins.append((f"v({y},gdie)", f"{nm}'s core side, pin at {lv}"))
+            tend = t0 + 130
+            w = d.run(["gdie", "vdie", "b0", "qlow", "qhigh"] + [x for x, _ in ins], tend)
+            lo, hi = bench.extremes(w, "gdie", t0 - 5, tend)
+            figs[f"die ground against the board's, lowest / highest, V ({k})"] = f"{lo:.2f} / {hi:.2f}"
+            figs[f"the pad holding low, highest, V ({k})"] = bench.extremes(w, "qlow", t0 - 5, tend)[1]
+            figs[f"the pad holding high, lowest, V ({k})"] = bench.extremes(w, "qhigh", t0 - 5, tend)[0]
+            seen = [watch(w, "qlow", t0 - 5, tend, 0, f"a pad holding low ({k})"), watch(w, "qhigh", t0 - 5, tend, 0, f"a pad holding high ({k})")]
+            half = d.vdd / 2
+            seen += [watch(w, x[2:-1], t0 - 5, tend, 0, f"{what} ({k})", half - 0.5, half + 0.5) for x, what in ins]
+            watched += seen
+            view(views, k, w, t0 - 10, tend, {"a switching pin": "b0", "die ground": "gdie", "pad holding low": "qlow",
+                                              "pad holding high": "qhigh", "core clock, pin low": ins[0][0][2:-1],
+                                              "plain input, pin at 2.4 V": ins[3][0][2:-1]})
+            judge(views, k, *seen)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "16 pads, 15 nH"}
+
+
+@scenario("chip_neighbour_pins", "chip", "crosstalk: an input resting on a pull-up beside two outputs that fall together",
+          """Three of the Z80's inputs sit between outputs on the package and often on the board: NMI between INT
+          and HALT, WAIT between BUSAK and BUSRQ, CLK between A15 and D4. An input that rests on a pull-up is
+          held only by that resistor, and a neighbour's falling edge pulls it down through the capacitance
+          between the tracks and, at the chip's end, through their mutual inductance as well. Two outputs
+          fall together, each behind 75 nH of lead and track into 30 pF and two TTL inputs; between them an
+          input pad on 15 pF with a pull-up of 10 kohm (NMI on a Spectrum) or 1 kohm (the ZX80's WAIT).
+          Coupling to each neighbour: 3 pF and a coupling factor of 0.3 (tracks side by side for 6 cm, and
+          the package), or 8 pF and 0.4 (15 cm). Counted on the input pad's core side, which should not move.""",
+          "the chip; no board. The couplings are estimates: 0.5 pF/cm between neighbouring tracks on a two-layer board",
+          own=True)
+def chip_neighbour_pins(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t0 = 30.0
+    L = bench.WIRING["l_pkg"] + bench.WIRING["l_track"]
+    for r, rn in ((10000, "10 kΩ"), (1000, "1 kΩ")):
+        for cm, kk, cn in ((3, 0.3, "6 cm"), (8, 0.4, "15 cm")):
+            k = f"{rn}, {cn}"
+            d = Deck(ctx, corner, f"xtalk_{r}_{cm}")
+            d.wiring = None                                     # the leads are this scenario's own, coupled
+            d.core("a", 1, [(t0, 0)])
+            d.add(f"L_v pv v {L}n", f"R{d.uid()} pv v {bench.WIRING['damp']}")
+            for i in (0, 1):
+                d.bi_t(f"pa{i}", "a", "hi")
+                d.add(f"L_a{i} pa{i} ba{i} {L}n", f"R{d.uid()} pa{i} ba{i} {bench.WIRING['damp']}", f"K{d.uid()} L_a{i} L_v {kk}")
+                d.c(f"ba{i}", 30)
+                d.ls_in(f"ba{i}", 2)
+                d.c(f"ba{i}", cm / 2, "v")                      # the tracks' capacitance, half at each end
+                d.c(f"pa{i}", cm / 2, "pv")
+            d.r("vcc", "v", r)
+            d.c("v", 15)
+            d.in_pad(IN_C, "pv", "y")
+            w = d.run(["ba0", "pv", "v", "y"], t0 + 100)
+            figs[f"the input's pin, lowest, V ({k})"] = bench.extremes(w, "pv", t0 - 5, t0 + 99)[0]
+            figs[f"its line on the board, lowest, V ({k})"] = bench.extremes(w, "v", t0 - 5, t0 + 99)[0]
+            half = d.vdd / 2
+            watched.append(watch(w, "y", t0 - 5, t0 + 99, 0, f"the input pad's core side ({k})", half - 0.5, half + 0.5))
+            view(views, k, w, t0 - 10, t0 + 80, {"a neighbour": "ba0", "input, at the pin": "pv", "input, on the board": "v", "input pad, core side": "y"})
+            judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "10 kΩ, 15 cm"}
+
+
 ZX80 = "ZX80"
 ZX80_T = 1000 / 3.25
 
@@ -324,7 +464,8 @@ def zx80_reset(ctx, corner, arr):
           and the CPU's own delay comes on top. A CPU that raises MREQ before the pulse has died would load
           the shift register in the middle of a character, and set the latch for inverse video by the same
           pulse through IC11. MREQ's pad at its earliest; with typical parts (Q-bar falls 12 ns after Q rises,
-          the inverter lets go in 8 ns) and fast ones (6 and 5 ns).""",
+          the inverter lets go in 8 ns) and fast ones (6 and 5 ns). Tried as fixes on MREQ: 150 ohm in series,
+          a diode and 1 kohm, and both.""",
           "Sinclair ZX80 circuit diagram (IC18 pins 8 and 9, IC15 pins 10 to 13, R20, C11, R25, IC16 74LS10 pins 8 to 11, IC9 "
           "74LS165 pin 1), checked against Grant Searle's redrawing. The delays are assumptions: a 74LS74's outputs "
           "13 and 25 ns typical, a 74LS05 without its pull-up's rise",
@@ -334,28 +475,42 @@ def zx80_reset(ctx, corner, arr):
           inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip
           raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no
           minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts
-          follows from the flip-flop's high level and the gate's threshold, both of them models.""")
+          follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes
+          tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay
+          over 2.0 V (it dips to 2.3 V with 150 Ω in series, 3.7 V with a diode and 1 kΩ, 3.9 V with both),
+          but 10 ns of overlap remain against a gate modelled at 10 ns: the model's margin, not the board's.
+          A Schmitt pad is not among them: the one input in this circuit, CLK, already is one. What the
+          board wants is MREQ 12 ns later.""")
 def zx80_load_pulse(ctx, corner, arr):
-    figs, watched, views = {}, [], {}
+    figs, watched, views, found = {}, [], {}, {}
     t0 = 40.0
-    for k, lag, tinv in (("typical parts", 12, 8), ("fast flip-flop and inverter", 6, 5)):
-        def stage(d):
-            d.drive("q", 0, [(t0, 1)])
-            d.drive("nq", 1, [(t0 + lag, 0)])
-            d.ls_out("q", "phi")
-            d.oc_out(d.logic("1-v(nq)", tinv), "clk", 17.5)
-            d.r("vcc", "clk", 330)
-            d.c("clk", 15)
-        d = Deck(ctx, corner, f"zx80_load_{lag}_c")              # when does the chip see this slow edge?
-        stage(d)
+    parts = (("typical parts", 12, 8), ("fast flip-flop and inverter", 6, 5))
+
+    def stage(d, lag, tinv):
+        d.drive("q", 0, [(t0, 1)])
+        d.drive("nq", 1, [(t0 + lag, 0)])
+        d.ls_out("q", "phi")
+        d.oc_out(d.logic("1-v(nq)", tinv), "clk", 17.5)
+        d.r("vcc", "clk", 330)
+        d.c("clk", 15)
+
+    def seen_at(part):                                          # when does the chip see this slow edge?
+        k, lag, tinv = part
+        d = Deck(ctx, corner, f"zx80_load_{lag}_c")
+        stage(d, lag, tinv)
         d.in_pad(IN_S, "clk", "y")
         d.pwl("ref", [(0, 0), (t0, 0), (t0 + 1, d.vio)])          # against a sharp one, as its arrivals were timed
-        d.in_pad(IN_S, "ref", "yr")
+        d.in_pad(IN_S, "ref", "yr", wired=False)
         w = d.run(["clk", "y", "yr"], t0 + 120)
         half = d.vdd / 2
-        edge = bench.crossing(w, "y", half, True) - (bench.crossing(w, "yr", half, True) - (t0 + 0.5))
-        d = Deck(ctx, corner, f"zx80_load_{lag}")
-        stage(d)
+        return bench.crossing(w, "y", half, True) - (bench.crossing(w, "yr", half, True) - (t0 + 0.5))
+
+    cases = [(part, edge, f) for part, edge in zip(parts, together(seen_at, parts)) for f in fix_sets("series", "diode")]
+
+    def one(case):
+        (k, lag, tinv), edge, fix = case
+        d = Deck(ctx, corner, f"zx80_load_{lag}" + "".join("_" + f for f in fix), fix)
+        stage(d, lag, tinv)
         d.c("phi", 47, "n")
         d.r("n", "0", 470)
         d.ls_in("n", 2)
@@ -364,17 +519,27 @@ def zx80_load_pulse(ctx, corner, arr):
         d.c("mreq", 20)
         d.gate("load", "1-hi(v(n))*hi(v(mreq))", [], tpd=10)     # IC16; its third input is high for a character
         d.c("load", 15)
-        w = d.run(["phi", "n", "clk", "mreq", "load"], t0 + 130)
+        return d.run(["phi", "n", "clk", "mreq", "load"], t0 + 130)
+
+    for ((k, lag, tinv), edge, fix), w in zip(cases, together(one, cases)):
+        label = f"{who('chip', fix)}, {k}"
+        seen = watch(w, "load", t0 - 10, t0 + 129, 0, f"IC9's load line ({k})")
+        view(views, label, w, t0 - 10, t0 + 100, {"Q": "phi", "pulse": "n", "CLK pin": "clk", "MREQ": "mreq", "load": "load"})
+        judge(views, label, seen)
+        found.setdefault(k, {})[fix] = seen["verdict"]
         gone = bench.crossing(w, "n", 1.3, False, t0 + 2)
         came = bench.crossing(w, "mreq", 1.3, True, t0)
+        if fix:
+            figs[f"MREQ passes 1.3 V after the pulse is over, ns ({k}, {who('chip', fix)[12:]})"] = round(came - gone, 1)
+            continue
         figs[f"the pulse is over (under 1.3 V) after Q rises, ns ({k})"] = round(gone - t0, 1)
         figs[f"the chip sees its clock edge after Q rises, ns ({k})"] = round(edge - t0, 1)
         figs[f"MREQ passes 1.3 V after the pulse is over, ns ({k})"] = round(came - gone, 1)
         figs[f"the pulse's peak, V ({k})"] = bench.extremes(w, "n", t0, t0 + 60)[1]
-        watched.append(watch(w, "load", t0 - 10, t0 + 129, 0, f"IC9's load line ({k})"))
-        view(views, k, w, t0 - 10, t0 + 100, {"Q": "phi", "pulse": "n", "CLK pin": "clk", "MREQ": "mreq", "load": "load"})
-        judge(views, k, watched[-1])
-    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "fast flip-flop and inverter"}
+        watched.append(seen)
+    for k, _, _ in parts:
+        cured(figs, f" ({k})", found[k])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "this chip, fast flip-flop and inverter"}
 
 
 @scenario("zx81_clock", "ZX81", "clock stage TR2 into the CLK pad",
@@ -1804,9 +1969,10 @@ def sam_clock(ctx, corner, arr):
 @scenario("sam_reset", SAM, "RESET on a bare 10 kohm and 47 uF",
           """R9 10 kohm to +5 V and C4 47 uF to ground are the reset circuit, with the reset button straight
           across the capacitor; the node goes to the CPU, the ASIC and the disk drives with no gate between.
-          The pin sees a ramp with a time constant of half a second while the clock runs. As on the Master
-          System: the ramp, shortened to 20 us, with a 6 MHz sine of 0.3 V peak to peak between the board and
-          the pad; the Schmitt pad's core side should rise once.""",
+          After power-on, or after the button is let go, the pin sees a ramp with a time constant of half a
+          second while the clock runs. As on the Master System: the ramp, shortened to 20 us, with a 6 MHz
+          sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise
+          once.""",
           "MGT drawing 100889 rev. C (R9 10K, C4 47 uF, SW2); the noise is an assumption")
 def sam_reset(ctx, corner, arr):
     return rc_reset(ctx, corner, "sam_reset", SAM_T)
@@ -1886,7 +2052,14 @@ def hbf1xd_clock(ctx, corner, arr):
           full (60 pF).""",
           "Sony HB-F1XD service manual, main schematic (IC28 S1985 pin 38, RB3 4.7k, slot pin 7); the wait generator "
           "is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985",
-          expect="clean")
+          expect="clean", wired="double",
+          reading="""With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast)
+          before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and
+          its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at
+          the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A
+          program then runs slower, not wrongly; this close to the edge a board would take one wait state in
+          some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF
+          are a guess.""")
 def hbf1xd_wait(ctx, corner, arr):
     return m1_wait(ctx, corner, arr, "hbf1xd_wait", NTSC_T, 4700, [("slots empty, 30 pF", 30), ("slots full, 60 pF", 60)])
 
@@ -2065,9 +2238,9 @@ def santaka_clock(ctx, corner, arr):
 
 @scenario("santaka_reset", SANTAKA, "RESET on a bare resistor and capacitor",
           """R26 to +5 V, the electrolytic C3 to ground and the reset button across it: the node goes to the CPU's
-          pin and the edge connector with no gate. As on the Master System: the ramp, shortened to 20 us, with
-          a 3.5 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side
-          should rise once.""",
+          pin and the edge connector with no gate. As on the Master System: the ramp after power-on or after
+          the button is let go, shortened to 20 us, with a 3.5 MHz sine of 0.3 V peak to peak between the
+          board and the pad; the Schmitt pad's core side should rise once.""",
           "Santaka-002 factory drawing ЦЮ5.195.048, sheet 31 (R26, C3, S1; values not printed); the noise is an assumption")
 def santaka_reset(ctx, corner, arr):
     return rc_reset(ctx, corner, "santaka_reset", SP_T)
@@ -2857,8 +3030,9 @@ def pentagon_clock(ctx, corner, arr):
 @scenario("pentagon_reset", PENT, "RESET on a bare 10 kohm and 10 uF",
           """A 10 kohm pull-up and C8 10 uF to ground, with the reset button across the capacitor through the
           edge connector: the node goes to the CPU's pin, the paging latch and the disk interface with no gate
-          and no diode. As on the Master System: the ramp, shortened to 20 us, with a 3.5 MHz sine of 0.3 V
-          peak to peak between the board and the pad; the Schmitt pad's core side should rise once.""",
+          and no diode. As on the Master System: the ramp after power-on or after the button is let go,
+          shortened to 20 us, with a 3.5 MHz sine of 0.3 V peak to peak between the board and the pad; the
+          Schmitt pad's core side should rise once.""",
           "\"Pentagon-128\" schematic album, SKS 1994, part 1 (C8 10 uF, pull-up 10k, DD62 pin 1); the noise is an assumption")
 def pentagon_reset(ctx, corner, arr):
     return rc_reset(ctx, corner, "pentagon_reset", SP_T)
@@ -3254,7 +3428,7 @@ NOTES = {
         "Data pad let go",
         "Does a data pad drive the next value before it lets go?",
         "Yes, for 1.4 to 3.8 ns: the pin moves 0.5 to 0.6 V at 30 pF and floats there, half a clock after WR has "
-        "risen. No logic level is reached."),
+        "risen. No logic level is reached. With the lead's and the track's inductance the line swings further, to a peak of 0.9 to 1.2 V at the typical and fast corners: into the band between the TTL levels, while nothing reads the bus."),
     "chip_address_takeup": (
         "Address taken up",
         "Is the old address driven first when the address pads turn on?",
@@ -3271,6 +3445,14 @@ NOTES = {
         "Slow, noisy CLK",
         "Can a slow or noisy CLK edge clock the core twice?",
         "No: one core clock per edge at 30 ns to 2 µs with 0.3 V of noise. The pad's hysteresis is 0.30 to 0.35 V."),
+    "chip_ground_bounce": (
+        "Ground bounce",
+        "The address pads switch together and the die's ground moves against the board's. Does an input, or the clock, see an edge that was never on its pin?",
+        "With the three ground pads joined into one socket pin (15 nH) and all sixteen switching: yes. The die's ground moves 0.8 to 2.3 V, an input resting at 2.4 V is read low for 2 to 3 ns, a line held low lifts to 1.5 to 2.5 V, and at the fast corner the core gets an extra clock pulse of 0.9 ns while CLK is low. With each ground pad on its own lead (5 nH): 0.4 to 1.4 V, the clock is not touched, and only the input at 2.4 V is misread, at the fast corner. The leads and the die's 200 pF are estimates. Fix: every ground pad on its own short path to a ground plane."),
+    "chip_neighbour_pins": (
+        "Crosstalk",
+        "An input rests on a pull-up between two outputs that fall together. Do their edges pull it through the pad's threshold?",
+        "No. On 10 kΩ it dips to 3.4 V at the lowest with 6 cm of track side by side and to 2.4 V with 15 cm; on 1 kΩ to 3.0 V. The pad's core side does not move. The couplings are estimates: 0.5 pF/cm and a factor of 0.3 to 0.4."),
     "chip_same_edge_order": (
         "Two pins, one edge",
         "Two pins change on one clock edge in opposite directions: which gets there first?",
@@ -3331,7 +3513,7 @@ NOTES = {
     "sam_reset": (
         "Reset",
         "RESET is a bare 10 kΩ and 47 µF, a ramp of half a second with the clock running: does the pad's core side rise once?",
-        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 13 to 17 times."),
+        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 13 to 17 times. The wave on the pin is 0.3 V of clock noise, an assumption, and the ramp is shortened to 20 µs so that it can be simulated."),
     "sam_sound_write": (
         "Sound chip write",
         "The sound chip takes the bus as the CPU's own WR rises, at 6 MHz: is the data still there for 20 ns?",
@@ -3351,7 +3533,7 @@ NOTES = {
     "hbf1xd_wait": (
         "Wait state",
         "Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has?",
-        "Yes with the slots empty (30 pF): 52 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left; past that a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses."),
+        "Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses."),
     "mx10_clock": (
         "Clock",
         "The video chip's NMOS output with nothing to lift it: is its high level enough for the pad?",
@@ -3381,7 +3563,7 @@ NOTES = {
     "santaka_reset": (
         "Reset",
         "RESET is a bare resistor and capacitor: does the pad's core side rise once?",
-        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times."),
+        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times. The wave on the pin is 0.3 V of clock noise, an assumption, and the ramp is shortened to 20 µs so that it can be simulated."),
     "santaka_port_fe": (
         "Port FE latch",
         "The border and sound latch is clocked by WR after two gates as the write ends: is the data still there?",
@@ -3393,7 +3575,7 @@ NOTES = {
     "sms_reset": (
         "Reset",
         "RESET is a bare 100 kΩ and 10 µF, a ramp of a second with the clock running: does the pad's core side rise once?",
-        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 9 times on the same ramp: this board needs the Schmitt pad the chip has."),
+        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 9 times on the same ramp: this board needs the Schmitt pad the chip has. The wave on the pin is 0.3 V of clock noise, an assumption, and the ramp is shortened to 20 µs so that it can be simulated."),
     "sms_ram_refresh": (
         "RAM refresh",
         "The work RAM refreshes itself on the CPU's RFSH, and must not be selected then: how soon after MREQ does RFSH come?",
@@ -3469,7 +3651,7 @@ NOTES = {
     "pentagon_reset": (
         "Reset",
         "RESET sits on a bare 10 kΩ and 10 µF: does the core see one edge as the capacitor charges?",
-        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times."),
+        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times. The wave on the pin is 0.3 V of clock noise, an assumption, and the ramp is shortened to 20 µs so that it can be simulated."),
     "pentagon_dos_latch": (
         "TR-DOS latch",
         "The TR-DOS latch is preset by M1, MREQ and the address; as a fetch from the disk ROM ends the refresh address may raise A14 while the others leave. A dip?",
@@ -3481,11 +3663,11 @@ NOTES = {
     "zx80_reset": (
         "Reset",
         "RESET sits on a bare 220 kΩ and 1 µF: does the core see one edge as the capacitor charges?",
-        "Yes, once, when the pin passes 1.6 V. A plain input pad in its place would switch 7 to 9 times."),
+        "Yes, once, when the pin passes 1.6 V. A plain input pad in its place would switch 7 to 9 times. The wave on the pin is 0.3 V of clock noise, an assumption, and the ramp is shortened to 20 µs so that it can be simulated."),
     "zx80_load_pulse": (
         "Video load pulse",
         "A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does?",
-        "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge."),
+        "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. Fix: none to count on. 150 Ω in series with MREQ or a diode and 1 kΩ hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left."),
     "pentagon_ay_strobes": (
         "Sound chip strobes",
         "Sinclair's 128K lets RD onto the sound chip's BDIR and gets a pulse after every read. Does the Pentagon's decoder, plain gates on IORQ, WR and M1, do anything like it?",

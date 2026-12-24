@@ -46,10 +46,12 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | chip | `chip_address_takeup` | an address pad taken up with a new address | - |
 | chip | `chip_strobe_grant` | MREQ IORQ RD WR let go and taken up in a bus grant | - |
 | chip | `chip_clock_slow_edge` | the CLK pad's Schmitt trigger on slow, noisy edges | - |
+| chip | `chip_ground_bounce` | 8 or 16 pads switching through the die's three ground pads, on leads of their own (5 nH) or joined into one socket pin (15 nH): a pad holding low, one holding high, the CLK pad and a plain input pad beside them. Extra edges with 16 pads, and through 15 nH an extra core clock at the fast corner | - |
+| chip | `chip_neighbour_pins` | an input on a 10 or 1 kohm pull-up between two outputs that fall together, coupled by 3 or 8 pF and their leads | - |
 | chip | `chip_same_edge_order` | a rising and a falling pad from one clock edge: which is first at a TTL input | - |
 | ZX80 | `zx80_clock` | clock from two 74LS05 open-collector outputs on R20 330 Ω | Sinclair ZX80 circuit diagram |
 | ZX80 | `zx80_reset` | RESET on a bare 220 kΩ and 1 µF | Sinclair ZX80 circuit diagram |
-| ZX80 | `zx80_load_pulse` | the video shift register's load pulse (C11, R25) against MREQ rising as a fetch ends: a dip at the fast corner with fast TTL | Sinclair ZX80 circuit diagram; gate delays are assumptions |
+| ZX80 | `zx80_load_pulse` | the video shift register's load pulse (C11, R25) against MREQ rising as a fetch ends: a dip at the fast corner with fast TTL; 150 Ω in series or a diode and 1 kΩ in MREQ hold it back by 1 to 2 ns only | Sinclair ZX80 circuit diagram; gate delays are assumptions |
 | ZX81 | `zx81_clock` | TR2 clock stage (R5, R6, C7) | Sinclair drawing SRC 049 |
 | ZX81 | `zx81_halt_nmi_wait` | HALT through R1, C1 and TR1 onto NMI and WAIT | Sinclair drawing SRC 049 |
 | ZX Spectrum issues 2 (modified), 3 | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual |
@@ -185,6 +187,32 @@ make that input see something a slow NMOS pin would not.
   output (35 ohm low; 120 ohm and 1.4 V under the supply high), open collector, NMOS LSI outputs,
   lossless lines. Delays are typical values; the 74LS132 is taken without its hysteresis. The
   board's diodes and transistors stay at 25 °C at every corner.
+- **Parasitics.** Every scenario runs twice: as its schematic draws it, and with what stands between
+  the die and the board (`bench.WIRING`). Behind every pad of the chip: 15 nH and 2 pF for its lead
+  (a bond wire, the trace of an adapter to the DIP-40 footprint, a pin in its socket; a moulded
+  DIP-40's own leads are 4 nH in the middle of a side to 18 nH at its ends), then 60 nH for 6 cm of
+  track on a two-layer board with no ground plane (10 nH/cm), each inductance with 1 kohm across it
+  for the losses that give a board's ringing a Q of 10 to 30. The scenario's own capacitances sit at
+  the far end. These are estimates of a typical board, not measurements of any: no board's layout
+  was read. The second run's verdicts are the last column of `docs/circuits/README.md`, and each
+  plot on the site switches between the two. A scenario declares the second run's verdict with
+  `wired=` where it is not the first's.
+  Two scenarios are about parasitics alone and bring their own. `chip_ground_bounce`: the die's
+  ground and supply each behind 5 nH (its three ground pads and three supply pads on a 15 nH lead
+  each) or 15 nH (those joined on an adapter into a 40-pin socket's one ground pin and one supply
+  pin), 200 pF between them on the die (a guess: the layout's was not extracted), 8 or 16 pads
+  switching together, and beside them a pad holding low, one holding high, the CLK pad and a
+  plain input pad. `chip_neighbour_pins`: an input on a
+  pull-up between two outputs that fall together, coupled to each by 3 pF and a factor of 0.3
+  (6 cm side by side) or 8 pF and 0.4 (15 cm).
+  Rails that move need two things of the pad models (`bench.py`): the PDK's rail capacitors, which
+  are C(V) expressions ngspice cannot start a transient on once their voltage is free, become
+  plain capacitors of their value in inversion; and every pin carries the clamp from 30 mV outside
+  each rail that the slow corner always has.
+  The same clamp is the last resort of any run at the typical and fast corners that ngspice cannot
+  finish without it: behind a lead's inductance some pins ring further outside the rails than the
+  pad models follow. `run.py` names those runs when it ends; in them the ringing outside the rails
+  is cut short, between the rails it is the pads' own.
 - **The NMOS Z80** that some scenarios compare against is a reference driver, not a characterised
   part: twice the datasheet's guaranteed drive (2.0 mA at 0.4 V, 0.25 mA at 2.4 V) with a
   source-follower pull-up. No typical output curves are published, and real parts are stronger:
@@ -211,12 +239,11 @@ make that input see something a slow NMOS pin would not.
 
 Not covered:
 
-- **Ground bounce.** Sixteen address pads switching through the one ground pin of a DIP-40 could
-  move a quiet pin or the clock. ngspice does not get through a single step of these pad models on
-  rails that are not ideal sources, so this was not simulated. The pads are at their weakest drive
-  with slow slew, which is what limits it.
-- **Crosstalk** between pins and between the board's tracks, but for the one case of NMI beside
-  MREQ (`spectrum_nmi_release`), where the coupling is a guess.
+- **Ground bounce and crosstalk inside a board's circuit.** Both are simulated for the chip by
+  itself (`chip_ground_bounce`, `chip_neighbour_pins`), and NMI beside MREQ on the Spectrum
+  (`spectrum_nmi_release`, where the coupling is a guess). No board scenario has the rest of the
+  bus switching beside the pins it watches, or its tracks coupled to their neighbours: the layouts
+  were not read.
 - **Inputs sampled as they change** (WAIT, INT, BUSRQ, the data bus): that is a question of
   the core's flip-flops, not of the pads. NMI is the exception, and is covered: the chip takes it
   by its edge in a flip-flop clocked by the pad (`spectrum_nmi_release`, `nmi_window.py`).
@@ -235,13 +262,15 @@ Not covered:
 make circuits-cones      # after the flow: final/nl/chip_top.nl.v
 make circuits-arrivals   # after the flow: the latest run, OpenSTA
 make circuits-rtl        # iverilog; about 12 minutes on 8 cores
-make circuits            # the PDK and ngspice (pinned, nix); about 16 minutes on 8 cores
+make circuits            # the PDK and ngspice (pinned, nix); close to four hours on 8 cores
 make circuits-results    # ... and write docs/circuits/ anew
 ```
 
 A single scenario: `python3 circuits/run.py --only zx81_halt --corners tt --out build/circuits`;
 `--text` rewrites `docs/circuits/` from the text of `scenarios.py` without simulating;
-`--keep DIR` leaves the decks, logs and waveforms in DIR. After a change to the chip that moves
+`--keep DIR` leaves the decks, logs and waveforms in DIR; `--ideal` leaves the pass with parasitics
+out, which halves the time. The whole set is some 1,650 simulations of about a minute each, and
+`run.py` prints a line as each circuit and corner finishes. After a change to the chip that moves
 `arrivals.json`, run `make circuits-results` and read the differences.
 
 To add a machine: follow its Z80's pins on the schematic, write the circuit as a function in
