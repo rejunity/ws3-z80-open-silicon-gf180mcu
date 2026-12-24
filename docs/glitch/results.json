@@ -3744,6 +3744,607 @@
     }
    }
   },
+  "abc80_clock": {
+   "machine": "Luxor ABC 80",
+   "title": "clock from a 7474 with R8 330 ohm into the CLK pad",
+   "what": "The CPU's clock is the inverted output of F6, half a 7474 that takes the video chain's 3 MHz phase on the 6 MHz clock, with R8 330 ohm to +5 V to lift its high level; the same net clocks the Z80A PIO. The flip-flop's other output clocks the RAM's control flip-flops and, through a 7406, the bus connector. At 2.9952 MHz into the chip's CLK pad with 15 pF, and 20 pF more for the PIO's pin and the track: the levels the pin reaches, its edges, and whether the core's clock switches once per edge.",
+   "source": "Luxor ABC 80 service manual, circuit diagram \"Computer\" (F6 7474, R8 330R); a standard TTL output is a model: 20 ohm low, 120 ohm from a diode drop under the supply high",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "Does the 7474 with its 330 \u03a9 pull-up give the core one clock per edge?",
+   "answer": "Yes: 0.3 V to the supply, 22 to 24 ns rise.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V": "0.29 / 5.00",
+      "CLK rise 10-90 %, ns": 23.3,
+      "core clock's shorter / longer half, ns of 334": "165 / 169"
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods",
+       "expect": 6,
+       "switched_at": [
+        358.43,
+        527.05,
+        692.3,
+        860.92,
+        1026.17,
+        1194.79
+       ],
+       "min_V": -0.03,
+       "max_V": 5.085,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 80.7
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V": "0.26 / 4.50",
+      "CLK rise 10-90 %, ns": 24.3,
+      "core clock's shorter / longer half, ns of 334": "165 / 169"
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods",
+       "expect": 6,
+       "switched_at": [
+        359.24,
+        528.38,
+        693.11,
+        862.24,
+        1026.98,
+        1196.11
+       ],
+       "min_V": -0.033,
+       "max_V": 4.612,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 86.1
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V": "0.31 / 5.50",
+      "CLK rise 10-90 %, ns": 22.4,
+      "core clock's shorter / longer half, ns of 334": "166 / 168"
+     },
+     "watch": [
+      {
+       "what": "core clock over three periods",
+       "expect": 6,
+       "switched_at": [
+        358.11,
+        526.28,
+        691.97,
+        860.15,
+        1025.84,
+        1194.01
+       ],
+       "min_V": -0.025,
+       "max_V": 5.574,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 81.2
+    }
+   }
+  },
+  "abc80_ram_strobes": {
+   "machine": "Luxor ABC 80",
+   "title": "RAS, address select and CAS of the 16K RAM through an opcode fetch",
+   "what": "RAS of the eight 4116s is a 74LS10: MREQ inverted, and F7 (74LS132), which is high in a refresh or when the address decoder says RAM. Half a 74LS107, held clear until MREQ falls, is set by the next rising edge of the CPU's clock and turns the address multiplexers to the columns; a spare section of one multiplexer passes that on (and nothing in a refresh), R62 220 ohm and C79 330 pF delay it, and the second 74LS10 makes CAS of it. When the opcode read ends MREQ rises and RFSH falls on one clock edge, and both reach the first 74LS10: an opcode from the ROM must not leave a RAS pulse there. One fetch with its refresh and the start of the next, for an opcode from RAM and one from ROM, with the gates at their typical delays and with the 74LS04 slow and the 74LS132 fast, the pairing that brings the two closest. RAS should switch with MREQ's edges and no more, CAS once down and once up.",
+   "source": "Luxor ABC 80 service manual, circuit diagram \"Computer\" (E6 74LS04, F7 74LS132, E5 74LS10, B5 74LS107, B3 and B4 74LS257A, R62 220R, C79 330 pF, E3 74LS08; 8 x TMS 4116-25). The decoder PROM E7's \"not RAM\" is taken as settled before MREQ. The 74LS107's clock is the 7474's other output, taken as falling when the CLK pin rises. Gate delays are datasheet typicals; the slow / fast pair is 15 and 10 ns. The write strobe (B5's other half) is not simulated",
+   "expect": "clean",
+   "tab": "RAM strobes",
+   "ask": "MREQ rises and RFSH falls on one clock edge, and both reach the gate that makes RAS: a RAS pulse after an opcode from ROM?",
+   "answer": "No. With typical gates refresh reaches that gate 7 to 9 ns after MREQ has left it. With a slow 74LS04 and a fast 74LS132 the two overlap by 1 to 3 ns, which is too short for the gate to pass. RAS and CAS switch as often as they should.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "RAS falls after the CLK pin's falling edge, ns (RAM)": 45.7,
+      "row address held after RAS for, ns (RAM)": 144.3,
+      "CAS falls after the address select, ns (RAM)": 87.0,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM)": 223.8,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM)": 7.7,
+      "RAS as the opcode read ends, lowest, V (ROM)": 4.107,
+      "RAS falls after the CLK pin's falling edge, ns (RAM, slow / fast gates)": 50.8,
+      "row address held after RAS for, ns (RAM, slow / fast gates)": 139.2,
+      "CAS falls after the address select, ns (RAM, slow / fast gates)": 87.0,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM, slow / fast gates)": 223.8,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM, slow / fast gates)": -2.4,
+      "RAS as the opcode read ends, lowest, V (ROM, slow / fast gates)": 4.107
+     },
+     "watch": [
+      {
+       "what": "RAS (RAM)",
+       "expect": 5,
+       "switched_at": [
+        234.07,
+        727.3,
+        901.5,
+        1235.21,
+        1569.24
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM)",
+       "expect": 2,
+       "switched_at": [
+        465.47,
+        727.3
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM)",
+       "expect": 2,
+       "switched_at": [
+        901.8,
+        1235.21
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.107,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (RAM, slow / fast gates)",
+       "expect": 5,
+       "switched_at": [
+        239.23,
+        732.24,
+        906.65,
+        1240.08,
+        1574.4
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        465.47,
+        732.24
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        906.95,
+        1240.08
+       ],
+       "min_V": 0.0,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM, slow / fast gates)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.107,
+       "max_V": 4.107,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 195.0
+    },
+    "ss": {
+     "figures": {
+      "RAS falls after the CLK pin's falling edge, ns (RAM)": 56.9,
+      "row address held after RAS for, ns (RAM)": 133.0,
+      "CAS falls after the address select, ns (RAM)": 97.5,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM)": 213.5,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM)": 9.2,
+      "RAS as the opcode read ends, lowest, V (ROM)": 3.668,
+      "RAS falls after the CLK pin's falling edge, ns (RAM, slow / fast gates)": 62.1,
+      "row address held after RAS for, ns (RAM, slow / fast gates)": 127.8,
+      "CAS falls after the address select, ns (RAM, slow / fast gates)": 97.5,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM, slow / fast gates)": 213.5,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM, slow / fast gates)": -0.9,
+      "RAS as the opcode read ends, lowest, V (ROM, slow / fast gates)": 3.668
+     },
+     "watch": [
+      {
+       "what": "RAS (RAM)",
+       "expect": 5,
+       "switched_at": [
+        245.3,
+        739.44,
+        912.54,
+        1246.77,
+        1580.27
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM)",
+       "expect": 2,
+       "switched_at": [
+        475.75,
+        739.44
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM)",
+       "expect": 2,
+       "switched_at": [
+        913.04,
+        1246.77
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.668,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (RAM, slow / fast gates)",
+       "expect": 5,
+       "switched_at": [
+        250.45,
+        744.33,
+        917.76,
+        1251.59,
+        1585.52
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        475.75,
+        744.33
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        918.26,
+        1251.59
+       ],
+       "min_V": 0.0,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM, slow / fast gates)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.668,
+       "max_V": 3.668,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 175.7
+    },
+    "ff": {
+     "figures": {
+      "RAS falls after the CLK pin's falling edge, ns (RAM)": 40.7,
+      "row address held after RAS for, ns (RAM)": 149.4,
+      "CAS falls after the address select, ns (RAM)": 79.8,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM)": 230.9,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM)": 6.8,
+      "RAS as the opcode read ends, lowest, V (ROM)": 4.557,
+      "RAS falls after the CLK pin's falling edge, ns (RAM, slow / fast gates)": 45.8,
+      "row address held after RAS for, ns (RAM, slow / fast gates)": 144.3,
+      "CAS falls after the address select, ns (RAM, slow / fast gates)": 79.8,
+      "CAS low before the opcode is taken (T3's rising edge), ns (RAM, slow / fast gates)": 230.9,
+      "refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM, slow / fast gates)": -3.2,
+      "RAS as the opcode read ends, lowest, V (ROM, slow / fast gates)": 4.557
+     },
+     "watch": [
+      {
+       "what": "RAS (RAM)",
+       "expect": 5,
+       "switched_at": [
+        229.09,
+        721.06,
+        896.63,
+        1229.74,
+        1564.36
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM)",
+       "expect": 2,
+       "switched_at": [
+        458.4,
+        721.06
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM)",
+       "expect": 2,
+       "switched_at": [
+        896.83,
+        1229.74
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.557,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (RAM, slow / fast gates)",
+       "expect": 5,
+       "switched_at": [
+        234.3,
+        726.01,
+        901.67,
+        1234.63,
+        1569.47
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (RAM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        458.4,
+        726.01
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "RAS (ROM, slow / fast gates)",
+       "expect": 2,
+       "switched_at": [
+        901.97,
+        1234.63
+       ],
+       "min_V": 0.0,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "CAS (ROM, slow / fast gates)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.557,
+       "max_V": 4.557,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 194.8
+    }
+   },
+   "reading": "The chip's MREQ and RFSH leave one clock edge within a few nanoseconds of each other, MREQ's rise first, where an NMOS Z80A's datasheet gives each a maximum only (85 and 130 ns) and no order. What keeps RAS high after an opcode from ROM is then the board's two gates: the 74LS132 that lets refresh in is typically 5 ns slower than the 74LS04 that takes MREQ away. With the pair the other way round, 15 and 10 ns, both are at the gate for 1 to 3 ns. The model's 74LS10 passes nothing shorter than its own 10 ns, and a real one would not pass 3 ns either; a board whose two gates were further apart than that would make a RAS pulse too short for a 4116. Everything else has room: the row address is held 128 to 149 ns after RAS (a 4116-25 asks for 35), and CAS is low 214 to 231 ns before the opcode is taken (165)."
+  },
+  "abc80_nmi": {
+   "machine": "Luxor ABC 80",
+   "title": "NMI from the vertical sync through R14, C44 and a 74LS132",
+   "what": "The ABC 80 takes its 50 Hz clock tick on NMI. The video chain's vertical sync goes through R14 220 ohm with C44 10 nF to ground (2.2 us) into a section of F7, a 74LS132 Schmitt NAND with its other input high, and that gate's output is the CPU's NMI pin, with no pull-up and nothing else on it. One sync pulse, shortened to 20 us: the NMI pad's core side should fall once and rise once.",
+   "source": "Luxor ABC 80 service manual, circuit diagram \"Computer\" (K2's V-sync, R14 220R, C44 10 nF, F7 74LS132); the gate's thresholds are the datasheet's typical 1.6 and 0.8 V; the sync output is an LS-TTL model",
+   "expect": "clean",
+   "tab": "NMI from V-sync",
+   "ask": "The 50 Hz tick reaches NMI through 2.2 \u00b5s of RC and a Schmitt gate: one NMI per field?",
+   "answer": "Yes: the gate takes the pin from rail to rail in about 1 ns, 1.6 to 2.4 \u00b5s after the sync's edge. No pull-up lifts this line, so a neighbouring track has nothing slow to pull back.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "NMI falls after the sync's edge, us": 1.91,
+      "NMI pin's fall from 2.0 to 0.8 V, ns": 1.1,
+      "NMI pin low / high, V": "-0.00 / 4.11"
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side over one sync pulse",
+       "expect": 2,
+       "switched_at": [
+        3905.71,
+        25993.87
+       ],
+       "min_V": -0.022,
+       "max_V": 5.005,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 54.0
+    },
+    "ss": {
+     "figures": {
+      "NMI falls after the sync's edge, us": 2.36,
+      "NMI pin's fall from 2.0 to 0.8 V, ns": 1.3,
+      "NMI pin low / high, V": "0.00 / 3.42"
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side over one sync pulse",
+       "expect": 2,
+       "switched_at": [
+        4356.7,
+        25599.31
+       ],
+       "min_V": -0.026,
+       "max_V": 4.589,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 56.5
+    },
+    "ff": {
+     "figures": {
+      "NMI falls after the sync's edge, us": 1.6,
+      "NMI pin's fall from 2.0 to 0.8 V, ns": 1.1,
+      "NMI pin low / high, V": "-0.00 / 4.56"
+     },
+     "watch": [
+      {
+       "what": "NMI pad's core side over one sync pulse",
+       "expect": 2,
+       "switched_at": [
+        3601.01,
+        26341.22
+       ],
+       "min_V": -0.014,
+       "max_V": 5.506,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 107.3
+    }
+   }
+  },
+  "abc80_sound_latch": {
+   "machine": "Luxor ABC 80",
+   "title": "sound latch G7 clocked by the end of an I/O write",
+   "what": "G7 (74LS273) holds the SN76477 sound generator's controls: OUT 6. Its clock is output 6 of E9, an 8205 one-of-eight decoder that the CPU's IORQ and WR enable, unbuffered, and it rises when the first of the two does: one decoder at its slowest, 18 ns. The bus cards' strobes (OUT, C1 to C4) leave the same decoder. At 2.9952 MHz. How long is the data still there when the latch's clock arrives, against the 5 ns the 74LS273 needs?",
+   "source": "Luxor ABC 80 service manual, circuit diagram \"Computer\" (E9 8205, G7 74LS273, E6 74LS04). Which of the decoder's three enables each strobe reaches was not followed pin by pin: IORQ and WR are both taken straight to it; the decoder's delay is Intel's maximum; bus capacitances are assumptions",
+   "expect": "clean",
+   "tab": "Sound latch",
+   "ask": "The sound latch is clocked by a decode of IORQ and WR as the write ends: is the data still there?",
+   "answer": "Yes: for 135 to 138 ns after the latch's clock, which needs 5.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 37.7,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 137.5,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 37.7,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 137.6
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 161.4
+    },
+    "ss": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 48.1,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 135.2,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 48.1,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 135.3
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 180.1
+    },
+    "ff": {
+     "figures": {
+      "latch clock rises after the CLK pin's falling edge, ns (a 0 written)": 33.0,
+      "data pin still at its level after the latch's clock for, ns (a 0 written)": 138.2,
+      "latch clock rises after the CLK pin's falling edge, ns (a 1 written)": 33.0,
+      "data pin still at its level after the latch's clock for, ns (a 1 written)": 138.2
+     },
+     "watch": [
+      {
+       "what": "a 0 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      },
+      {
+       "what": "a 1 written: data held past the latch's clock for the 5 ns it needs",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.0,
+       "max_V": 0.0,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 181.8
+    }
+   }
+  },
   "pc8801_dma_handover": {
    "machine": "NEC PC-8801",
    "title": "MREQ handed to the 8257 and back",
@@ -4387,6 +4988,16 @@
      "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_1st_1978_Radio_Shack"
     ]
    ]
+  },
+  {
+   "name": "Luxor ABC 80",
+   "schematics": [
+    [
+     "Luxor service manual, circuit diagram on p. 51",
+     "https://www.abc80.net/archive/luxor/ABC80/ABC80-servicemanual.pdf"
+    ]
+   ],
+   "note": "The RAM's write strobe, the video RAM's switch between the CPU and the picture, the keyboard PIO's interrupt and the bus connector's drivers are not simulated."
   },
   {
    "name": "NEC PC-8801",

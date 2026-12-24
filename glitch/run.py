@@ -44,7 +44,7 @@ import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 RANK = {"clean": 0, "runt": 1, "double": 2}
 META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer")
 MACHINES = ["chip", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "MSX (Philips VG8020)", "Amstrad CPC464",
-            "TRS-80 Model I", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "any board"]
+            "TRS-80 Model I", "Luxor ABC 80", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "any board"]
 
 
 def one(ctx, arr, sc, corner):

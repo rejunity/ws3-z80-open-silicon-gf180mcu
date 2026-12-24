@@ -66,6 +66,10 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | Amstrad CPC464 | `cpc464_printer_latch` | printer latch IC106 clocked two gates after the end of an I/O write | Amstrad service manual (1985) |
 | TRS-80 Model I | `trs80_halt_nmi` | HALT through Z53 and Z37 into the chip's own NMI | Technical Reference Handbook, sheet 1 |
 | TRS-80 Model I | `trs80_port_ff_latch` | port FF latch Z59 clocked three gates after the end of an I/O write | Technical Reference Handbook, sheets 1 and 2 |
+| Luxor ABC 80 | `abc80_clock` | clock from F6 (7474) with R8 330 ohm, which also clocks the PIO | Luxor service manual, circuit diagram |
+| Luxor ABC 80 | `abc80_ram_strobes` | RAS, the address select flip-flop and the delayed CAS of the 16K RAM, for an opcode from RAM and from ROM | Luxor service manual; the decoder PROM is taken as settled |
+| Luxor ABC 80 | `abc80_nmi` | the 50 Hz tick: V-sync through R14, C44 and a 74LS132 onto NMI | Luxor service manual |
+| Luxor ABC 80 | `abc80_sound_latch` | sound latch G7 clocked by the 8205's OUT 6 at the end of an I/O write | Luxor service manual; the decoder's enables not followed pin by pin |
 | NEC PC-8801 | `pc8801_dma_handover` | MREQ handed to the 8257 and back | the trace in "PC-8801 N88-BASIC" (Shuwa); not NEC's drawing |
 | Sharp X1 | `x1_dram_strobes` | RAS from MREQ, CAS flip-flops' preset from MREQ and RFSH | CZ-800C schematic, sheet 1 |
 | Commodore 128 | `c128_bus_handover` | address bus between Z80 and 8502 through BUSAK; WR into U31's latch | schematic 310378 rev 7A |

@@ -41,6 +41,10 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | Amstrad CPC464 | [printer latch IC106 clocked by the end of an I/O write](#cpc464_printer_latch) | clean | clean | clean | clean |
 | TRS-80 Model I | [HALT back into the chip's own NMI](#trs80_halt_nmi) | clean | clean | clean | clean |
 | TRS-80 Model I | [port FF latch Z59 clocked by the end of an I/O write](#trs80_port_ff_latch) | clean | clean | clean | clean |
+| Luxor ABC 80 | [clock from a 7474 with R8 330 ohm into the CLK pad](#abc80_clock) | clean | clean | clean | clean |
+| Luxor ABC 80 | [RAS, address select and CAS of the 16K RAM through an opcode fetch](#abc80_ram_strobes) | clean | clean | clean | clean |
+| Luxor ABC 80 | [NMI from the vertical sync through R14, C44 and a 74LS132](#abc80_nmi) | clean | clean | clean | clean |
+| Luxor ABC 80 | [sound latch G7 clocked by the end of an I/O write](#abc80_sound_latch) | clean | clean | clean | clean |
 | NEC PC-8801 | [MREQ handed to the 8257 and back](#pc8801_dma_handover) | clean | clean | clean | clean |
 | Sharp X1 | [RAS and the CAS flip-flops' preset through an opcode fetch](#x1_dram_strobes) | clean | clean | clean | clean |
 | Commodore 128 | [address bus between the Z80 and the 8502, and WR while the Z80 is off](#c128_bus_handover) | clean | clean | clean | clean |
@@ -56,6 +60,7 @@ Schematics the boards were read from:
 - MSX (Philips VG8020): [Philips VG 8020/00 service manual](https://archive.org/details/philipsvg8020sm)
 - Amstrad CPC464: [Amstrad service manual, 1985](https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics)
 - TRS-80 Model I: [Technical Reference Handbook, 2nd edition](https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_2nd_1982_Radio_Shack), [1st edition (sheet 1)](https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_1st_1978_Radio_Shack)
+- Luxor ABC 80: [Luxor service manual, circuit diagram on p. 51](https://www.abc80.net/archive/luxor/ABC80/ABC80-servicemanual.pdf). The RAM's write strobe, the video RAM's switch between the CPU and the picture, the keyboard PIO's interrupt and the bus connector's drivers are not simulated.
 - NEC PC-8801: [the trace in "PC-8801 N88-BASIC" (Shuwa), not NEC's drawing](https://archive.org/details/PC-8801N88-BASIC)
 - Sharp X1: [CZ-800C schematic](https://eaw.app/sharpx1-manuals)
 - Commodore 128: [schematic 310378 rev 7A](http://www.zimmers.net/anonftp/pub/cbm/schematics/computers/c128/), [Programmer's Reference Guide, ch. 16](https://www.pagetable.com/docs/Commodore%20128%20Programmer's%20Reference%20Guide.pdf)
@@ -762,6 +767,108 @@ The latch is clocked three gates after the write ends: is the data still there? 
 | data pin still at its level after the latch's clock for, ns (a 0 written) | 208.00 | 205.10 | 209.20 |
 | latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 82.00 | 93.10 | 76.80 |
 | data pin still at its level after the latch's clock for, ns (a 1 written) | 208.10 | 205.20 | 209.20 |
+
+## abc80_clock
+
+**Luxor ABC 80: clock from a 7474 with R8 330 ohm into the CLK pad.** The CPU's clock is the inverted output of F6, half a 7474 that takes the video chain's 3 MHz phase on the 6 MHz clock, with R8 330 ohm to +5 V to lift its high level; the same net clocks the Z80A PIO. The flip-flop's other output clocks the RAM's control flip-flops and, through a 7406, the bus connector. At 2.9952 MHz into the chip's CLK pad with 15 pF, and 20 pF more for the PIO's pin and the track: the levels the pin reaches, its edges, and whether the core's clock switches once per edge.
+
+Circuit: Luxor ABC 80 service manual, circuit diagram "Computer" (F6 7474, R8 330R); a standard TTL output is a model: 20 ohm low, 120 ohm from a diode drop under the supply high
+
+Does the 7474 with its 330 Ω pull-up give the core one clock per edge? Yes: 0.3 V to the supply, 22 to 24 ns rise.
+
+![the circuit simulated](abc80_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over three periods | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V | 0.29 / 5.00 | 0.26 / 4.50 | 0.31 / 5.50 |
+| CLK rise 10-90 %, ns | 23.30 | 24.30 | 22.40 |
+| core clock's shorter / longer half, ns of 334 | 165 / 169 | 165 / 169 | 166 / 168 |
+
+## abc80_ram_strobes
+
+**Luxor ABC 80: RAS, address select and CAS of the 16K RAM through an opcode fetch.** RAS of the eight 4116s is a 74LS10: MREQ inverted, and F7 (74LS132), which is high in a refresh or when the address decoder says RAM. Half a 74LS107, held clear until MREQ falls, is set by the next rising edge of the CPU's clock and turns the address multiplexers to the columns; a spare section of one multiplexer passes that on (and nothing in a refresh), R62 220 ohm and C79 330 pF delay it, and the second 74LS10 makes CAS of it. When the opcode read ends MREQ rises and RFSH falls on one clock edge, and both reach the first 74LS10: an opcode from the ROM must not leave a RAS pulse there. One fetch with its refresh and the start of the next, for an opcode from RAM and one from ROM, with the gates at their typical delays and with the 74LS04 slow and the 74LS132 fast, the pairing that brings the two closest. RAS should switch with MREQ's edges and no more, CAS once down and once up.
+
+Circuit: Luxor ABC 80 service manual, circuit diagram "Computer" (E6 74LS04, F7 74LS132, E5 74LS10, B5 74LS107, B3 and B4 74LS257A, R62 220R, C79 330 pF, E3 74LS08; 8 x TMS 4116-25). The decoder PROM E7's "not RAM" is taken as settled before MREQ. The 74LS107's clock is the 7474's other output, taken as falling when the CLK pin rises. Gate delays are datasheet typicals; the slow / fast pair is 15 and 10 ns. The write strobe (B5's other half) is not simulated
+
+MREQ rises and RFSH falls on one clock edge, and both reach the gate that makes RAS: a RAS pulse after an opcode from ROM? No. With typical gates refresh reaches that gate 7 to 9 ns after MREQ has left it. With a slow 74LS04 and a fast 74LS132 the two overlap by 1 to 3 ns, which is too short for the gate to pass. RAS and CAS switch as often as they should.
+
+![the circuit simulated](abc80_ram_strobes.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RAS (RAM) | 5 | 5 (clean), 0.00 .. 4.11 | 5 (clean), 0.00 .. 3.67 | 5 (clean), 0.00 .. 4.56 |
+| CAS (RAM) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| RAS (ROM) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| CAS (ROM) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| RAS (RAM, slow / fast gates) | 5 | 5 (clean), 0.00 .. 4.11 | 5 (clean), 0.00 .. 3.67 | 5 (clean), 0.00 .. 4.56 |
+| CAS (RAM, slow / fast gates) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| RAS (ROM, slow / fast gates) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| CAS (ROM, slow / fast gates) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RAS falls after the CLK pin's falling edge, ns (RAM) | 45.70 | 56.90 | 40.70 |
+| row address held after RAS for, ns (RAM) | 144.30 | 133.00 | 149.40 |
+| CAS falls after the address select, ns (RAM) | 87.00 | 97.50 | 79.80 |
+| CAS low before the opcode is taken (T3's rising edge), ns (RAM) | 223.80 | 213.50 | 230.90 |
+| refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM) | 7.70 | 9.20 | 6.80 |
+| RAS as the opcode read ends, lowest, V (ROM) | 4.11 | 3.67 | 4.56 |
+| RAS falls after the CLK pin's falling edge, ns (RAM, slow / fast gates) | 50.80 | 62.10 | 45.80 |
+| row address held after RAS for, ns (RAM, slow / fast gates) | 139.20 | 127.80 | 144.30 |
+| CAS falls after the address select, ns (RAM, slow / fast gates) | 87.00 | 97.50 | 79.80 |
+| CAS low before the opcode is taken (T3's rising edge), ns (RAM, slow / fast gates) | 223.80 | 213.50 | 230.90 |
+| refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there (ROM, slow / fast gates) | -2.40 | -0.90 | -3.20 |
+| RAS as the opcode read ends, lowest, V (ROM, slow / fast gates) | 4.11 | 3.67 | 4.56 |
+
+The chip's MREQ and RFSH leave one clock edge within a few nanoseconds of each other, MREQ's rise first, where an NMOS Z80A's datasheet gives each a maximum only (85 and 130 ns) and no order. What keeps RAS high after an opcode from ROM is then the board's two gates: the 74LS132 that lets refresh in is typically 5 ns slower than the 74LS04 that takes MREQ away. With the pair the other way round, 15 and 10 ns, both are at the gate for 1 to 3 ns. The model's 74LS10 passes nothing shorter than its own 10 ns, and a real one would not pass 3 ns either; a board whose two gates were further apart than that would make a RAS pulse too short for a 4116. Everything else has room: the row address is held 128 to 149 ns after RAS (a 4116-25 asks for 35), and CAS is low 214 to 231 ns before the opcode is taken (165).
+
+## abc80_nmi
+
+**Luxor ABC 80: NMI from the vertical sync through R14, C44 and a 74LS132.** The ABC 80 takes its 50 Hz clock tick on NMI. The video chain's vertical sync goes through R14 220 ohm with C44 10 nF to ground (2.2 us) into a section of F7, a 74LS132 Schmitt NAND with its other input high, and that gate's output is the CPU's NMI pin, with no pull-up and nothing else on it. One sync pulse, shortened to 20 us: the NMI pad's core side should fall once and rise once.
+
+Circuit: Luxor ABC 80 service manual, circuit diagram "Computer" (K2's V-sync, R14 220R, C44 10 nF, F7 74LS132); the gate's thresholds are the datasheet's typical 1.6 and 0.8 V; the sync output is an LS-TTL model
+
+The 50 Hz tick reaches NMI through 2.2 µs of RC and a Schmitt gate: one NMI per field? Yes: the gate takes the pin from rail to rail in about 1 ns, 1.6 to 2.4 µs after the sync's edge. No pull-up lifts this line, so a neighbouring track has nothing slow to pull back.
+
+![the circuit simulated](abc80_nmi.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| NMI pad's core side over one sync pulse | 2 | 2 (clean), -0.02 .. 5.00 | 2 (clean), -0.03 .. 4.59 | 2 (clean), -0.01 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| NMI falls after the sync's edge, us | 1.91 | 2.36 | 1.60 |
+| NMI pin's fall from 2.0 to 0.8 V, ns | 1.10 | 1.30 | 1.10 |
+| NMI pin low / high, V | -0.00 / 4.11 | 0.00 / 3.42 | -0.00 / 4.56 |
+
+## abc80_sound_latch
+
+**Luxor ABC 80: sound latch G7 clocked by the end of an I/O write.** G7 (74LS273) holds the SN76477 sound generator's controls: OUT 6. Its clock is output 6 of E9, an 8205 one-of-eight decoder that the CPU's IORQ and WR enable, unbuffered, and it rises when the first of the two does: one decoder at its slowest, 18 ns. The bus cards' strobes (OUT, C1 to C4) leave the same decoder. At 2.9952 MHz. How long is the data still there when the latch's clock arrives, against the 5 ns the 74LS273 needs?
+
+Circuit: Luxor ABC 80 service manual, circuit diagram "Computer" (E9 8205, G7 74LS273, E6 74LS04). Which of the decoder's three enables each strobe reaches was not followed pin by pin: IORQ and WR are both taken straight to it; the decoder's delay is Intel's maximum; bus capacitances are assumptions
+
+The sound latch is clocked by a decode of IORQ and WR as the write ends: is the data still there? Yes: for 135 to 138 ns after the latch's clock, which needs 5.
+
+![the circuit simulated](abc80_sound_latch.circuit.svg)
+
+![abc80_sound_latch](abc80_sound_latch.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 37.70 | 48.10 | 33.00 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 137.50 | 135.20 | 138.20 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 37.70 | 48.10 | 33.00 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 137.60 | 135.30 | 138.20 |
 
 ## pc8801_dma_handover
 

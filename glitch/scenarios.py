@@ -1388,6 +1388,198 @@ def trs80_port_ff_latch(ctx, corner, arr):
     return write_latch(ctx, corner, arr, "trs80_port_ff", 281.8, chain, 5)
 
 
+# ============================================================ Luxor ABC 80
+ABC = "Luxor ABC 80"
+ABC_T = 4000 / 11.9808          # the 11.9808 MHz crystal by four: 2.9952 MHz
+
+
+@scenario("abc80_clock", ABC, "clock from a 7474 with R8 330 ohm into the CLK pad",
+          """The CPU's clock is the inverted output of F6, half a 7474 that takes the video chain's 3 MHz phase
+          on the 6 MHz clock, with R8 330 ohm to +5 V to lift its high level; the same net clocks the Z80A PIO.
+          The flip-flop's other output clocks the RAM's control flip-flops and, through a 7406, the bus
+          connector. At 2.9952 MHz into the chip's CLK pad with 15 pF, and 20 pF more for the PIO's pin and the
+          track: the levels the pin reaches, its edges, and whether the core's clock switches once per edge.""",
+          "Luxor ABC 80 service manual, circuit diagram \"Computer\" (F6 7474, R8 330R); a standard TTL output is a "
+          "model: 20 ohm low, 120 ohm from a diode drop under the supply high")
+def abc80_clock(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = ABC_T
+    d = Deck(ctx, corner, "abc80_clock")
+    d.drive("q", 1, [(20 + i * T / 2, i % 2) for i in range(8)], tr=4)
+    d.ls_out("q", "clk", sink=20.0)
+    d.r("vcc", "clk", 330)
+    d.c("clk", 35)
+    d.in_pad(IN_S, "clk", "y")
+    tend = 20 + 4 * T
+    w = d.run(["clk", "y"], tend)
+    mn, mx = bench.extremes(w, "clk", 20 + T, tend)
+    figs["CLK pin low / high, V"] = f"{mn:.2f} / {mx:.2f}"
+    r0 = bench.crossing(w, "clk", 0.1 * d.vio, True, 20 + T)
+    figs["CLK rise 10-90 %, ns"] = round(bench.crossing(w, "clk", 0.9 * d.vio, True, r0) - r0, 1)
+    half = d.vdd / 2
+    sw = bench.switches(w, "y", 20 + T, tend, half - 0.5, half + 0.5)
+    if len(sw) >= 3:
+        a, b = sorted((sw[1] - sw[0], sw[2] - sw[1]))
+        figs[f"core clock's shorter / longer half, ns of {T:.0f}"] = f"{a:.0f} / {b:.0f}"
+    watched.append(watch(w, "y", 20 + T, tend, 6, "core clock over three periods", half - 0.5, half + 0.5))
+    view(views, "3 MHz", w, 20 + T, 20 + 2.6 * T, {"CLK pin": "clk", "core clock": "y"})
+    judge(views, "3 MHz", watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "3 MHz"}
+
+
+def jk_set(d, x, ck, tpd=20.0):
+    """Half a 74LS107 as the ABC 80 uses it: J and the reset on one node x (electrical), K low. Q (a logic
+    node) is set when the logic node ck rises while x is high, and cleared as soon as x is low: a master
+    that follows x while ck is low, a slave that takes it over on the edge, and a switch that empties both."""
+    ckh, ckl, rs, m, sl = d.uid("ckh"), d.uid("ckl"), d.uid("rs"), d.uid("m"), d.uid("s")
+    d.add(f"B{d.uid()} {ckh} 0 V = v({ck}) > 0.7 ? 1 : 0", f"B{d.uid()} {ckl} 0 V = v({ck}) < 0.3 ? 1 : 0",
+          f"B{d.uid()} {rs} 0 V = 1-hi(v({x}))",
+          f"B{d.uid()} {m}i 0 V = hi(v({x}))", f"S{d.uid()} {m}i {m} {ckl} 0 sws", f"C{d.uid()} {m} 0 1p",
+          f"S{d.uid()} {m} 0 {rs} 0 sws",
+          f"B{d.uid()} {sl}i 0 V = lev(v({m}))", f"S{d.uid()} {sl}i {sl} {ckh} 0 sws", f"C{d.uid()} {sl} 0 1p",
+          f"S{d.uid()} {sl} 0 {rs} 0 sws")
+    return d.logic(f"lev(v({sl}))", tpd)
+
+
+def abc80_fetch(ctx, corner, arr, tag, rom, t04, t132):
+    """One opcode fetch with its refresh and the start of the next on the ABC 80's RAM control; rom: the
+    address decoder says "not RAM". t04, t132: the delays of the 74LS04 and the 74LS132. Returns the
+    waves and the CLK pin's edges e (e[0] is T1's rising edge, e[1] its falling edge, and so on)."""
+    e = [20 + i * ABC_T / 2 for i in range(11)]
+    d = Deck(ctx, corner, f"abc80_ram_{tag}")
+    d.pin(arr, "MREQ", "mreq", 1, [(e[1], "fall", 0), (e[4], "rise", 1), (e[5], "fall", 0), (e[7], "fall", 1), (e[9], "fall", 0)])
+    d.pin(arr, "RFSH", "rfsh", 1, [(e[4], "rise", 0), (e[8], "rise", 1)])
+    d.c("mreq", 25)
+    d.c("rfsh", 15)
+    d.gate("x", "1-hi(v(mreq))", ["mreq"], tpd=t04)                              # E6 74LS04: MREQ, active high
+    d.gate("s", f"1-hi(v(rfsh))*{int(rom)}", ["rfsh"], tpd=t132)                 # F7 74LS132: refresh, or RAM addressed
+    d.gate("ras", "1-hi(v(x))*hi(v(s))", ["x", "x", "s"], tpd=10)                # E5 74LS10
+    d.c("ras", 80)
+    d.drive("ck", 0, [(t, (i + 1) % 2) for i, t in enumerate(e)], tr=4)          # the CPU's clock, as a level
+    q = jk_set(d, "x", "ck")                                                     # B5 74LS107
+    nq = d.uid("nq")
+    d.add(f"B{d.uid()} {nq} 0 V = 1-v({q})")
+    d.ls_out(nq, "sel")
+    d.ls_in("sel", 2)                                                            # B3, B4 74LS257A: the address select
+    d.gate("y1", "(1-hi(v(sel)))*hi(v(rfsh))", ["rfsh"], tpd=14)                 # B4's spare section: RFSH when columns are selected
+    d.r("y1", "rc", 220)
+    d.c("rc", 330)
+    d.gate("dl", "hi(v(rc))", ["rc"], tpd=10)                                    # E3 74LS08
+    d.gate("cas", "1-hi(v(dl))*hi(v(s))*hi(v(x))", ["dl", "s", "x"], tpd=10)     # E5 74LS10
+    d.c("cas", 80)
+    return d.run(["mreq", "rfsh", "x", "s", "ras", "sel", "cas"], e[10] + 40, tmax=0.1), e
+
+
+@scenario("abc80_ram_strobes", ABC, "RAS, address select and CAS of the 16K RAM through an opcode fetch",
+          """RAS of the eight 4116s is a 74LS10: MREQ inverted, and F7 (74LS132), which is high in a refresh or
+          when the address decoder says RAM. Half a 74LS107, held clear until MREQ falls, is set by the next
+          rising edge of the CPU's clock and turns the address multiplexers to the columns; a spare section of
+          one multiplexer passes that on (and nothing in a refresh), R62 220 ohm and C79 330 pF delay it, and
+          the second 74LS10 makes CAS of it. When the opcode read ends MREQ rises and RFSH falls on one clock
+          edge, and both reach the first 74LS10: an opcode from the ROM must not leave a RAS pulse there. One
+          fetch with its refresh and the start of the next, for an opcode from RAM and one from ROM, with the
+          gates at their typical delays and with the 74LS04 slow and the 74LS132 fast, the pairing that brings
+          the two closest. RAS should switch with MREQ's edges and no more, CAS once down and once up.""",
+          "Luxor ABC 80 service manual, circuit diagram \"Computer\" (E6 74LS04, F7 74LS132, E5 74LS10, B5 74LS107, "
+          "B3 and B4 74LS257A, R62 220R, C79 330 pF, E3 74LS08; 8 x TMS 4116-25). The decoder PROM E7's \"not RAM\" "
+          "is taken as settled before MREQ. The 74LS107's clock is the 7474's other output, taken as falling when "
+          "the CLK pin rises. Gate delays are datasheet typicals; the slow / fast pair is 15 and 10 ns. The "
+          "write strobe (B5's other half) is not simulated",
+          reading="""The chip's MREQ and RFSH leave one clock edge within a few nanoseconds of each other, MREQ's
+          rise first, where an NMOS Z80A's datasheet gives each a maximum only (85 and 130 ns) and no order. What
+          keeps RAS high after an opcode from ROM is then the board's two gates: the 74LS132 that lets refresh in
+          is typically 5 ns slower than the 74LS04 that takes MREQ away. With the pair the other way round, 15
+          and 10 ns, both are at the gate for 1 to 3 ns. The model's 74LS10 passes nothing shorter than its own
+          10 ns, and a real one would not pass 3 ns either; a board whose two gates were further apart than
+          that would make a RAS pulse too short for a 4116. Everything else has room: the row address is held
+          128 to 149 ns after RAS (a 4116-25 asks for 35), and CAS is low 214 to 231 ns before the opcode is
+          taken (165).""")
+def abc80_ram_strobes(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    cases = [(rom, slow) for slow in (0, 1) for rom in (0, 1)]
+    half = ABC_T / 2
+
+    def one(case):
+        rom, slow = case
+        return abc80_fetch(ctx, corner, arr, f"{'rom' if rom else 'ram'}_{slow}", rom, 15 if slow else 10, 10 if slow else 15)
+
+    sig = {"MREQ": "mreq", "RFSH": "rfsh", "RAS": "ras", "select": "sel", "CAS": "cas"}
+    for (rom, slow), (w, e) in zip(cases, together(one, cases)):
+        k = ("opcode from ROM" if rom else "opcode from RAM") + (", 74LS04 slow and 74LS132 fast" if slow else ", typical gates")
+        short = ("ROM" if rom else "RAM") + (", slow / fast gates" if slow else "")
+        tend = e[10] + 39
+        seen = [watch(w, "ras", 10, tend, 2 if rom else 5, f"RAS ({short})"), watch(w, "cas", 10, tend, 0 if rom else 2, f"CAS ({short})")]
+        watched += seen
+        for part, (t0, t1) in (("the whole fetch", (10, tend)), ("the opcode read ends", (e[4] - 5, e[4] + 70))):
+            view(views, f"{k}, {part}", w, t0, t1, sig)
+            judge(views, f"{k}, {part}", *seen)
+        xf, sr = bench.crossing(w, "x", 1.3, False, e[4]), bench.crossing(w, "s", 1.3, True, e[4])
+        if rom:
+            figs[f"refresh reaches the RAS gate after MREQ has left it by, ns; negative: both are there ({short})"] = round(sr - xf, 1)
+            figs[f"RAS as the opcode read ends, lowest, V ({short})"] = bench.extremes(w, "ras", e[4] - 5, e[5] - 5)[0]
+            continue
+        rf = bench.crossing(w, "ras", 1.3, False, e[1])
+        sf = bench.crossing(w, "sel", 1.3, False, e[1])
+        cf = bench.crossing(w, "cas", 1.3, False, e[1])
+        figs[f"RAS falls after the CLK pin's falling edge, ns ({short})"] = round(rf - e[1], 1)
+        figs[f"row address held after RAS for, ns ({short})"] = round(sf - rf, 1)
+        figs[f"CAS falls after the address select, ns ({short})"] = round(cf - sf, 1)
+        figs[f"CAS low before the opcode is taken (T3's rising edge), ns ({short})"] = round(e[4] - cf, 1)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "opcode from ROM, typical gates, the opcode read ends"}
+
+
+@scenario("abc80_nmi", ABC, "NMI from the vertical sync through R14, C44 and a 74LS132",
+          """The ABC 80 takes its 50 Hz clock tick on NMI. The video chain's vertical sync goes through R14
+          220 ohm with C44 10 nF to ground (2.2 us) into a section of F7, a 74LS132 Schmitt NAND with its other
+          input high, and that gate's output is the CPU's NMI pin, with no pull-up and nothing else on it. One
+          sync pulse, shortened to 20 us: the NMI pad's core side should fall once and rise once.""",
+          "Luxor ABC 80 service manual, circuit diagram \"Computer\" (K2's V-sync, R14 220R, C44 10 nF, F7 74LS132); "
+          "the gate's thresholds are the datasheet's typical 1.6 and 0.8 V; the sync output is an LS-TTL model")
+def abc80_nmi(ctx, corner, arr):
+    d = Deck(ctx, corner, "abc80_nmi")
+    t0, t1, tend = 2000.0, 22000.0, 34000.0
+    d.drive("qv", 0, [(t0, 1), (t1, 0)], tr=6)
+    d.ls_out("qv", "vs")
+    d.r("vs", "rc", 220)
+    d.c("rc", 10000)
+    d.ls_in("rc")
+    h = d.uid("h")                                                               # the Schmitt input: high over 1.6 V until under 0.8 V
+    d.add(f"B{d.uid()} {h}a 0 V = v(rc) > 1.6 - 0.8*v({h}) ? 1 : 0", f"R{d.uid()} {h}a {h}d 1k", f"C{d.uid()} {h}d 0 {15 / 0.693:.4f}p",
+          f"B{d.uid()} {h} 0 V = lev(v({h}d))", f"B{d.uid()} {h}n 0 V = 1-v({h})")
+    d.ls_out(f"{h}n", "nmi")
+    d.c("nmi", 15)
+    d.in_pad(IN_C, "nmi", "y")
+    w = d.run(["vs", "rc", "nmi", "y"], tend, tmax=2.0)
+    half = d.vdd / 2
+    seen = watch(w, "y", 100, tend - 1, 2, "NMI pad's core side over one sync pulse", half - 0.5, half + 0.5)
+    views = {}
+    view(views, "one sync pulse", w, 0, tend - 1, {"V-sync": "vs", "74LS132 input": "rc", "NMI": "nmi", "NMI pad, core side": "y"})
+    judge(views, "one sync pulse", seen)
+    f0 = bench.crossing(w, "nmi", 2.0, False, t0)
+    f1 = bench.crossing(w, "nmi", 0.8, False, t0)
+    return {"figures": {"NMI falls after the sync's edge, us": round((f1 - t0) / 1000, 2),
+                        "NMI pin's fall from 2.0 to 0.8 V, ns": round(f1 - f0, 1),
+                        "NMI pin low / high, V": "{:.2f} / {:.2f}".format(*bench.extremes(w, "nmi", 100, tend - 1))},
+            "watch": [seen], "waves": {}, "views": views, "view": "one sync pulse"}
+
+
+@scenario("abc80_sound_latch", ABC, "sound latch G7 clocked by the end of an I/O write",
+          """G7 (74LS273) holds the SN76477 sound generator's controls: OUT 6. Its clock is output 6 of E9, an
+          8205 one-of-eight decoder that the CPU's IORQ and WR enable, unbuffered, and it rises when the first
+          of the two does: one decoder at its slowest, 18 ns. The bus cards' strobes (OUT, C1 to C4) leave the
+          same decoder. At 2.9952 MHz. How long is the data still there when the latch's clock arrives,
+          against the 5 ns the 74LS273 needs?""",
+          "Luxor ABC 80 service manual, circuit diagram \"Computer\" (E9 8205, G7 74LS273, E6 74LS04). Which of the "
+          "decoder's three enables each strobe reaches was not followed pin by pin: IORQ and WR are both taken "
+          "straight to it; the decoder's delay is Intel's maximum; bus capacitances are assumptions")
+def abc80_sound_latch(ctx, corner, arr):
+    def chain(d):
+        d.gate("out6", OR2.format("wr", "iorq"), ["wr", "iorq"], tpd=18)
+        d.ls_in("out6", 1)
+        return "out6"
+    return write_latch(ctx, corner, arr, "abc80_sound", ABC_T / 2, chain, 5)
+
+
 # ============================================================ NEC PC-8801
 @scenario("pc8801_dma_handover", "NEC PC-8801", "MREQ handed to the 8257 and back",
           """The 8257 DMA controller sits on the CPU's own strobe and address pins; the strobes have 5.1 kohm
@@ -1592,6 +1784,7 @@ SCHEMATICS = {
     "Amstrad CPC464": [("Amstrad service manual, 1985", "https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics")],
     "TRS-80 Model I": [("Technical Reference Handbook, 2nd edition", "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_2nd_1982_Radio_Shack"),
                        ("1st edition (sheet 1)", "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_1st_1978_Radio_Shack")],
+    "Luxor ABC 80": [("Luxor service manual, circuit diagram on p. 51", "https://www.abc80.net/archive/luxor/ABC80/ABC80-servicemanual.pdf")],
     "NEC PC-8801": [("the trace in \"PC-8801 N88-BASIC\" (Shuwa), not NEC's drawing", "https://archive.org/details/PC-8801N88-BASIC")],
     "Sharp X1": [("CZ-800C schematic", "https://eaw.app/sharpx1-manuals")],
     "Commodore 128": [("schematic 310378 rev 7A", "http://www.zimmers.net/anonftp/pub/cbm/schematics/computers/c128/"),
@@ -1666,6 +1859,25 @@ NOTES = {
         "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and "
         "rests at 0.8 V. What the AY does with it is not known. No fix removes it: 150 Ω in series plus a diode "
         "and 1 kΩ in RD keeps it under 2.0 V, as an NMOS Z80 does."),
+    "abc80_clock": (
+        "Clock",
+        "Does the 7474 with its 330 Ω pull-up give the core one clock per edge?",
+        "Yes: 0.3 V to the supply, 22 to 24 ns rise."),
+    "abc80_ram_strobes": (
+        "RAM strobes",
+        "MREQ rises and RFSH falls on one clock edge, and both reach the gate that makes RAS: a RAS pulse after an opcode from ROM?",
+        "No. With typical gates refresh reaches that gate 7 to 9 ns after MREQ has left it. With a slow 74LS04 and a "
+        "fast 74LS132 the two overlap by 1 to 3 ns, which is too short for the gate to pass. RAS and CAS switch as "
+        "often as they should."),
+    "abc80_nmi": (
+        "NMI from V-sync",
+        "The 50 Hz tick reaches NMI through 2.2 µs of RC and a Schmitt gate: one NMI per field?",
+        "Yes: the gate takes the pin from rail to rail in about 1 ns, 1.6 to 2.4 µs after the sync's edge. No pull-up "
+        "lifts this line, so a neighbouring track has nothing slow to pull back."),
+    "abc80_sound_latch": (
+        "Sound latch",
+        "The sound latch is clocked by a decode of IORQ and WR as the write ends: is the data still there?",
+        "Yes: for 135 to 138 ns after the latch's clock, which needs 5."),
     "msx_inta_decode": (
         "Interrupt acknowledge",
         "IORQ and M1 rise on one clock edge and M1 passes a buffer: does the I/O decoder pulse?",
@@ -1758,6 +1970,8 @@ ABOUT = {
                        "split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: "
                        "what the CPU's pins meet there is not published.",
 }
+ABOUT["Luxor ABC 80"] = ("The RAM's write strobe, the video RAM's switch between the CPU and the picture, the keyboard "
+                         "PIO's interrupt and the bus connector's drivers are not simulated.")
 for _n, (_tab, _ask, _answer) in NOTES.items():
     ALL[_n]["tab"], ALL[_n]["ask"], ALL[_n]["answer"] = _tab, _ask, _answer
 assert set(NOTES) == set(ALL), set(NOTES) ^ set(ALL)
