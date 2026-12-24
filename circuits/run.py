@@ -2,7 +2,7 @@
 """run.py - can a pad switch twice? The chip's pads on the boards it will meet.
 
 Runs every scenario of scenarios.py at the three process corners in ngspice
-(bench.py) and writes, to OUT (default docs/glitch/):
+(bench.py) and writes, to OUT (default docs/circuits/):
 
   results.json   every figure and verdict
   README.md      the table of them, with what each scenario is and where its
@@ -27,7 +27,7 @@ usage: run.py [--only NAME,...] [--corners tt,ss,ff] [--out DIR] [--jobs N]
               [--text]
        --text: simulate nothing; bring OUT's results.json and README.md up
        to date with the text of scenarios.py
-       --check: also fail when a verdict differs from docs/glitch/results.json
+       --check: also fail when a verdict differs from docs/circuits/results.json
        (--ref) or a figure from it by over 0.15 (V, ns) or 15 %, or a switch
        is over 1.5 ns from where it was; give --out another directory
 exit: 0, or 1 when a scenario's worst verdict over tt, ss and ff is not the
@@ -169,8 +169,8 @@ def fig(v):
 
 def readme(doc, out):
     L = ["# Can a pad switch twice?", "",
-         "What `glitch/` found, as `glitch/run.py` wrote it (do not edit: `make glitch-results`). What the scenarios are,",
-         "how the boards were read from their schematics and what the models leave out: [`glitch/README.md`](../../glitch/README.md).",
+         "What `circuits/` found, as `circuits/run.py` wrote it (do not edit: `make circuits-results`). What the scenarios are,",
+         "how the boards were read from their schematics and what the models leave out: [`circuits/README.md`](../../circuits/README.md).",
          "", f"ngspice {doc['simulator']}, PDK `{doc['pdk']}`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 °C 5.5 V.", "",
          "| Machine | Scenario | tt | ss | ff | Expected |", "|---|---|---|---|---|---|"]
     for m in MACHINES:
@@ -220,14 +220,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default="")
     ap.add_argument("--corners", default="tt,ss,ff")
-    ap.add_argument("--out", default=os.path.join(HERE, "..", "docs", "glitch"))
+    ap.add_argument("--out", default=os.path.join(HERE, "..", "docs", "circuits"))
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     ap.add_argument("--pdk-root")
     ap.add_argument("--ngspice")
     ap.add_argument("--keep")
     ap.add_argument("--text", action="store_true", help="run nothing: rewrite OUT's text from scenarios.py")
-    ap.add_argument("--check", action="store_true", help="compare with --ref; with --out elsewhere, e.g. build/glitch")
-    ap.add_argument("--ref", default=os.path.join(HERE, "..", "docs", "glitch", "results.json"))
+    ap.add_argument("--check", action="store_true", help="compare with --ref; with --out elsewhere, e.g. build/circuits")
+    ap.add_argument("--ref", default=os.path.join(HERE, "..", "docs", "circuits", "results.json"))
     a = ap.parse_args()
     want = [s for s in a.only.split(",") if s]
     todo = {n: s for n, s in scenarios.ALL.items() if not want or any(n.startswith(x) for x in want)}
@@ -300,7 +300,7 @@ def main():
             f.write("\n")
         drawings(doc, a.out)
         readme(doc, a.out)
-    print("glitch: " + ("FAIL" if rc else "PASS, every scenario is as declared"))
+    print("circuits: " + ("FAIL" if rc else "PASS, every scenario is as declared"))
     return rc
 
 

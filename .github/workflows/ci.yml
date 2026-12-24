@@ -13,7 +13,7 @@ name: CI
 #                 the gate-level netlist, wafer.space's precheck, the NMOS pin
 #                 timing at 4, 6 and 8 MHz, no pad pin able to change twice
 #                 after one clock edge and the pads' data against their
-#                 enables (glitch/; its RTL and board runs are glitch.yml)
+#                 enables (circuits/; its RTL and board runs are circuits.yml)
 #   main, nightly and on demand: all of ZEXDOC and ZEXALL (Verilator), in parts
 #                 that each fit a job; nightly and on demand, the pin sweep's
 #                 opcodes_reset group
@@ -297,10 +297,10 @@ jobs:
         run: nix develop --command make pin-timing
       - name: No pad pin can change twice after one clock edge (one XOR of two opposite-edge flip-flops, or tied)
         if: success() || failure()
-        run: make glitch-cones
-      - name: The pads' data against their enables, every corner, as glitch/arrivals.json has it (OpenSTA)
+        run: make circuits-cones
+      - name: The pads' data against their enables, every corner, as circuits/arrivals.json has it (OpenSTA)
         if: success() || failure()
-        run: nix develop --command make glitch-arrivals
+        run: nix develop --command make circuits-arrivals
       - name: wafer.space precheck (its own Nix shell)
         if: success() || failure()
         run: scripts/nix_retry.sh make precheck   # its Nix shell's downloads, again on a broken one

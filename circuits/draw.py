@@ -7,7 +7,7 @@ signal has in the waveform plots (PALETTE, in the order of the scenario's
 signals), with the signal's name beside it in the text colour.
 
 The drawing carries its own style, light and dark, in CSS variables on
-svg.gc, so it reads as a file (docs/glitch/README.md) and inline in a page
+svg.gc, so it reads as a file (docs/circuits/README.md) and inline in a page
 that sets the same variables (the site).
 """
 import html

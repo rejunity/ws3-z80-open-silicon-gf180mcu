@@ -59,7 +59,7 @@ PARTS = r"""
 def context(pdk_dir, build, ngspice=None):
     """The simulation context of spice/pads.py for one build directory"""
     ctx = {"pdk": PDK, "pdk_name": "gf180mcu", "root": pdk_dir, "build": os.path.abspath(build),
-           "ngspice": pads.tool("ngspice", ngspice, who="glitch")}
+           "ngspice": pads.tool("ngspice", ngspice, who="circuits")}
     pads.setup("gf180mcu", pdk_dir, ctx["build"], None)
     for k in PDK["corners"]:
         os.makedirs(os.path.join(ctx["build"], k), exist_ok=True)
@@ -78,7 +78,7 @@ def find_pdk(root=None):
         for d in sorted(glob.glob(os.path.join(r, "gf180mcu", "versions", "*", "gf180mcuD"))):
             if os.path.isfile(os.path.join(d, PDK["netlist"])):
                 return os.path.abspath(d)
-    sys.exit("glitch: no gf180mcuD found (make clone-pdk, or --pdk-root DIR with gf180mcu/versions/*/gf180mcuD)")
+    sys.exit("circuits: no gf180mcuD found (make clone-pdk, or --pdk-root DIR with gf180mcu/versions/*/gf180mcuD)")
 
 
 class Arrivals:

@@ -1,7 +1,7 @@
 # Can a pad switch twice?
 
-What `glitch/` found, as `glitch/run.py` wrote it (do not edit: `make glitch-results`). What the scenarios are,
-how the boards were read from their schematics and what the models leave out: [`glitch/README.md`](../../glitch/README.md).
+What `circuits/` found, as `circuits/run.py` wrote it (do not edit: `make circuits-results`). What the scenarios are,
+how the boards were read from their schematics and what the models leave out: [`circuits/README.md`](../../circuits/README.md).
 
 ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 °C 5.5 V.
 

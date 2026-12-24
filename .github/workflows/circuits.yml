@@ -1,19 +1,19 @@
-# Can a pad switch twice? (glitch/README.md)
+# Can a pad switch twice? (circuits/README.md)
 #   rtl     what the data does whenever a pad's enable changes, and which
 #           control pins change on one clock edge, over RZ80's pin sweep on the
-#           RTL, against glitch/census.json; a second NMI edge as the chip
+#           RTL, against circuits/census.json; a second NMI edge as the chip
 #           leaves HALT (iverilog)
 #   boards  the pads at transistor level (the PDK's pad netlists, pinned
 #           ngspice) on the circuits of the ZX81, the ZX Spectrum (issues 2
 #           and 3, 128K, +2A), an MSX, the CPC464, TRS-80 Model I,
 #           PC-8801, Sharp X1, Commodore 128 and Z-80 SoftCard, one job per
 #           process corner; every verdict and figure against
-#           docs/glitch/results.json
+#           docs/circuits/results.json
 # The two checks that need the built chip -- every pad pin one XOR of two
-# opposite-edge flip-flops (glitch/cones.py), and the pads' data against their
-# enables at every corner (glitch/arrivals.py against glitch/arrivals.json,
+# opposite-edge flip-flops (circuits/cones.py), and the pads' data against their
+# enables at every corner (circuits/arrivals.py against circuits/arrivals.json,
 # which the board runs take their timing from) -- are steps of CI's chip job.
-name: Glitch
+name: Circuits
 
 on:
   push:
@@ -22,31 +22,31 @@ on:
     tags-ignore:
       - "**"
     paths:
-      - "glitch/**"
-      - "docs/glitch/**"
+      - "circuits/**"
+      - "docs/circuits/**"
       - "src/**"
       - "spice/pads.py"
       - "spice/svgplot.py"
       - "tests/rz80/scripts/event_sweep.py"
       - "tests/rz80/iverilog/tb_event_sweep.v"
-      - ".github/workflows/glitch.yml"
+      - ".github/workflows/circuits.yml"
   pull_request:
     paths:
-      - "glitch/**"
-      - "docs/glitch/**"
+      - "circuits/**"
+      - "docs/circuits/**"
       - "src/**"
       - "spice/pads.py"
       - "spice/svgplot.py"
       - "tests/rz80/scripts/event_sweep.py"
       - "tests/rz80/iverilog/tb_event_sweep.v"
-      - ".github/workflows/glitch.yml"
+      - ".github/workflows/circuits.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: glitch-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  group: circuits-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -73,11 +73,11 @@ jobs:
           submodules: recursive
       - name: Install iverilog
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends iverilog python3
-      - name: census.py --check (nothing glitch/census.json does not list)
-        run: python3 glitch/census.py --shard ${{ matrix.shard }}/4 --check glitch/census.json
+      - name: census.py --check (nothing circuits/census.json does not list)
+        run: python3 circuits/census.py --shard ${{ matrix.shard }}/4 --check circuits/census.json
       - name: nmi_window.py (when a second edge on NMI is a second NMI)
         if: matrix.shard == 1
-        run: python3 glitch/nmi_window.py
+        run: python3 circuits/nmi_window.py
 
   boards:
     name: the pads on the machines' circuits, ${{ matrix.corner }} (ngspice)
@@ -107,17 +107,17 @@ jobs:
             scripts/nix_retry.sh nix run $LIBRELANE#python3.pkgs.ciel -- enable $PDK_COMMIT --pdk-root gf180mcu --pdk $PDK --include-libraries all
       - name: The simulator, pinned (nix; a broken download again, then built)
         run: scripts/nix_retry.sh nix build --no-link $(python3 -c 'import sys; sys.path.insert(0, "spice"); import pads; print(pads.TOOLS["ngspice"])')
-      - name: run.py --check (every verdict and figure as docs/glitch/results.json has it)
+      - name: run.py --check (every verdict and figure as docs/circuits/results.json has it)
         run: |
           rc=0
-          python3 glitch/run.py --corners ${{ matrix.corner }} --pdk-root "$PWD/gf180mcu/ciel" --jobs 4 --out build/glitch --check > glitch.txt || rc=$?
-          cat glitch.txt
-          { echo '# Can a pad switch twice? (${{ matrix.corner }})'; echo '```'; grep -v '^ ' glitch.txt | tail -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          python3 circuits/run.py --corners ${{ matrix.corner }} --pdk-root "$PWD/gf180mcu/ciel" --jobs 4 --out build/circuits --check > circuits.txt || rc=$?
+          cat circuits.txt
+          { echo '# Can a pad switch twice? (${{ matrix.corner }})'; echo '```'; grep -v '^ ' circuits.txt | tail -40; echo '```'; } >> $GITHUB_STEP_SUMMARY
           exit $rc
       - name: Upload the figures and waveforms
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
-          name: glitch-${{ matrix.corner }}
-          path: build/glitch/
+          name: circuits-${{ matrix.corner }}
+          path: build/circuits/
           retention-days: 30

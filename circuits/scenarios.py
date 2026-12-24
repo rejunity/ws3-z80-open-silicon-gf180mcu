@@ -3,7 +3,7 @@
 
 Each scenario builds one or more decks (bench.Deck), runs them at a corner
 and returns what it watched. Board circuits are from the machines' own
-schematics (glitch/README.md lists the drawings and what could not be read
+schematics (circuits/README.md lists the drawings and what could not be read
 from them); part values are quoted in each scenario's `source`.
 """
 import concurrent.futures
@@ -3191,7 +3191,7 @@ def galaxian_latch_write(ctx, corner, arr):
 
 
 # ============================================== for the results page and site
-# Where each machine's circuit was read (glitch/README.md says how far each
+# Where each machine's circuit was read (circuits/README.md says how far each
 # drawing could be trusted).
 SCHEMATICS = {
     "ZX80": [("Sinclair circuit diagram", "https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX80/Tech%20specs/ZX80%20Schematics.gif"),

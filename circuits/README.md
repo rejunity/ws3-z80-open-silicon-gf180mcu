@@ -8,9 +8,9 @@ takes the line to 0 V first, and the board sees a write that never was.
 
 This directory asks the same of this chip on the machines it will be plugged into: can a pin, or
 the board's logic behind it, switch twice where it should switch once, or move when it should hold?
-What it found is in [`docs/glitch/README.md`](../docs/glitch/README.md), which `run.py` writes.
+What it found is in [`docs/circuits/README.md`](../docs/circuits/README.md), which `run.py` writes.
 
-For each scenario `run.py` leaves in `docs/glitch/`: its verdicts and figures (`results.json`), its
+For each scenario `run.py` leaves in `docs/circuits/`: its verdicts and figures (`results.json`), its
 circuit drawn (`<name>.circuit.svg`, from `circuits.py` with `draw.py`'s symbols; a dot on every node
 that is plotted, in its trace's colour), its waveforms as a figure of the three corners
 (`<name>.svg`) and as numbers (`<name>.json`: the same windows, thinned to what a plot shows), which
@@ -21,17 +21,17 @@ for the corner and for the case.
 
 | | Asks | On | Run by |
 |---|---|---|---|
-| `cones.py` | Can a pad's data, enable or input-enable pin change twice after one clock edge? Each must be one XOR of a rising-edge and a falling-edge flip-flop (one input moves per edge), or tied. | the final netlist | CI's chip job, `make glitch-cones` |
-| `arrivals.py` | Which is first at each pad after a clock edge, its data or its enable, and by how much? All 32 bus pads, 9 corners. Kept in `arrivals.json`, which the board runs take their timing from. | the latest LibreLane run, OpenSTA | CI's chip job, `make glitch-arrivals` |
-| `census.py` | Whenever a pad group's enable changes: does its data change on that edge (the 6510's case)? And which control pins change together on one edge? Kept in `census.json`. | the RTL, RZ80's pin sweep (BUSREQ, RESET, WAIT, INT, NMI at every half T-state, and random mixes) | `glitch.yml`, `make glitch-rtl` |
-| `nmi_window.py` | When does a second edge on NMI make a second NMI? After the chip leaves HALT (the ZX81 couples HALT into NMI): never within the response. After NMI is let go and dips again (the Spectrum's pull-up): whenever a clock edge lies between. | the RTL | `glitch.yml`, `make glitch-rtl` |
-| `run.py` | The pads on the machines' circuits: does a watched node switch more often than it should, or leave its level when it should hold? | the PDK's pad netlists in ngspice, three corners | `glitch.yml`, `make glitch` |
+| `cones.py` | Can a pad's data, enable or input-enable pin change twice after one clock edge? Each must be one XOR of a rising-edge and a falling-edge flip-flop (one input moves per edge), or tied. | the final netlist | CI's chip job, `make circuits-cones` |
+| `arrivals.py` | Which is first at each pad after a clock edge, its data or its enable, and by how much? All 32 bus pads, 9 corners. Kept in `arrivals.json`, which the board runs take their timing from. | the latest LibreLane run, OpenSTA | CI's chip job, `make circuits-arrivals` |
+| `census.py` | Whenever a pad group's enable changes: does its data change on that edge (the 6510's case)? And which control pins change together on one edge? Kept in `census.json`. | the RTL, RZ80's pin sweep (BUSREQ, RESET, WAIT, INT, NMI at every half T-state, and random mixes) | `circuits.yml`, `make circuits-rtl` |
+| `nmi_window.py` | When does a second edge on NMI make a second NMI? After the chip leaves HALT (the ZX81 couples HALT into NMI): never within the response. After NMI is let go and dips again (the Spectrum's pull-up): whenever a clock edge lies between. | the RTL | `circuits.yml`, `make circuits-rtl` |
+| `run.py` | The pads on the machines' circuits: does a watched node switch more often than it should, or leave its level when it should hold? | the PDK's pad netlists in ngspice, three corners | `circuits.yml`, `make circuits` |
 
 `run.py` gives each watched node a verdict, with TTL's levels (low under 0.8 V, high over 2.0 V):
 **clean**; **runt**, a node that should hold enters the band between and comes back; **double**, a
 node switches more often than it should. A scenario declares the verdict it is known to have
 (`expect=` in `scenarios.py`); a run fails when the worst verdict over tt, ss and ff is another, and
-`--check` fails when any verdict or figure has moved from `docs/glitch/results.json`.
+`--check` fails when any verdict or figure has moved from `docs/circuits/results.json`.
 
 ## The scenarios
 
@@ -232,17 +232,17 @@ Not covered:
 ## Running it
 
 ```
-make glitch-cones      # after the flow: final/nl/chip_top.nl.v
-make glitch-arrivals   # after the flow: the latest run, OpenSTA
-make glitch-rtl        # iverilog; about 12 minutes on 8 cores
-make glitch            # the PDK and ngspice (pinned, nix); about 16 minutes on 8 cores
-make glitch-results    # ... and write docs/glitch/ anew
+make circuits-cones      # after the flow: final/nl/chip_top.nl.v
+make circuits-arrivals   # after the flow: the latest run, OpenSTA
+make circuits-rtl        # iverilog; about 12 minutes on 8 cores
+make circuits            # the PDK and ngspice (pinned, nix); about 16 minutes on 8 cores
+make circuits-results    # ... and write docs/circuits/ anew
 ```
 
-A single scenario: `python3 glitch/run.py --only zx81_halt --corners tt --out build/glitch`;
-`--text` rewrites `docs/glitch/` from the text of `scenarios.py` without simulating;
+A single scenario: `python3 circuits/run.py --only zx81_halt --corners tt --out build/circuits`;
+`--text` rewrites `docs/circuits/` from the text of `scenarios.py` without simulating;
 `--keep DIR` leaves the decks, logs and waveforms in DIR. After a change to the chip that moves
-`arrivals.json`, run `make glitch-results` and read the differences.
+`arrivals.json`, run `make circuits-results` and read the differences.
 
 To add a machine: follow its Z80's pins on the schematic, write the circuit as a function in
 `scenarios.py` (the others are ten to forty lines each), say in `source` what is from the drawing
