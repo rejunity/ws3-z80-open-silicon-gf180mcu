@@ -70,6 +70,50 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | Luxor ABC 80 | `abc80_ram_strobes` | RAS, the address select flip-flop and the delayed CAS of the 16K RAM, for an opcode from RAM and from ROM | Luxor service manual; the decoder PROM is taken as settled |
 | Luxor ABC 80 | `abc80_nmi` | the 50 Hz tick: V-sync through R14, C44 and a 74LS132 onto NMI | Luxor service manual |
 | Luxor ABC 80 | `abc80_sound_latch` | sound latch G7 clocked by the 8205's OUT 6 at the end of an I/O write | Luxor service manual; the decoder's enables not followed pin by pin |
+| Santaka-002 | `santaka_clock` | clock from an open-collector PLA output on pull-up R18, tried as 330 ohm and 1 kohm | factory drawing ЦЮ5.195.048; no values or part types printed |
+| Santaka-002 | `santaka_reset` | RESET on a bare resistor and capacitor, into the Schmitt pad | factory drawing; values not printed; the noise is an assumption |
+| Santaka-002 | `santaka_port_fe` | border and sound latch D66 clocked by WR after two gates at the end of a write to port FE | factory drawing; part types told from pinouts |
+| Sam Coupé | `sam_clock` | 6 MHz straight from the ASIC | MGT drawing 100889 rev. C; the ASIC's output is a model |
+| Sam Coupé | `sam_reset` | RESET on a bare 10 kohm and 47 uF | MGT drawing; the noise is an assumption |
+| Sam Coupé | `sam_sound_write` | SAA1099 and disk drives written by the CPU's own WR | MGT drawing; the hold asked is an assumption |
+| MSX (Yamaha YIS-503) | `yis503_clock` | clock from a 75451 with 82 ohm up and 68 ohm in series, with and without the 270 pF filter | CX5M / YIS-503F service manual and Technical Summary; the 75451 is a model |
+| MSX (Yamaha YIS-503) | `yis503_m1_wait` | the opcode fetch's wait state from the YM5214's two flip-flops, WAIT on 680 ohm | Yamaha Technical Summary Fig. 2-4-14 |
+| MSX (Yamaha YIS-503) | `yis503_printer_latch` | printer latch 7A clocked through a 74LS367 and two 74LS32 at the end of an I/O write | service manual |
+| MSX (Casio MX-10) | `mx10_clock` | clock straight from the TMS9118 with only 100 kohm to +5 V | schematic redrawn from a board (D. Padilla); the output is a model |
+| MSX (Casio MX-10) | `mx10_wait` | the wait state, WAIT on 2 kohm and through a 74LS08 | redrawn schematic; the wait generator is Yamaha's, an assumption |
+| MSX2 (Philips NMS 8245) | `nms8245_clock` | clock from the S-3527 through two 47 ohm resistors | Philips service manual; the S-3527's output is a model |
+| MSX2 (Philips NMS 8245) | `nms8245_fdc_write` | WD2793 written by the CPU's own WR | Philips service manual; the 70 ns hold is the FD179X's |
+| MSX2 (Panasonic FS-A1) | `fsa1_clock` | clock from a 74LS367 with 270 ohm up and 100 pF down | schematic redrawn from a board (BABAX) |
+| MSX2 (Panasonic FS-A1) | `fsa1_wait` | the wait state, WAIT on 1.5 kohm | redrawn schematic; the wait generator is Yamaha's, an assumption |
+| MSX2 (Sony HB-F1XD) | `hbf1xd_clock` | clock straight from the V9938 on 680 ohm | Sony service manual; the V9938's output is a model |
+| MSX2 (Sony HB-F1XD) | `hbf1xd_wait` | the wait state, WAIT on 4.7 kohm | Sony service manual; the wait generator is Yamaha's, an assumption |
+| Sharp MZ-80K | `mz80k_clock` | clock from a 74LS244 with R43 330 ohm at 2 MHz | Sharp service manual |
+| Sharp MZ-80K | `mz80k_ram_strobes` | RAS of three RAM banks, the multiplexer flip-flop and CAS through an opcode fetch, every strobe through IC35 | Sharp service manual; gate delays are typicals |
+| Sharp MZ-80K | `mz80k_vram_write` | the end of a video RAM write: write enable against the address multiplexers | Sharp service manual; gate delays are typicals |
+| Sega Master System | `sms_clock` | clock straight from the 315-5124 video chip | Sega service manual, PAL board 171-5534; the output is a model |
+| Sega Master System | `sms_reset` | RESET on a bare 100 kohm and 10 uF | Sega service manual; the noise is an assumption |
+| Sega Master System | `sms_ram_refresh` | RFSH straight to the uPD4168's refresh pin against MREQ, with and without C125 | Sega service manual; the custom chips' delays are not published |
+| Pentagon 128K | `pentagon_clock` | clock from a 74ALS04 with only 10 kohm to +5 V | SKS schematic album, 1994; no factory drawing exists |
+| Pentagon 128K | `pentagon_reset` | RESET on a bare 10 kohm and 10 uF | SKS album; the noise is an assumption |
+| Pentagon 128K | `pentagon_dos_latch` | the TR-DOS latch's preset from M1, MREQ and A14 / A15 as an opcode fetch ends | SKS album; 74ALS delays are typicals |
+| Spectravideo SV-328 | `sv328_clock` | clock from a 7406 with R1 220 ohm | Spectravideo circuit diagrams v. 1.5 (Mk I board); the 7406 is a model |
+| Spectravideo SV-328 | `sv328_m1_wait` | the opcode fetch's wait state from IC19, clocked ahead of the CPU, straight onto WAIT | Spectravideo circuit diagrams |
+| Spectravideo SV-328 | `sv328_vdp_write` | the video chip's CSW made from IORQ alone, four gates after it | Spectravideo circuit diagrams; one gate is lettered twice; the 30 ns hold is an assumption |
+| ColecoVision | `coleco_clock` | clock from a 74LS74 with the PNP pull-up Q2 and R60 47 ohm | schematic redrawn from a board (ChildOfCV), Coleco's parts list; Q2's type is an assumption |
+| ColecoVision | `coleco_wait` | the wait state from a flip-flop that toggles on the clock's falling edges, through a 74LS05 onto 2.7 kohm | redrawn schematic, Coleco's scope pictures; delays are typicals |
+| ColecoVision | `coleco_io_decoder` | I/O decoder U6 with WR on a select input: the video chip's CSR as a write begins and ends | redrawn schematic |
+| BBC Micro (Acorn Z80 Second Processor) | `bbcz80_clock` | 6 MHz from a 74S04 with a 2N3906 pull-up, no series resistor | Acorn drawing A1/0109,000/C; the 74S outputs are models |
+| BBC Micro (Acorn Z80 Second Processor) | `bbcz80_rom_wait` | the boot ROM's wait state through a 74LS74, a 74LS00 and two 74LS132 in half a clock | Acorn drawing |
+| BBC Micro (Acorn Z80 Second Processor) | `bbcz80_rom_latch` | the ROM paging latch's clear from M1, MREQ and A15 as an opcode fetch ends | Acorn drawing; the I register's value is not checked |
+| Heathkit H89 | `h89_clock` | clock from a 7492 with R503 330 ohm, shared with four flip-flops and the card connectors | Zenith Z-89/90 schematic, part 3 of 3, 1981 |
+| Heathkit H89 | `h89_nmi_decoder` | NMI from the I/O decoder PROM, enabled by IORQ low and M1 high, as an interrupt acknowledge ends | Zenith schematic; the PROM's contents and type are not on it |
+| Heathkit H89 | `h89_write_enable` | the RAM's write enable from a PROM that sees RD and MREQ but not WR, as a read begins and ends | Zenith schematic; the PROM's delays are assumptions |
+| Heathkit H89 | `h89_gp_latch` | the general purpose port's latch clocked by WR through a buffer and a 74LS32 | Zenith schematic |
+| Pac-Man, Galaxian | `arcade_clock` | clock from a 3-state buffer with 220 ohm to +5 V | Midway manuals, Dec. 1980 and Feb. 1980 |
+| Pac-Man | `pacman_int_ack` | the vector latch's clock from IORQ and M1 as an interrupt acknowledge ends | Midway's TTL substitute board for the custom chip 6D |
+| Pac-Man | `pacman_vector_latch` | the vector latch clocked by the end of an OUT | Midway's substitute board |
+| Galaxian | `galaxian_write_enable` | a video RAM write that must wait: WEN against WR at the write decoder | Midway manual, Feb. 1980; delays are datasheet typicals and extremes |
+| Galaxian | `galaxian_latch_write` | control latch 9N closed by WR through a buffer and a decoder | Midway manual, Feb. 1980 |
 | NEC PC-8801 | `pc8801_dma_handover` | MREQ handed to the 8257 and back | the trace in "PC-8801 N88-BASIC" (Shuwa); not NEC's drawing |
 | Sharp X1 | `x1_dram_strobes` | RAS from MREQ, CAS flip-flops' preset from MREQ and RFSH | CZ-800C schematic, sheet 1 |
 | Commodore 128 | `c128_bus_handover` | address bus between Z80 and 8502 through BUSAK; WR into U31's latch | schematic 310378 rev 7A |
@@ -101,6 +145,14 @@ CPU's pins in few places: the clock stage, the upper RAM's strobes, issue 2's RF
 what Amstrad's gate array took inside itself on the +2A. Two boards were read and have no entry,
 since nothing there is theirs alone: issue 6A is issue 3 with the 128K's upper RAM circuit, and the
 grey +2 is a 128K with a 74HCU04 and 47 ohm in the clock (simulated once: clean).
+
+Looked for and not simulated, for want of a drawing: the Casio PV-7 (only board photographs were
+found, and its circuit is not the MX-10's), Torch's Z80 card for the BBC Micro, and the Texas
+Instruments calculators. The early TI-81, TI-82, TI-83 and TI-83 Plus have a Z80 of their own (a
+Toshiba T84C00 or a Zilog Z84C00 beside a gate array) but no published schematic; in the TI-85, the
+TI-86, the later TI-82 and TI-83 and every TI-84 Plus the Z80 is inside an ASIC, and there is no
+socket for this chip. Where a drawing is not the maker's (ColecoVision, Pentagon 128K, Casio MX-10)
+the scenario's source says so.
 
 How each was chosen: for every machine the Z80's pins were followed on the schematic to whatever
 they reach without a buffer, and to every input that acts on an edge or a level at once (a

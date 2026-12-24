@@ -725,3 +725,637 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     for name in C:
         open(os.path.join(out, name + ".circuit.svg"), "w").write(svg(name, name))
+
+
+# ---------------------------------------------- shapes that many boards share
+def clock_from(s, title, sub, parts, src=None, y=100):
+    """a clock source, the parts along its line -- ("pull" / "res" / "load", x, label[, side]) -- and this chip's
+    CLK pad; src: the signal shown at the source's output"""
+    u = s.box(8, y - 20, 88, 40, title, sub, right=[("", 20)])
+    cur = u[""][0]
+    if src:
+        s.probe((cur + 12, y), src, "", dy=17)
+    for kind, x, label, *side in parts:
+        side = side[0] if side else (-1 if kind == "load" else 1)
+        if kind == "res":
+            s.wire((cur, y), (x - 20, y))
+            s.res(x, y, label, side=side)
+            cur = x + 20
+        elif kind == "pull":
+            s.pull((x, y), label, side=side)
+            s.dot((x, y))
+        else:
+            s.load((x, y), label, side=side)
+            s.dot((x, y))
+    cpu_clock(s, y, cur)
+
+
+def reset_rc(s, r, c, also):
+    """RESET on a resistor and a capacitor, into this chip's Schmitt pad"""
+    p = s.chip(300, 50, 160, 80, left=[("RESET", 40)], above=True)
+    s.wire((110, 90), p["RESET"])
+    s.pull((110, 90), r)
+    s.load((160, 90), c, side=-1)
+    s.dot((160, 90))
+    s.text(20, 146, also, "start", "m")
+    s.probe((240, 90), "RESET pin")
+    g = s.gate("buf", 372, 90, schmitt=True)
+    s.wire((300, 90), g["i"][0])
+    s.wire(g["o"], (450, 90))
+    s.probe((428, 90), "RESET pad, core side", "core side", dy=18)
+
+
+def own_wr(s, ic, part, sel):
+    """a part that takes the data bus on the CPU's own WR; its select comes from a custom chip"""
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    u = s.box(340, 40, 120, 160, ic, part, left=[("WR", 20), ("CS", 60), ("D", 130)])
+    s.wire(p["WR"], u["WR"])
+    s.probe((112, 60), "WR")
+    g = s.box(160, 80, 110, 40, sel, "select", left=[(" ", 20)], right=[("", 20)])
+    s.wire(p["IORQ"], g[" "])
+    s.probe((112, 100), "IORQ", dy=17)
+    s.wire((282, 100), u["CS"])
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
+
+
+def wait_gen(s, ic, sub, pull, load, buf=None, drv=None):
+    """the wait state of an opcode fetch: M1 into a wait generator, WAIT back on a pull-up (pull None: no pull-up);
+    buf: a gate before the CPU's pin; drv: an open-collector inverter after the generator"""
+    p = s.chip(8, 40, 84, 130, right=[("M1", 25), ("WAIT", 95)])
+    u = s.box(356, 40, 106, 130, ic, sub, left=[("M1", 25), ("WAIT", 95)])
+    s.wire(p["M1"], u["M1"])
+    s.probe((150, 65), "M1")
+    x = 104
+    if buf:
+        g = s.gate("buf", 176, 135, buf, flip=True, below=True)
+        s.wire(p["WAIT"], g["o"])
+        x = g["i"][0][0]
+    if drv:
+        g = s.gate("inv", 336, 135, drv, flip=True, below=True)
+        s.wire(g["i"][0], u["WAIT"])
+        s.wire((x, 135), g["o"])
+    else:
+        s.wire((x, 135), u["WAIT"])
+    if pull:
+        s.pull((286 if drv else 316, 135), pull, side=-1)
+        s.dot((286 if drv else 316, 135))
+        s.load((244 if drv else 274, 135), load, side=-1)
+        s.dot((244 if drv else 274, 135))
+    s.probe((215 if buf else 160, 135), "WAIT")
+    s.probe((24, 135), "WAIT pad, core side", "core side", dx=-10, dy=18, a="start")
+
+
+# ------------------------------------------------------ Sega Master System
+@circuit("sms_clock", ["video chip output", "CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC5 315-5124", "video chip", [("load", 200, "two connectors\n20 pF")], src="video chip output")
+
+
+@circuit("sms_reset", ["RESET pin", "RESET pad, core side"], h=160)
+def _(s):
+    reset_rc(s, "R130 100 kΩ", "C131 10 µF", "also the video chip, the I/O chip, both connectors")
+
+
+@circuit("sms_ram_refresh", ["MREQ", "RFSH"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 160, right=[("MREQ", 30), ("RFSH", 120)])
+    m = s.box(350, 36, 110, 150, "IC3 µPD4168", "work RAM", left=[("CE", 24), ("RFSH", 114)])
+    g = s.box(170, 36, 120, 48, "IC5, IC4", "two custom chips", left=[(" ", 24)], right=[("", 24)])
+    s.wire(p["MREQ"], g[" "])
+    s.probe((120, 60), "MREQ")
+    s.wire((302, 60), m["CE"])
+    s.wire(p["RFSH"], m["RFSH"])
+    s.probe((120, 150), "RFSH")
+    s.load((250, 150), "C125 180 pF,\nfitted or not", side=-1)
+    s.dot((250, 150))
+
+
+# ------------------------------------------------------- Philips NMS 8245
+@circuit("nms8245_clock", ["S-3527 output", "CLK pin", "core clock"], h=150)
+def _(s):
+    clock_from(s, "U11 S-3527", "MSX-Engine", [("res", 150, "R82 47 Ω"), ("res", 208, "R2 47 Ω", -1)], src="S-3527 output", y=85)
+
+
+@circuit("nms8245_fdc_write", ["IORQ", "WR", "data pin"], h=215)
+def _(s):
+    own_wr(s, "U8 WD2793", "floppy controller", "gate array")
+
+
+# --------------------------------------------------------- Yamaha YIS-503
+@circuit("yis503_clock", ["75451 output", "CLK pin", "core clock"], h=175)
+def _(s):
+    clock_from(s, "9B SN75451", "open collector", [("pull", 142, "R31 82 Ω"), ("load", 174, "filter\n270 pF, or none"),
+                                                    ("res", 218, "R34 68 Ω")], src="75451 output")
+
+
+@circuit("yis503_m1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "YM5214", "two flip-flops\non the CPU's clock,\nopen collector", "R71 680 Ω", "three slots\n40 / 80 pF")
+
+
+@circuit("yis503_printer_latch", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    a = s.gate("buf", 118, 60, "1A 74LS367")
+    s.wire(p["WR"], a["i"][0])
+    s.probe((100, 60), "WR", dy=17)
+    y = s.box(118, 80, 96, 40, "YM5214", "printer select", left=[(" ", 20)], right=[("", 20)])
+    s.wire(p["IORQ"], y[" "])
+    s.probe((94, 100), "IORQ", dy=17)
+    o1 = s.gate("or", 254, 72, "5A 74LS32")
+    s.wire(a["o"], (240, 60), (240, 65), o1["i"][0])
+    s.wire((226, 100), (240, 100), (240, 79), o1["i"][1])
+    o2 = s.gate("or", 306, 82, "5A", below=True)
+    s.wire(o1["o"], (294, 72), (294, 75), o2["i"][0])
+    s.wire((296, 89), o2["i"][1])
+    s.text(293, 100, "A0", "end", "m")
+    u = s.box(372, 50, 88, 150, "7A", "74LS374\nprinter", left=[("CLK", 32), ("D", 120)])
+    s.wire(o2["o"], u["CLK"])
+    s.probe((346, 82), "latch clock", "", dy=18)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
+
+
+# -------------------------------------------------------------- Sam Coupé
+@circuit("sam_clock", ["ASIC output", "CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "Z7 ASIC", "6 MHz", [("load", 200, "connector\n15 pF")], src="ASIC output")
+
+
+@circuit("sam_reset", ["RESET pin", "RESET pad, core side"], h=160)
+def _(s):
+    reset_rc(s, "R9 10 kΩ", "C4 47 µF", "also the ASIC, the disk drives, the reset button")
+
+
+@circuit("sam_sound_write", ["IORQ", "WR", "data pin"], h=215)
+def _(s):
+    own_wr(s, "Z8 SAA1099", "sound chip", "Z7 ASIC")
+
+
+# -------------------------------------------------------- Panasonic FS-A1
+@circuit("fsa1_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC9 74LS367", "from the V9938", [("pull", 140, "R18 270 Ω"), ("load", 200, "C61 100 pF")])
+
+
+@circuit("fsa1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "S1985", "MSX-Engine:\nYamaha's two\nflip-flops taken", "R29 1.5 kΩ", "two slots\n30 / 60 pF")
+
+
+# ----------------------------------------------------------- Sony HB-F1XD
+@circuit("hbf1xd_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC22 V9938", "NMOS output", [("pull", 140, "R59 680 Ω"), ("load", 200, "the net\n80 pF")])
+
+
+@circuit("hbf1xd_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "S1985", "MSX-Engine:\nYamaha's two\nflip-flops taken", "RB3 4.7 kΩ", "two slots\n30 / 60 pF")
+
+
+# ------------------------------------------------------------ Casio MX-10
+@circuit("mx10_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "TMS9118", "NMOS output", [("pull", 140, "RCLK 100 kΩ"), ("load", 200, "the net\n25 pF")])
+
+
+@circuit("mx10_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "U1 HG61H06", "gate array:\nYamaha's two\nflip-flops taken", "2 kΩ", "the slot\n25 / 45 pF", buf="U4D 74LS08")
+
+
+# ----------------------------------------------------------- Sharp MZ-80K
+@circuit("mz80k_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC35 74LS244", "2 MHz", [("pull", 150, "R43 330 Ω"), ("load", 205, "IC55\n10 pF")])
+
+
+@circuit("mz80k_ram_strobes", ["MREQ", "RFSH", "RAS, addressed bank", "RAS, another bank", "select", "CAS"], w=560, h=285)
+def _(s):
+    p = s.chip(8, 25, 62, 250, right=[("MREQ", 30), ("RFSH", 225)])
+    a = s.gate("buf", 112, 55, "IC35 74LS244", below=True)
+    b = s.gate("buf", 112, 250, "IC35")
+    s.wire(p["MREQ"], a["i"][0])
+    s.wire(p["RFSH"], b["i"][0])
+    s.probe((97, 55), "MREQ")
+    s.probe((97, 250), "RFSH", dy=17)
+    d = s.box(176, 31, 100, 48, "IC47 74154", "74LS20: the bank", left=[(" ", 24)], right=[("", 24)])
+    s.wire(a["o"], d[" "])
+    n1 = s.gate("nor", 196, 120, "IC52 74LS02")
+    s.dot((154, 55))
+    s.wire((154, 55), (154, 180))
+    s.dot((154, 113))
+    s.wire((154, 113), n1["i"][0])
+    s.wire(b["o"], (142, 250), (142, 127), n1["i"][1])
+    f = s.box(226, 140, 84, 80, "IC55 74LS74", left=[("D", 40), ("CLR", 54), ("CK", 68)], right=[("Q", 48)])
+    i = s.gate("inv", 176, 180, "IC54", below=False)
+    s.wire((154, 180), i["i"][0])
+    s.wire(i["o"], f["D"])
+    s.dot((142, 194))
+    s.wire((142, 194), f["CLR"])
+    s.wire((204, 208), f["CK"])
+    s.text(201, 211.5, "CPU clock", "end", "m")
+    g1 = s.gate("nor", 350, 62, "IC52 74LS02")
+    g2 = s.gate("nor", 350, 120, "another bank", below=True)
+    s.wire((288, 55), g1["i"][0])
+    s.wire(n1["o"], (320, 120))
+    s.dot((320, 120))
+    s.wire((320, 120), (320, 69), g1["i"][1])
+    s.wire((320, 120), (320, 127), g2["i"][1])
+    s.wire((338, 113), g2["i"][0])
+    m = s.box(440, 36, 112, 110, "24 × 4116", "three banks", left=[("RAS", 26), ("RAS ", 84)], bottom=[("CAS", 90)])
+    s.wire(g1["o"], m["RAS"])
+    s.wire(g2["o"], m["RAS "])
+    s.probe((405, 62), "RAS, addressed bank", "")
+    s.probe((405, 120), "RAS, another bank", "")
+    x = s.box(352, 168, 96, 56, "IC53, IC56", "74S157", left=[("S", 20)], right=[("Y", 20)])
+    s.wire(f["Q"], x["S"])
+    s.probe((331, 188), "select", dy=17)
+    c = s.gate("inv", 474, 188, "two 74LS04", below=True)
+    s.wire(x["Y"], c["i"][0])
+    s.wire(c["o"], (530, 188), m["CAS"])
+    s.probe((530, 174), "CAS", "")
+    s.text(270, 134, "a refresh", "middle", "m")
+
+
+@circuit("mz80k_vram_write", ["MREQ", "WR", "write enable", "address at the RAM"], w=560, h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("MREQ", 30), ("WR", 140)])
+    a = s.gate("buf", 112, 60, "IC35 74LS244", below=True)
+    b = s.gate("buf", 112, 170, "IC35", below=True)
+    s.wire(p["MREQ"], a["i"][0])
+    s.wire(p["WR"], b["i"][0])
+    s.probe((97, 60), "MREQ")
+    s.probe((97, 170), "WR")
+    d = s.box(170, 36, 92, 48, "IC47 74154", "block D000", left=[(" ", 24)], right=[("", 24)])
+    s.wire(a["o"], d[" "])
+    x = s.box(322, 40, 104, 56, "IC38-IC40", "74LS157", left=[("S", 20)], right=[("Y", 20)])
+    s.wire((274, 60), x["S"])
+    m = s.box(474, 36, 78, 150, "2 × 2114", "video RAM", left=[("A", 24), ("WE", 127)])
+    s.wire(x["Y"], m["A"])
+    s.probe((448, 60), "address at the RAM", "")
+    n1 = s.gate("nor", 300, 163, "IC23 74LS02", below=True)
+    s.dot((290, 60))
+    s.wire((290, 60), (290, 156), n1["i"][0])
+    s.wire(b["o"], n1["i"][1])
+    i = s.gate("inv", 362, 163, "IC21 74LS04")
+    s.wire(n1["o"], i["i"][0])
+    s.wire(i["o"], m["WE"])
+    s.probe((430, 163), "write enable", "", dy=17)
+    s.text(374, 112, "S low: the CPU's address", "middle", "m")
+
+
+# ------------------------------------------------------------ Santaka-002
+@circuit("santaka_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "D14 PLA", "open collector", [("pull", 150, "R18\n330 Ω / 1 kΩ tried"), ("load", 205, "the net\n30 pF")])
+
+
+@circuit("santaka_reset", ["RESET pin", "RESET pad, core side"], h=160)
+def _(s):
+    reset_rc(s, "R26", "C3", "also the reset button and the edge connector")
+
+
+@circuit("santaka_port_fe", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    a = s.gate("buf", 118, 60, "D24")
+    s.wire(p["WR"], a["i"][0])
+    s.probe((100, 60), "WR", dy=17)
+    y = s.box(118, 80, 96, 40, "D26, D27, D11", "A0 low: port FE", left=[(" ", 20)], right=[("", 20)])
+    s.wire(p["IORQ"], y[" "])
+    s.probe((94, 100), "IORQ", dy=17)
+    o = s.gate("or", 262, 82, "D24")
+    s.wire(a["o"], (248, 60), (248, 75), o["i"][0])
+    s.wire((226, 100), (248, 100), (248, 89), o["i"][1])
+    u = s.box(360, 50, 100, 150, "D66", "latch: border,\nsound", left=[("CLK", 32), ("D", 120)])
+    s.wire(o["o"], u["CLK"])
+    s.probe((322, 82), "latch clock", dy=18)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
+
+
+# ------------------------------------------------- Pac-Man and Galaxian
+@circuit("arcade_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "8B 74LS368", "or 8D 74367", [("pull", 150, "R20 220 Ω\n(R55)"), ("load", 205, "10 pF")])
+
+
+@circuit("pacman_int_ack", ["IORQ", "M1", "vector latch clock"], h=205)
+def _(s):
+    p = s.chip(8, 30, 62, 130, right=[("IORQ", 30), ("M1", 100)])
+    u = s.box(210, 35, 96, 152, "U0 '139", "in 6D", left=[("enable", 25), ("select", 95)], right=[("IORQ, not M1", 60)])
+    s.wire(p["IORQ"], u["enable"])
+    s.probe((130, 60), "IORQ")
+    s.wire(p["M1"], u["select"])
+    s.probe((130, 130), "M1")
+    a = s.box(384, 65, 78, 60, "U7 '374", "vector", left=[("CK", 30)])
+    s.wire(u["IORQ, not M1"], a["CK"])
+    s.probe((346, 95), "vector latch clock", "")
+
+
+@circuit("pacman_vector_latch", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    s.wire(p["WR"], (150, 60))
+    s.probe((106, 60), "WR")
+    s.text(156, 63.5, "not used on this board", "start", "m")
+    g = s.box(160, 80, 110, 40, "U0 '139", "IORQ, not M1", left=[(" ", 20)], right=[("", 20)])
+    s.wire(p["IORQ"], g[" "])
+    s.probe((112, 100), "IORQ", dy=17)
+    u = s.box(360, 50, 100, 150, "U7 '374", "interrupt\nvector", left=[("CK", 50), ("D", 120)])
+    s.wire(g[""], u["CK"])
+    s.probe((316, 100), "latch clock", dy=18)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")
+
+
+@circuit("galaxian_write_enable", ["WR", "WR buffered", "WEN", "write strobe"], w=520, h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 80, right=[("WR", 30)])
+    b = s.gate("buf", 124, 60, "8D 74367")
+    s.wire(p["WR"], b["i"][0])
+    s.probe((102, 60), "WR", dy=17)
+    u = s.box(296, 36, 92, 160, "8M 74138", "write strobes", left=[("WR", 24), ("WEN", 96)], right=[("VRAM", 60)])
+    s.wire(b["o"], u["WR"])
+    s.probe((210, 60), "WR buffered")
+    f = s.box(110, 116, 104, 72, "6S 7474", "wait, half a\nclock later", left=[("CK", 16)], right=[("/Q", 16)])
+    s.wire((84, 132), f["CK"])
+    s.text(81, 135.5, "board clock", "end", "m")
+    s.wire(f["/Q"], u["WEN"])
+    s.probe((256, 132), "WEN")
+    m = s.box(442, 66, 70, 60, "video RAM", left=[("WE", 30)])
+    s.wire(u["VRAM"], m["WE"])
+    s.probe((415, 96), "write strobe", "")
+
+
+@circuit("galaxian_latch_write", ["IORQ", "WR", "latch clock", "data pin"], h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    b = s.gate("buf", 124, 60, "8D 74367")
+    s.wire(p["WR"], b["i"][0])
+    s.probe((102, 60), "WR", dy=17)
+    g = s.box(190, 36, 100, 48, "8M 74138", "MREQ, address", left=[(" ", 24)], right=[("", 24)])
+    s.wire(b["o"], g[" "])
+    s.wire(p["IORQ"], (130, 100))
+    s.probe((106, 100), "IORQ", dy=17)
+    s.text(136, 103.5, "not used on this board", "start", "m")
+    u = s.box(372, 36, 88, 164, "9N 74259", "control bits", left=[("G", 24), ("D", 134)])
+    s.wire(g[""], u["G"])
+    s.probe((330, 60), "latch clock")
+    t = s.gate("buf", 230, 170, "9B 74LS245")
+    s.wire(p["D0-D7"], t["i"][0])
+    s.wire(t["o"], u["D"])
+    s.probe((150, 170), "data pin")
+
+
+# ---------------------------------------------------- Spectravideo SV-328
+@circuit("sv328_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC29 7406", "open collector", [("pull", 150, "R1 220 Ω"), ("load", 205, "5 pF")])
+
+
+@circuit("sv328_m1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "IC19 74LS74", "two flip-flops,\nclocked ahead\nof the CPU", None, "")
+
+
+@circuit("sv328_vdp_write", ["IORQ", "WR", "CSW", "data pin"], w=560, h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("IORQ", 30), ("WR", 85), ("D0-D7", 140)])
+    a = s.gate("inv", 108, 60, "IC23 74LS04")
+    s.wire(p["IORQ"], a["i"][0])
+    s.probe((95, 60), "IORQ", dy=17)
+    b = s.gate("nand", 186, 67, "IC24 74LS00", below=True)
+    s.wire(a["o"], b["i"][0])
+    s.wire((174, 74), b["i"][1])
+    s.text(171, 77.5, "M1", "end", "m")
+    d = s.box(262, 43, 92, 48, "IC21 74LS138", "A7-A2", left=[(" ", 24)], right=[("", 24)])
+    s.wire(b["o"], d[" "])
+    c = s.gate("buf", 388, 67, "IC30 74LS08")
+    s.wire(d[""], c["i"][0])
+    u = s.box(462, 36, 90, 164, "TMS9918A", "video chip", left=[("CSW", 31), ("D", 134)])
+    s.wire(c["o"], u["CSW"])
+    s.probe((432, 67), "CSW", dy=17)
+    s.wire(p["WR"], (130, 115))
+    s.probe((106, 115), "WR")
+    s.text(136, 118.5, "not used in the decoder", "start", "m")
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((260, 170), "data pin")
+
+
+# ----------------------------------------------------------- ColecoVision
+@circuit("coleco_clock", ["74LS74 and Q2", "CLK pin", "core clock"], h=200)
+def _(s):
+    u = s.box(8, 80, 76, 76, "U8 74LS74", "7.16 MHz / 2", right=[("/Q", 46), ("Q", 60)])
+    q = s.box(176, 62, 62, 40, "Q2 PNP", left=[("b", 16)], top=[(" ", 14)], bottom=[("", 14)])
+    s.res(134, 78, "R13 ‖ C4")
+    s.wire(u["/Q"], (102, 126), (102, 78), (114, 78))
+    s.wire((154, 78), q["b"])
+    s.vcc(q[" "])
+    s.text(246, 70, "R13 1.1 kΩ, C4 68 pF", "start", "m")
+    s.text(246, 81, "R11 180 Ω base to +5 V", "start", "m")
+    s.wire(u["Q"], (200, 140))
+    s.wire(q[""], (190, 140))
+    s.dot((190, 140))
+    s.probe((130, 140), "74LS74 and Q2", "", dy=17)
+    s.text(96, 188, "also the video and sound chips' clocks", "start", "m")
+    s.res(220, 140, "R60 47 Ω", side=-1)
+    cpu_clock(s, 140, 240)
+
+
+@circuit("coleco_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+def _(s):
+    wait_gen(s, "U8 74LS74", "toggles as the\nCPU's clock falls\nwhile M1 is low", "R15 2.7 kΩ", "30 pF", drv="U7 74LS05")
+
+
+@circuit("coleco_io_decoder", ["IORQ", "WR", "CSR"], h=205)
+def _(s):
+    p = s.chip(8, 30, 62, 130, right=[("IORQ", 30), ("WR", 100)])
+    u = s.box(190, 35, 100, 152, "U6 74LS138", "A7-A5", left=[("enable", 25), ("select", 95)], right=[("write", 40), ("read", 80)])
+    s.wire(p["IORQ"], u["enable"])
+    s.probe((130, 60), "IORQ")
+    s.wire(p["WR"], u["select"])
+    s.probe((130, 130), "WR")
+    a = s.box(372, 50, 90, 90, "U9 TMS9928A", "video chip", left=[("CSW", 25), ("CSR", 65)])
+    s.wire(u["write"], a["CSW"])
+    s.wire(u["read"], a["CSR"])
+    s.probe((332, 115), "CSR", dy=17)
+
+
+# ---------------------------------- BBC Micro: Acorn Z80 Second Processor
+@circuit("bbcz80_clock", ["CLK pin", "core clock"], h=200)
+def _(s):
+    u = s.box(8, 120, 76, 40, "IC17 74S74", "12 MHz / 2", right=[("Q", 20)])
+    q = s.box(176, 62, 78, 40, "Q1 2N3906", left=[("b", 16)], top=[(" ", 14)], bottom=[("", 14)])
+    s.res(134, 78, "R5 ‖ C7")
+    s.dot((104, 140))
+    s.wire((104, 140), (104, 78), (114, 78))
+    s.wire((154, 78), q["b"])
+    s.vcc(q[" "], "+5 V, R8 22 Ω")
+    s.text(262, 70, "R5 1.2 kΩ, C7 33 pF", "start", "m")
+    s.text(262, 81, "R6 220 Ω base to emitter", "start", "m")
+    g = s.gate("inv", 140, 140, "IC24 74S04", below=True)
+    s.wire(u["Q"], g["i"][0])
+    s.wire(q[""], (190, 140))
+    s.dot((190, 140))
+    cpu_clock(s, 140, g["o"][0])
+
+
+@circuit("bbcz80_rom_wait", ["MREQ", "RD", "WAIT", "WAIT pad, core side"], h=215)
+def _(s):
+    p = s.chip(8, 30, 84, 160, right=[("MREQ", 25), ("RD", 55), ("WAIT", 125)])
+    o = s.gate("or", 160, 70, "IC22 74LS32")
+    s.wire(p["MREQ"], (146, 55), (146, 63), o["i"][0])
+    s.wire(p["RD"], (146, 85), (146, 77), o["i"][1])
+    s.probe((118, 55), "MREQ")
+    s.probe((118, 85), "RD", dy=17)
+    f = s.box(214, 44, 96, 52, "IC16 74LS74", "two, on the\nCPU's clock", left=[(" ", 26)], right=[("", 26)])
+    s.wire(o["o"], f[" "])
+    g = s.gate("nand", 346, 70, "IC21 74LS00")
+    s.wire(f[""], (334, 70), (334, 63), g["i"][0])
+    s.wire((334, 77), g["i"][1])
+    a = s.gate("nand", 360, 155, "IC19 74LS132", flip=True, below=True)
+    b = s.gate("nand", 280, 155, "IC19", flip=True, below=True)
+    s.wire(g["o"], (400, 70), (400, 155), (360, 155))
+    s.wire(a["o"], (280, 155))
+    s.wire(b["o"], p["WAIT"])
+    s.probe((180, 155), "WAIT")
+    s.probe((24, 155), "WAIT pad, core side", "core side", dx=-10, dy=18, a="start")
+
+
+@circuit("bbcz80_rom_latch", ["M1", "MREQ", "A15", "latch clear"], h=195)
+def _(s):
+    p = s.chip(8, 30, 62, 130, right=[("M1", 25), ("A15", 60), ("MREQ", 95)])
+    a = s.gate("inv", 130, 55, "IC24 74S04")
+    b = s.gate("inv", 130, 125, "IC25 74LS04", below=True)
+    s.wire(p["M1"], a["i"][0])
+    s.wire(p["MREQ"], b["i"][0])
+    s.probe((100, 55), "M1")
+    s.probe((104, 90), "A15")
+    s.probe((104, 125), "MREQ")
+    g = s.gate("and", 216, 90, "IC20 74LS11", ins=3)
+    s.wire(a["o"], (196, 55), (196, 81), g["i"][0])
+    s.wire(p["A15"], g["i"][1])
+    s.wire(b["o"], (196, 125), (196, 99), g["i"][2])
+    c = s.gate("inv", 280, 90, "IC24 74S04")
+    s.wire(g["o"], c["i"][0])
+    u = s.box(372, 48, 90, 64, "IC15 74S74", "ROM paged in", left=[("CLR", 42)])
+    s.wire(c["o"], u["CLR"])
+    s.probe((336, 90), "latch clear", "")
+
+
+# --------------------------------------------------------- Pentagon 128K
+@circuit("pentagon_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "DD1 74ALS04", "14 MHz / 4", [("pull", 150, "10 kΩ"), ("load", 205, "DD45, DD5\n15 pF")])
+
+
+@circuit("pentagon_reset", ["RESET pin", "RESET pad, core side"], h=160)
+def _(s):
+    reset_rc(s, "10 kΩ", "C8 10 µF", "also the paging latch, the disk interface, the reset button")
+
+
+@circuit("pentagon_dos_latch", ["M1", "MREQ", "A14", "latch preset"], w=524, h=195)
+def _(s):
+    p = s.chip(8, 30, 62, 130, right=[("M1", 18), ("MREQ", 32), ("A14", 95)])
+    a = s.gate("or", 130, 55, "DD77.2")
+    s.wire(p["M1"], a["i"][0])
+    s.wire(p["MREQ"], a["i"][1])
+    s.probe((98, 48), "M1")
+    s.probe((112, 62), "MREQ", dy=17)
+    b = s.gate("or", 130, 125, "DD77.1", below=True)
+    s.wire(p["A14"], (116, 125), (116, 118), b["i"][0])
+    s.wire((118, 132), b["i"][1])
+    s.text(115, 146, "A15", "end", "m")
+    s.probe((98, 125), "A14")
+    c = s.gate("inv", 180, 125, "DD84.5", below=True)
+    s.wire(b["o"], c["i"][0])
+    g = s.gate("or", 250, 90, "DD77.4")
+    s.wire(a["o"], (232, 55), (232, 83), g["i"][0])
+    s.wire(c["o"], (232, 125), (232, 97), g["i"][1])
+    h = s.gate("and", 316, 97, "DD82.2")
+    s.wire(g["o"], h["i"][0])
+    s.wire((304, 104), h["i"][1])
+    s.text(301, 116, "RESET", "end", "m")
+    u = s.box(452, 67, 62, 60, "DD76.2", "TR-DOS", left=[("S", 30)])
+    s.wire(h["o"], u["S"])
+    s.load((396, 97), "C20 270 pF", side=-1, drop=16)
+    s.dot((396, 97))
+    s.probe((422, 97), "latch preset", "")
+
+
+# ---------------------------------------------------------- Heathkit H89
+@circuit("h89_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "U502 7492", "12.288 MHz / 6", [("pull", 150, "R503 330 Ω"), ("load", 205, "30 pF")])
+
+
+@circuit("h89_nmi_decoder", ["IORQ", "M1", "M1 inverted", "NMI"], w=500, h=225)
+def _(s):
+    p = s.chip(8, 30, 62, 180, right=[("IORQ", 30), ("M1", 85), ("NMI", 150)])
+    a = s.gate("buf", 130, 60, "U509 74LS241", below=True)
+    b = s.gate("buf", 130, 115, "U509", below=True)
+    s.wire(p["IORQ"], a["i"][0])
+    s.probe((100, 60), "IORQ")
+    s.wire(p["M1"], b["i"][0])
+    s.probe((100, 115), "M1")
+    c = s.gate("inv", 210, 115, "U562D 74LS132", below=True)
+    s.wire(b["o"], c["i"][0])
+    u = s.box(370, 36, 110, 164, "U550 PROM", "I/O ports,\nA7-A0", left=[("IORQ low", 24), ("M1 high", 79), ("NMI", 144)])
+    s.wire(a["o"], u["IORQ low"])
+    s.wire(c["o"], u["M1 high"])
+    s.probe((300, 115), "M1 inverted")
+    s.wire(u["NMI"], p["NMI"])
+    s.pull((300, 180), "RP513 1 kΩ")
+    s.dot((300, 180))
+    s.probe((180, 180), "NMI")
+
+
+@circuit("h89_write_enable", ["MREQ", "RD", "PROM enable", "WE"], w=590, h=225)
+def _(s):
+    p = s.chip(8, 30, 62, 150, right=[("RD", 30), ("MREQ", 100)])
+    a = s.gate("buf", 130, 60, "U509 74LS241", below=True)
+    s.wire(p["RD"], a["i"][0])
+    s.probe((100, 60), "RD")
+    b = s.gate("inv", 124, 130, "U562A", below=True)
+    s.wire(p["MREQ"], b["i"][0])
+    s.probe((98, 130), "MREQ")
+    g = s.gate("nand", 290, 130, "U562B 74LS132")
+    s.dot((180, 130))
+    s.wire(b["o"], (180, 130), (180, 123), g["i"][0])
+    s.res(216, 165, "R513 150 Ω", side=-1)
+    s.wire((180, 130), (180, 165), (196, 165))
+    s.wire((236, 165), (270, 165), (270, 137), g["i"][1])
+    s.load((256, 165), "C554 270 pF")
+    s.dot((256, 165))
+    u = s.box(380, 36, 96, 150, "U517 PROM", "A15-A13,\nRFSH", left=[("RD", 24), ("CS", 94)], right=[("WE", 60)])
+    s.wire(a["o"], u["RD"])
+    s.wire(g["o"], u["CS"])
+    s.probe((348, 130), "PROM enable", dy=17)
+    m = s.box(526, 66, 56, 60, "RAM", "4116", left=[("W", 30)])
+    s.wire(u["WE"], m["W"])
+    s.pull((492, 96), "1 kΩ")
+    s.dot((492, 96))
+    s.probe((508, 96), "WE", dy=17)
+
+
+@circuit("h89_gp_latch", ["IORQ", "WR", "latch clock", "data pin"], w=490, h=215)
+def _(s):
+    p = s.chip(8, 30, 62, 170, right=[("WR", 30), ("IORQ", 70), ("D0-D7", 140)])
+    b = s.gate("buf", 124, 60, "U509 74LS241")
+    s.wire(p["WR"], b["i"][0])
+    s.probe((102, 60), "WR", dy=17)
+    g = s.gate("or", 268, 67, "U553B 74LS32")
+    s.wire(b["o"], g["i"][0])
+    d = s.box(140, 84, 84, 32, "U550 PROM", left=[(" ", 16)], right=[("", 16)])
+    s.wire(p["IORQ"], d[" "])
+    s.probe((106, 100), "IORQ", dy=17)
+    s.wire(d[""], (248, 100), (248, 74), g["i"][1])
+    u = s.box(378, 36, 104, 164, "U552 74LS273", "ROM off,\nsingle step,\n2 ms clock", left=[("CK", 31), ("D", 134)])
+    s.wire(g["o"], u["CK"])
+    s.probe((334, 67), "latch clock", dy=17)
+    s.wire(p["D0-D7"], u["D"])
+    s.probe((215, 170), "data pin")

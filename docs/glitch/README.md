@@ -36,19 +36,64 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | ZX Spectrum +2A | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
 | ZX Spectrum +2A | [INT and WAIT pulled low by the gate array through diodes](#plus2a_int_wait) | clean | clean | clean | clean |
 | ZX Spectrum +2A | [printer latch IC14 clocked by the gate array at the end of an I/O write](#plus2a_printer_latch) | clean | clean | clean | clean |
+| Santaka-002 (ZX Spectrum clone) | [clock from a PLA's open-collector output on its pull-up into the CLK pad](#santaka_clock) | clean | clean | clean | clean |
+| Santaka-002 (ZX Spectrum clone) | [RESET on a bare resistor and capacitor](#santaka_reset) | clean | clean | clean | clean |
+| Santaka-002 (ZX Spectrum clone) | [border and sound latch D66 clocked by the end of a write to port FE](#santaka_port_fe) | clean | clean | clean | clean |
+| Pentagon 128K | [clock from a 74ALS04 with only 10 kohm to +5 V into the CLK pad](#pentagon_clock) | clean | clean | clean | clean |
+| Pentagon 128K | [RESET on a bare 10 kohm and 10 uF](#pentagon_reset) | clean | clean | clean | clean |
+| Pentagon 128K | [the TR-DOS latch: set by M1, MREQ and the address as a fetch ends](#pentagon_dos_latch) | clean | clean | clean | clean |
+| Sam Coupé | [6 MHz straight from the ASIC into the CLK pad](#sam_clock) | clean | clean | clean | clean |
+| Sam Coupé | [RESET on a bare 10 kohm and 47 uF](#sam_reset) | clean | clean | clean | clean |
+| Sam Coupé | [sound chip and disk drives written by the CPU's own WR](#sam_sound_write) | clean | clean | clean | clean |
 | MSX (Philips VG8020) | [I/O decoder U22 at the end of an interrupt acknowledge](#msx_inta_decode) | clean | clean | clean | clean |
+| MSX (Yamaha YIS-503) | [clock from a 75451 with R31 82 ohm and R34 68 ohm into the CLK pad](#yis503_clock) | clean | clean | clean | clean |
+| MSX (Yamaha YIS-503) | [the wait state of every opcode fetch: WAIT on R71 680 ohm](#yis503_m1_wait) | clean | clean | clean | clean |
+| MSX (Yamaha YIS-503) | [printer latch 7A clocked by the end of an I/O write](#yis503_printer_latch) | clean | clean | clean | clean |
+| MSX (Casio MX-10) | [clock straight from the video chip on 100 kohm into the CLK pad](#mx10_clock) | clean | clean | clean | clean |
+| MSX (Casio MX-10) | [the wait state of every opcode fetch: WAIT on 2 kohm, through a 74LS08](#mx10_wait) | clean | clean | clean | clean |
+| MSX2 (Philips NMS 8245) | [clock from the S-3527 through R82 and R2 into the CLK pad](#nms8245_clock) | clean | clean | clean | clean |
+| MSX2 (Philips NMS 8245) | [floppy controller U8 written by the CPU's own WR](#nms8245_fdc_write) | clean | clean | clean | clean |
+| MSX2 (Panasonic FS-A1) | [clock from a 74LS367 with R18 270 ohm and C61 100 pF into the CLK pad](#fsa1_clock) | clean | clean | clean | clean |
+| MSX2 (Panasonic FS-A1) | [the wait state of every opcode fetch: WAIT on R29 1.5 kohm](#fsa1_wait) | clean | clean | clean | clean |
+| MSX2 (Sony HB-F1XD) | [clock straight from the V9938 on R59 680 ohm into the CLK pad](#hbf1xd_clock) | clean | clean | clean | clean |
+| MSX2 (Sony HB-F1XD) | [the wait state of every opcode fetch: WAIT on 4.7 kohm](#hbf1xd_wait) | clean | clean | clean | clean |
+| Spectravideo SV-328 | [clock from a 7406 with R1 220 ohm into the CLK pad](#sv328_clock) | clean | clean | clean | clean |
+| Spectravideo SV-328 | [the wait state of every opcode fetch: IC19 straight onto WAIT](#sv328_m1_wait) | clean | clean | clean | clean |
+| Spectravideo SV-328 | [the video chip's write strobe: made from IORQ alone, four gates late](#sv328_vdp_write) | clean | clean | clean | clean |
 | Amstrad CPC464 | [IORQ down the unbuffered expansion connector](#cpc464_expansion_line) | clean | clean | clean | clean |
 | Amstrad CPC464 | [printer latch IC106 clocked by the end of an I/O write](#cpc464_printer_latch) | clean | clean | clean | clean |
 | TRS-80 Model I | [HALT back into the chip's own NMI](#trs80_halt_nmi) | clean | clean | clean | clean |
 | TRS-80 Model I | [port FF latch Z59 clocked by the end of an I/O write](#trs80_port_ff_latch) | clean | clean | clean | clean |
+| Heathkit H89 | [clock from a 7492 with R503 330 ohm into the CLK pad](#h89_clock) | clean | clean | clean | clean |
+| Heathkit H89 | [NMI from the I/O decoder PROM as an interrupt acknowledge ends](#h89_nmi_decoder) | clean | clean | clean | clean |
+| Heathkit H89 | [the RAM's write enable from a PROM that sees RD but not WR](#h89_write_enable) | clean | clean | clean | clean |
+| Heathkit H89 | [the general purpose port's latch clocked by the end of an OUT](#h89_gp_latch) | clean | clean | clean | clean |
 | Luxor ABC 80 | [clock from a 7474 with R8 330 ohm into the CLK pad](#abc80_clock) | clean | clean | clean | clean |
 | Luxor ABC 80 | [RAS, address select and CAS of the 16K RAM through an opcode fetch](#abc80_ram_strobes) | clean | clean | clean | clean |
 | Luxor ABC 80 | [NMI from the vertical sync through R14, C44 and a 74LS132](#abc80_nmi) | clean | clean | clean | clean |
 | Luxor ABC 80 | [sound latch G7 clocked by the end of an I/O write](#abc80_sound_latch) | clean | clean | clean | clean |
+| Sharp MZ-80K | [clock from a 74LS244 with R43 330 ohm into the CLK pad](#mz80k_clock) | clean | clean | clean | clean |
+| Sharp MZ-80K | [RAS of three RAM banks, the multiplexer flip-flop and CAS through an opcode fetch](#mz80k_ram_strobes) | clean | clean | clean | clean |
+| Sharp MZ-80K | [the end of a write to the video RAM: write enable against the address switch](#mz80k_vram_write) | clean | clean | clean | clean |
+| Sega Master System | [clock straight from the video chip into the CLK pad](#sms_clock) | clean | clean | clean | clean |
+| Sega Master System | [RESET on a bare 100 kohm and 10 uF](#sms_reset) | clean | clean | clean | clean |
+| Sega Master System | [RFSH straight to the work RAM's refresh pin, against MREQ](#sms_ram_refresh) | clean | clean | clean | clean |
+| ColecoVision | [clock from a 74LS74 with a PNP pull-up and R60 47 ohm into the CLK pad](#coleco_clock) | clean | clean | clean | clean |
+| ColecoVision | [the wait state of every opcode fetch: a flip-flop that toggles on the edge the CPU looks on](#coleco_wait) | clean | clean | clean | clean |
+| ColecoVision | [the I/O decoder with WR on a select input: a read strobe inside every write](#coleco_io_decoder) | clean | clean | clean | clean |
 | NEC PC-8801 | [MREQ handed to the 8257 and back](#pc8801_dma_handover) | clean | clean | clean | clean |
 | Sharp X1 | [RAS and the CAS flip-flops' preset through an opcode fetch](#x1_dram_strobes) | clean | clean | clean | clean |
 | Commodore 128 | [address bus between the Z80 and the 8502, and WR while the Z80 is off](#c128_bus_handover) | clean | clean | clean | clean |
 | Z-80 SoftCard (Apple II) | [the card's bus enable from RFSH and BUSAK](#softcard_bus_enable) | clean | clean | clean | clean |
+| BBC Micro (Acorn Z80 Second Processor) | [6 MHz from a 74S04 with a PNP pull-up straight into the CLK pad](#bbcz80_clock) | clean | clean | clean | clean |
+| BBC Micro (Acorn Z80 Second Processor) | [the wait state of every read from the boot ROM: four parts in half a clock](#bbcz80_rom_wait) | clean | clean | clean | clean |
+| BBC Micro (Acorn Z80 Second Processor) | [the boot ROM's paging latch: cleared by M1, MREQ and A15 as a fetch ends](#bbcz80_rom_latch) | clean | clean | clean | clean |
+| Pac-Man (arcade) | [clock from a 3-state buffer with a 220 ohm pull-up into the CLK pad](#arcade_clock) | clean | clean | clean | clean |
+| Pac-Man (arcade) | [the vector latch's clock at the end of an interrupt acknowledge](#pacman_int_ack) | clean | clean | clean | clean |
+| Pac-Man (arcade) | [the interrupt vector latch clocked by the end of an OUT](#pacman_vector_latch) | clean | clean | clean | clean |
+| Galaxian (arcade) | [clock from a 3-state buffer with a 220 ohm pull-up into the CLK pad](#arcade_clock) | clean | clean | clean | clean |
+| Galaxian (arcade) | [a video RAM write that must wait: the write enable against WR](#galaxian_write_enable) | clean | clean | double | double |
+| Galaxian (arcade) | [control latch 9N closed by the end of a write](#galaxian_latch_write) | clean | clean | clean | clean |
 
 Schematics the boards were read from:
 
@@ -57,14 +102,30 @@ Schematics the boards were read from:
 - ZX Spectrum Issue 3: [circuit diagrams, issues 3 and 3B](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF). Issue 6A with a Ferranti ULA is this board with the 128K's upper RAM circuit.
 - ZX Spectrum 128K: [circuit diagrams (I. Worsley's redraw)](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/Circuit%20Diagrams/), [the ZX8401 reconstructed (J. L. Novellon), not Mullard's](https://trastero.speccy.org/cosas/JL/pcf1306p/PCF1306P.html), [service manual](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B%20128K/Repair/). Its clock stage has 100 pF more on TR3's base (C129) and is not simulated. What is inside the ZX8401 is a third party's reconstruction. The grey +2 (Z70500) is this board with a 74HCU04 and 47 ohm in the clock, which the chip's pad takes cleanly.
 - ZX Spectrum +2A: [circuit diagram, +2A / +3](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Circuit%20Diagrams/XL/), [Amstrad service manuals, +2A / +3 and the +2B / +3B amendment](https://k1.spdns.de/Vintage/Sinclair/86/ZX%20Spectrum%2B2A%2C%20%2B2B/Repair/Service%20Manuals/). Board Z70830, the +3's without the disk parts; the +2B (Z70833) is the same on these nets. The data bus split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: what the CPU's pins meet there is not published.
+- Santaka-002 (ZX Spectrum clone): [factory drawing ЦЮ5.195.048, sheets 31 and 32](https://github.com/0ddjob/Santaka002_PLA). A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints neither resistor values nor part types: types are told from pinouts, and two values are tried for the clock's pull-up. The RAM's strobes come from the PLAs and are not simulated.
+- Pentagon 128K: [schematic album, S. V. Gushchin, SKS, Moscow 1994](https://web.archive.org/web/20060507221614id_/http://www.zxspectrum.it/doc/Pentagon.pdf). Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before each rising clock edge: not simulated. The MAGIC button puts the M1 pin itself on the NMI one-shot's trigger. WAIT and BUSRQ rest on 10 kΩ, and the clock is never stopped.
+- Sam Coupé: [MGT drawing 100889 rev. C, at World of Sam](https://www.worldofsam.org/products/internal-pcb). Only the ASIC stands between the CPU and the rest: paging, the RAM's strobes, WAIT (through 330 Ω) and INT (through 330 Ω, no pull-up) are made inside it and are not simulated. NMI is a bare button to ground on 4.7 kΩ.
 - MSX (Philips VG8020): [Philips VG 8020/00 service manual](https://archive.org/details/philipsvg8020sm)
+- MSX (Yamaha YIS-503): [Yamaha CX5M / YIS-503F service manual](https://archive.org/details/yamahacx5myis503sm), [Technical Summary (the wait generator)](https://archive.org/details/yamahacx5myis503ts). Read from the service manual of the CX5M / YIS-503F, the same computer with the sound-module connector; the plain YIS-503's own manual was not found. The slot selects and the RAM's strobes are made inside the YM5214 and are not simulated. NMI and BUSRQ rest together on 1 kΩ.
+- MSX (Casio MX-10): [schematic redrawn from a board by Daniel Padilla, 2020; not Casio's](https://github.com/dproldan/Casio-MX-10-MSX). Read from a schematic that a hobbyist redrew from a board; no Casio drawing was found. MREQ, RD and WR go straight to the two RAM chips' RAS, output enable and write enable, with CAS from the gate array: not simulated. NMI and BUSRQ are tied to +5 V. The Casio PV-7 is a different board, and no schematic of it was found.
+- MSX2 (Philips NMS 8245): [Philips NMS 8245 service manual](http://www.msxarchive.nl/pub/msx/mirrors/hanso/service_manuals/philipsnms8245sm.pdf). Every CPU strobe goes only into the S-3527, the M60003A gate array and the cartridge slots: the wait state, the memory mapper and the RAM's strobes are made inside them and are not simulated. NMI and BUSRQ are tied to +5 V.
+- MSX2 (Panasonic FS-A1): [schematic redrawn from a board by BABAX, 2015; not Matsushita's](https://web.archive.org/web/2020/http://niga2.sytes.net/msx/FS-A1_PWB-REV02_schematic_REV01a.pdf). Read from a schematic that a hobbyist redrew from a board; no Matsushita drawing was found. The address and data lines carry 100 to 240 pF to ground each, which slows the pads' edges and is not simulated; the mapper and the RAM's strobes are inside the S1985 and a gate array.
+- MSX2 (Sony HB-F1XD): [Sony HB-F1XD service manual](https://archive.org/details/sonyhbf1xdsm). The mapper, the RAM's strobes and the wait state are inside the S1985 and a gate array: what the wait generator does there is an assumption. INT and BUSRQ rest on 4.7 kΩ.
+- Spectravideo SV-328: [Spectravideo SVI 318/328 circuit diagrams, v. 1.5 (the Mk I board)](https://archive.org/details/STMASVI318328). The Mk I board of discrete TTL, drawn in its 16K form; the Mk II with a gate array was not read. The RAM's strobes come from three flip-flops on the two clock phases, and its write enable from RD alone (WR goes only to the expansion connector): not simulated. NMI comes from a 74LS32, INT from a 74LS08 on 3.3 kΩ.
 - Amstrad CPC464: [Amstrad service manual, 1985](https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics)
 - TRS-80 Model I: [Technical Reference Handbook, 2nd edition](https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_2nd_1982_Radio_Shack), [1st edition (sheet 1)](https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_1st_1978_Radio_Shack)
+- Heathkit H89: [Zenith Data Systems Z-89/90 schematic, part 3 of 3 (CPU logic board), 1981](https://archive.org/details/z8990schematics). Read from Zenith's own drawing of the 1981 CPU logic board, the one with PROM decoders; the terminal board, which has a Z80 of its own, was not read. Every address passes two transparent latches that IORQ or a delayed MREQ closes. The PROMs' contents are not on the drawing. CAS comes from a flip-flop on the CPU's clock: not simulated. RESET comes from a gate, timed to M1; INT straight from a 74LS148; WAIT and BUSRQ rest on 1 kΩ; HALT and BUSAK are not connected.
 - Luxor ABC 80: [Luxor service manual, circuit diagram on p. 51](https://www.abc80.net/archive/luxor/ABC80/ABC80-servicemanual.pdf). The RAM's write strobe, the video RAM's switch between the CPU and the picture, the keyboard PIO's interrupt and the bus connector's drivers are not simulated.
+- Sharp MZ-80K: [Sharp MZ-80K service manual](https://archive.org/details/mz-80k-service-manual-eu). Every control output of the CPU passes one 74LS244 before it meets the board. NMI, BUSRQ and WAIT are tied together on 1 kΩ; INT comes from a 7406 on 3.3 kΩ. The RAM's write enable, the 8255 and the 8253 are not simulated.
+- Sega Master System: [Sega Master System service manual, PAL board 171-5534](http://www.smspower.org/uploads/Development/SegaMasterSystemServiceManual.pdf). Every CPU strobe goes only into the video chip, the I/O chip, the RAM, the ROM and the connectors: the board has no gate, decoder or latch of its own on them. NMI and INT come from the video chip, with no pull-up drawn; WAIT and BUSRQ rest on 4.7 kΩ.
+- ColecoVision: [console schematic redrawn from a rev. J board by ChildOfCV, 2021; not Coleco's](https://colecovisionadam.com/Coleco/adam/Documents/Manual/Console-Schematic.pdf), [Coleco's Technical Manual (parts list and scope pictures; its schematic sheet is missing)](https://cvaddict.com/manuals/Colecovision_Technical_Manual.pdf). Read from a schematic that a hobbyist traced from a board, checked against a second trace and against the parts list and scope pictures of Coleco's own Technical Manual, whose schematic sheet is missing from every scan found. RD goes nowhere on the board; the video chip's interrupt is wired straight to NMI with no pull-up.
 - NEC PC-8801: [the trace in "PC-8801 N88-BASIC" (Shuwa), not NEC's drawing](https://archive.org/details/PC-8801N88-BASIC)
 - Sharp X1: [CZ-800C schematic](https://eaw.app/sharpx1-manuals)
 - Commodore 128: [schematic 310378 rev 7A](http://www.zimmers.net/anonftp/pub/cbm/schematics/computers/c128/), [Programmer's Reference Guide, ch. 16](https://www.pagetable.com/docs/Commodore%20128%20Programmer's%20Reference%20Guide.pdf)
 - Z-80 SoftCard (Apple II): [rev E schematic](https://mirrors.apple2.org.za/Apple%20II%20Documentation%20Project/Interface%20Cards/Z80%20Cards/Microsoft%20SoftCard/)
+- BBC Micro (Acorn Z80 Second Processor): [Acorn Z80 Second Processor service manual](https://acorn.huininga.nl/pub/docs/manuals/Acorn/Z80%20Second%20Processor/Z80%20Second%20Processor%20Service%20Manual.pdf), [Acorn Information vol. 1 (the drawing on one page)](https://4corn.co.uk/archive/docs/Acorn%20Information%20-%20Volume%201-opt.pdf). The BBC Micro itself has a 6502: this is Acorn's Z80 Second Processor, which it runs CP/M on over the Tube. The RAM's strobes are made from M1, MREQ and the clock by gate delays alone, and the Tube chip takes RD and WR straight from the pins: not simulated. NMI and INT come from the Tube chip with no pull-up. No schematic of Torch's Z80 card was found.
+- Pac-Man (arcade): [Midway Pac-Man parts and operating manual, Dec. 1980](https://arcarc.xmission.com/PDF_Arcade_Bally_Midway/Pac-Man_Parts_and_Operating_Manual_(Dec_1980).pdf). The custom bus controller 6D is taken to do what Midway's own TTL substitute board for it does. WR is not connected to anything: a write is "selected and not reading", timed by the video clock, and that path is not simulated. WAIT is a plain decode of the select, RD and the video phase; INT comes straight from a flip-flop that the program clears.
+- Galaxian (arcade): [Midway Galaxian parts and operating manual, Feb. 1980](https://arcarc.xmission.com/PDF_Arcade_Bally_Midway/Galaxian_Parts_and_Operating_Manual_(Feb_1980).pdf). NMI comes straight from a flip-flop set by the vertical blanking and cleared by the program; IORQ and M1 are not connected to anything. RESET is a 10 kΩ and 10 µF ramp through a plain 7404 and a 7402.
 
 ## chip_data_release
 
@@ -651,6 +712,202 @@ IC14 takes the data bus when the gate array's strobe ends, after the write: is t
 | latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 47.70 | 58.00 | 43.00 |
 | data pin still at its level after the latch's clock for, ns (a 1 written) | 101.70 | 99.50 | 102.20 |
 
+## santaka_clock
+
+**Santaka-002 (ZX Spectrum clone): clock from a PLA's open-collector output on its pull-up into the CLK pad.** This clone makes its video timing, and the CPU's clock with it, in three programmed logic arrays. The CPU's pin is wired straight to output Y8 of one of them, D14, an open-collector output with pull-up R18; the same node goes back into the PLA as an input, to the edge connector and to a test point. The rising edge is the resistor's. The factory drawing prints no values: 330 ohm and 1 kohm are tried. At 3.5 MHz into the chip's CLK pad with 15 pF and 30 pF more.
+
+Circuit: Santaka-002 factory drawing ЦЮ5.195.048, sheet 31 (D14 pin 10, R18, D19 pin 6, X1.8 Б28); no resistor value and no part type is printed on it. The PLA's output is a model of a bipolar open collector: 25 ohm
+
+A PLA's open-collector output on a pull-up whose value the drawing does not give: one core clock per edge? Yes with 330 Ω and with 1 kΩ. The rising edge is the resistor's: with 1 kΩ the core's high half shrinks to 119 to 124 ns of 286.
+
+![the circuit simulated](santaka_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (R18 330 Ω) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.02 .. 5.57 |
+| core clock over 3 periods (R18 1 kΩ) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.02 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (R18 330 Ω) | 0.35 / 5.00 | 0.32 / 4.49 | 0.39 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (R18 330 Ω) | 37.10 | 37.00 | 37.00 |
+| core clock low / high, ns of 286 (R18 330 Ω) | 148 / 137 | 149 / 136 | 147 / 138 |
+| CLK pin low / high, V (R18 1 kΩ) | 0.12 / 4.68 | 0.11 / 4.21 | 0.13 / 5.16 |
+| CLK rise, 10-90 % of its swing, ns (R18 1 kΩ) | 89.40 | 89.50 | 89.40 |
+| core clock low / high, ns of 286 (R18 1 kΩ) | 164 / 121 | 167 / 119 | 162 / 124 |
+
+## santaka_reset
+
+**Santaka-002 (ZX Spectrum clone): RESET on a bare resistor and capacitor.** R26 to +5 V, the electrolytic C3 to ground and the reset button across it: the node goes to the CPU's pin and the edge connector with no gate. As on the Master System: the ramp, shortened to 20 us, with a 3.5 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise once.
+
+Circuit: Santaka-002 factory drawing ЦЮ5.195.048, sheet 31 (R26, C3, S1; values not printed); the noise is an assumption
+
+RESET is a bare resistor and capacitor: does the pad's core side rise once? Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times.
+
+![the circuit simulated](santaka_reset.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RESET pad's core side while the reset capacitor charges | 1 | 1 (clean), -0.02 .. 5.01 | 1 (clean), -0.03 .. 4.51 | 1 (clean), -0.01 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RESET level where the core side rises, V | 1.61 | 1.52 | 1.62 |
+| the core side switches, times | 1 | 1 | 1 |
+| with a plain input pad (in_c) in its place, times | 9 | 11 | 9 |
+
+## santaka_port_fe
+
+**Santaka-002 (ZX Spectrum clone): border and sound latch D66 clocked by the end of a write to port FE.** Port FE is A0 low with IORQ; nothing else is decoded. The latch D66 that holds the border colour and the sound bits is clocked by WR or the inverted port select: WR through two OR gates (one used as a buffer), the select through a buffer, a NOR and an inverter, all at their slowest. At 3.5 MHz: how long is the data still there when the latch's clock arrives, against 5 ns?
+
+Circuit: Santaka-002 factory drawing ЦЮ5.195.048, sheets 31 and 32 (D24, D27.2, D11.6, D26.4, D66); part types are not printed: by their pinouts D24 and D26 are 74LS32s, D27 a 74LS02, D11 a 74LS04, D66 a 74LS174
+
+The border and sound latch is clocked by WR after two gates as the write ends: is the data still there? Yes: for 83 to 87 ns after the latch's clock; 5 ns is taken as its need.
+
+![the circuit simulated](santaka_port_fe.circuit.svg)
+
+![santaka_port_fe](santaka_port_fe.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 65.00 | 75.80 | 60.00 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 86.10 | 83.40 | 87.10 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 65.00 | 75.80 | 60.00 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 86.20 | 83.50 | 87.10 |
+
+## pentagon_clock
+
+**Pentagon 128K: clock from a 74ALS04 with only 10 kohm to +5 V into the CLK pad.** 14 MHz is divided by four and an inverter of the oscillator's own package, a 74ALS04, drives the CPU's pin: no series resistor, no transistor, and a pull-up of 10 kohm that lifts little. The same net is the data input of the register that times the RAM. This board never stops or stretches the clock. A TTL output's high level rests two diode drops under the supply. At 3.5 MHz into the chip's CLK pad with 15 pF and 15 pF more: is that level enough for the pad?
+
+Circuit: "Pentagon-128" schematic album, S. V. Gushchin, SKS, Moscow 1994, part 2 (DD2, DD1 pin 8, one of R18-R22 10k); a publisher's drawing, no factory one exists. The ALS output is a model
+
+A 74ALS04 with only 10 kΩ to +5 V: its high level stays a volt under the supply. Enough for the pad? Yes: the pin swings from 0 V to 1.0 V under the supply (3.5 to 4.5 V) and the Schmitt pad gives one core clock per edge, the halves within 6 ns of each other. The output's high level is the model's.
+
+![the circuit simulated](pentagon_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.02 / 3.99 | 0.02 / 3.49 | 0.02 / 4.49 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 21.90 | 33.20 | 17.40 |
+| core clock low / high, ns of 286 (as drawn) | 145 / 140 | 146 / 140 | 145 / 141 |
+
+## pentagon_reset
+
+**Pentagon 128K: RESET on a bare 10 kohm and 10 uF.** A 10 kohm pull-up and C8 10 uF to ground, with the reset button across the capacitor through the edge connector: the node goes to the CPU's pin, the paging latch and the disk interface with no gate and no diode. As on the Master System: the ramp, shortened to 20 us, with a 3.5 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise once.
+
+Circuit: "Pentagon-128" schematic album, SKS 1994, part 1 (C8 10 uF, pull-up 10k, DD62 pin 1); the noise is an assumption
+
+RESET sits on a bare 10 kΩ and 10 µF: does the core see one edge as the capacitor charges? Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times.
+
+![the circuit simulated](pentagon_reset.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RESET pad's core side while the reset capacitor charges | 1 | 1 (clean), -0.02 .. 5.01 | 1 (clean), -0.03 .. 4.51 | 1 (clean), -0.01 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RESET level where the core side rises, V | 1.61 | 1.52 | 1.62 |
+| the core side switches, times | 1 | 1 | 1 |
+| with a plain input pad (in_c) in its place, times | 9 | 11 | 9 |
+
+## pentagon_dos_latch
+
+**Pentagon 128K: the TR-DOS latch: set by M1, MREQ and the address as a fetch ends.** A latch (DD76.2, a 74ALS74 used for its preset and clear alone) pages the disk system's ROM in when an opcode is fetched from 3Dxxh, and out again when one is fetched from RAM: its preset is M1 or MREQ, ORed with "the address is under 4000h", three 74ALS gates deep, with C20 270 pF on the last. When a fetch from the ROM ends, M1 and MREQ rise and the address becomes the refresh address from one clock edge; with 40h or more in the I register (any program with an interrupt table) A14 or A15 rises just then. If the address won, the preset would dip and the disk ROM would be paged out under its own code. The address has one gate more to pass than M1. With the pins as timed, and with the address at its earliest, the others at their latest and fast gates (3 ns for 5).
+
+Circuit: "Pentagon-128" schematic album, SKS 1994, part 7 (DD77 1533ЛЛ1, DD84.5, DD82.2, DD76.2 pin 10, C20 270 pF); 74ALS delays are typicals
+
+The TR-DOS latch is preset by M1, MREQ and the address; as a fetch from the disk ROM ends the refresh address may raise A14 while the others leave. A dip? No. A14 is high 0.5 to 2.2 ns after M1 and has one gate more to pass: the preset, with 270 pF on it, does not move.
+
+![the circuit simulated](pentagon_dos_latch.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| the latch's preset (pins as timed) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| the latch's preset (A14 earliest, M1 and MREQ latest, fast gates) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| A14 is high after M1 is, by ns; negative: before (pins as timed) | 1.30 | 2.20 | 0.90 |
+| the latch's preset, lowest, V (pins as timed) | 4.11 | 3.67 | 4.56 |
+| A14 is high after M1 is, by ns; negative: before (A14 earliest, M1 and MREQ latest, fast gates) | 0.80 | 1.30 | 0.50 |
+| the latch's preset, lowest, V (A14 earliest, M1 and MREQ latest, fast gates) | 4.11 | 3.67 | 4.56 |
+
+## sam_clock
+
+**Sam Coupé: 6 MHz straight from the ASIC into the CLK pad.** The ASIC makes the CPU's clock from a 24 MHz crystal and wires it to the CPU's pin with nothing between; the same net runs to pin 15C of the expansion connector. At 6 MHz, the fastest clock of the set, with a hold, into the chip's CLK pad with 15 pF and 15 pF more for the connector.
+
+Circuit: MGT drawing 100889 rev. C, sheet 1 (Z7 pin 72 CPUCLK to Z6 pin 6, CON3 15C); the ASIC's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken
+
+One core clock per edge at 6 MHz, straight from the ASIC? Yes: rail to rail, 4 to 10 ns rise; the low half is 79 to 82 ns of 167.
+
+![the circuit simulated](sam_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock, seven periods and a hold (weak ASIC) | 12 | 12 (clean), -0.03 .. 5.08 | 12 (clean), -0.03 .. 4.60 | 12 (clean), -0.02 .. 5.56 |
+| core clock, seven periods and a hold (strong ASIC) | 12 | 12 (clean), -0.03 .. 5.09 | 12 (clean), -0.03 .. 4.62 | 12 (clean), -0.03 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (weak ASIC) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (weak ASIC) | 9.50 | 9.50 | 9.50 |
+| core clock low / high, ns of 167 (weak ASIC) | 80 / 87 | 80 / 87 | 79 / 88 |
+| CLK pin low / high, V (strong ASIC) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (strong ASIC) | 3.90 | 3.90 | 3.90 |
+| core clock low / high, ns of 167 (strong ASIC) | 82 / 85 | 82 / 85 | 82 / 85 |
+
+## sam_reset
+
+**Sam Coupé: RESET on a bare 10 kohm and 47 uF.** R9 10 kohm to +5 V and C4 47 uF to ground are the reset circuit, with the reset button straight across the capacitor; the node goes to the CPU, the ASIC and the disk drives with no gate between. The pin sees a ramp with a time constant of half a second while the clock runs. As on the Master System: the ramp, shortened to 20 us, with a 6 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise once.
+
+Circuit: MGT drawing 100889 rev. C (R9 10K, C4 47 uF, SW2); the noise is an assumption
+
+RESET is a bare 10 kΩ and 47 µF, a ramp of half a second with the clock running: does the pad's core side rise once? Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 13 to 17 times.
+
+![the circuit simulated](sam_reset.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RESET pad's core side while the reset capacitor charges | 1 | 1 (clean), -0.02 .. 5.01 | 1 (clean), -0.02 .. 4.50 | 1 (clean), -0.02 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RESET level where the core side rises, V | 1.59 | 1.51 | 1.65 |
+| the core side switches, times | 1 | 1 | 1 |
+| with a plain input pad (in_c) in its place, times | 15 | 17 | 13 |
+
+## sam_sound_write
+
+**Sam Coupé: sound chip and disk drives written by the CPU's own WR.** Only the ASIC stands between the CPU and everything else on this board, and M1, RFSH, HALT and BUSAK go nowhere but the expansion connector. Two things take the CPU's WR straight from its pin: the SAA1099 sound chip and the disk drive connectors, with their selects from the ASIC and their data from the CPU's side of the eight 470 ohm resistors. They take the data bus as WR rises. At 6 MHz, with the bus on its 8.2 kohm pull-ups: how long is the data still there, against 20 ns?
+
+Circuit: MGT drawing 100889 rev. C (Z8 SAA1099 pin 1, CON12 and CON13 pin 1B, SIP3 8K2); 20 ns is taken as the most such a part asks; bus capacitances are assumptions
+
+The sound chip takes the bus as the CPU's own WR rises, at 6 MHz: is the data still there for 20 ns? Yes: for 71 to 74 ns after WR has risen.
+
+![the circuit simulated](sam_sound_write.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past WR's rising edge at the sound chip for the 20 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past WR's rising edge at the sound chip for the 20 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WR rises after the CLK pin's falling edge, ns (a 0 written) | 18.60 | 28.80 | 14.10 |
+| data pin still at its level after WR's rising edge for, ns (a 0 written) | 73.00 | 70.90 | 73.50 |
+| WR rises after the CLK pin's falling edge, ns (a 1 written) | 18.60 | 28.80 | 14.10 |
+| data pin still at its level after WR's rising edge for, ns (a 1 written) | 73.00 | 71.00 | 73.50 |
+
 ## msx_inta_decode
 
 **MSX (Philips VG8020): I/O decoder U22 at the end of an interrupt acknowledge.** U22 (74LS138) is enabled by IORQ straight from the CPU's pin (low) and by M1 after a 74LS367 section (high). In an interrupt acknowledge both are low; at its end both rise from one clock edge. If M1's copy is high while IORQ is still low the decoder is enabled, and its Y4 goes to the sound chip's BDIR and BC1 with no RD or WR between. M1's pad at its earliest with a light load, IORQ's at its latest with the heavier one, and the 74LS367 typical (10 ns) and fast (4 ns).
@@ -674,6 +931,332 @@ IORQ and M1 rise on one clock edge and M1 passes a buffer: does the I/O decoder 
 | Y4, lowest, V (74LS367 10 ns) | 4.11 | 3.67 | 4.56 |
 | IORQ is high before M1's copy by, ns (74LS367 4 ns) | 2.50 | 0.90 | 3.20 |
 | Y4, lowest, V (74LS367 4 ns) | 4.11 | 3.67 | 4.56 |
+
+## yis503_clock
+
+**MSX (Yamaha YIS-503): clock from a 75451 with R31 82 ohm and R34 68 ohm into the CLK pad.** The 3.58 MHz from a crystal oscillator card is driven onto the board by half an SN75451, an open-collector driver made for relays and lamps: R31 82 ohm to +5 V makes the high level, and R34 68 ohm follows in series to a net shared by the CPU's pin, the YM5214, the sound chip and pin 42 of three cartridge slots. Yamaha's Technical Summary also draws a filter (a capacitor to ground between two chokes) before R34, which the circuit diagram does not show; the parts list has one, a DS310-55B-271M. Without it and with 270 pF there, into the chip's CLK pad with 15 pF and 40 pF more for the rest of the net.
+
+Circuit: Yamaha CX5M / YIS-503F service manual, overall circuit diagram (9B SN75451 pin 3, R31 82R, R34 68R), and Technical Summary Fig. 2-2-1; the plain YIS-503's own manual was not found. The 75451's output is a model: 5 ohm to ground after 15 ns of turn-off delay
+
+An open-collector relay driver with 82 Ω up and 68 Ω in series: one core clock per edge, with and without the filter capacitor? Yes. 0.3 V to the supply; 20 ns rise without the filter, 60 ns with its 270 pF, which takes 7 to 8 ns off the high half.
+
+![the circuit simulated](yis503_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (no filter) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.02 .. 5.55 |
+| core clock over 3 periods (270 pF filter) | 6 | 6 (clean), -0.03 .. 5.07 | 6 (clean), -0.03 .. 4.60 | 6 (clean), -0.02 .. 5.55 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (no filter) | 0.29 / 5.00 | 0.26 / 4.50 | 0.32 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (no filter) | 19.60 | 19.60 | 19.50 |
+| core clock low / high, ns of 279 (no filter) | 139 / 140 | 140 / 139 | 139 / 141 |
+| CLK pin low / high, V (270 pF filter) | 0.29 / 4.96 | 0.26 / 4.46 | 0.32 / 5.45 |
+| CLK rise, 10-90 % of its swing, ns (270 pF filter) | 60.00 | 59.90 | 59.90 |
+| core clock low / high, ns of 279 (270 pF filter) | 147 / 133 | 148 / 131 | 145 / 134 |
+
+## yis503_m1_wait
+
+**MSX (Yamaha YIS-503): the wait state of every opcode fetch: WAIT on R71 680 ohm.** An MSX adds one wait state to every opcode fetch. On this board the YM5214 does it, and Yamaha draws what is inside: two flip-flops on the CPU's clock. The first takes "M1 low" on T2's rising edge and pulls WAIT low; the second follows a clock later and presets the first, so WAIT is let go after the wait state's rising edge onto R71 680 ohm, on a line it shares with three cartridge slots. M1 comes straight from the CPU's pin, and the CPU looks at WAIT on the falling edges between. With the slots empty (40 pF) and full (80 pF): WAIT must be low when T2's falling edge looks and high again when the next one does, and the pad's core side should fall once and rise once.
+
+Circuit: Yamaha CX5M / YIS-503 Technical Summary Fig. 2-4-13 and 2-4-14 (the YM5214's wait generator as an LS74 pair) and the service manual's circuit diagram (MMC pin 15, R71 680R, slot pin 7). The flip-flops are taken as 74LS74s, the output as open-collector; the chip looks at WAIT where it looks at NMI
+
+WAIT is let go onto 680 Ω after the wait state's rising edge: is it high again when the next falling edge looks? Yes: one wait state, with 96 to 105 ns to spare. The pin rises from 0.8 to 2.0 V in 9 to 23 ns.
+
+![the circuit simulated](yis503_m1_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (slots empty, 40 pF) | 2 | 2 (clean), -0.02 .. 5.08 | 2 (clean), -0.03 .. 4.60 | 2 (clean), -0.02 .. 5.55 |
+| one wait state and no more (slots empty, 40 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (slots full, 80 pF) | 2 | 2 (clean), -0.02 .. 5.08 | 2 (clean), -0.03 .. 4.59 | 2 (clean), -0.01 .. 5.54 |
+| one wait state and no more (slots full, 80 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 40 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 40 pF) | 104.20 | 105.30 | 104.30 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 40 pF) | 10.60 | 12.30 | 9.30 |
+| WAIT is low at the pad's core side when T2's falling edge looks (slots full, 80 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots full, 80 pF) | 95.90 | 96.30 | 96.80 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 80 pF) | 19.70 | 23.00 | 17.30 |
+
+## yis503_printer_latch
+
+**MSX (Yamaha YIS-503): printer latch 7A clocked by the end of an I/O write.** 7A (74LS374) holds the printer's data. Its clock is WR after a 74LS367 section, then two 74LS32 gates (with the YM5214's printer select, and with A0), all at their slowest. The data comes straight from the CPU's pins. At 3.58 MHz: how long is the data still there when the latch's clock arrives?
+
+Circuit: Yamaha CX5M / YIS-503F service manual, overall circuit diagram (1A 74LS367, 5A 74LS32, 7A 74LS374); 5 ns is taken as the latch's need, more than a 74LS374 asks; bus capacitances are assumptions
+
+The printer latch is clocked through a buffer and two gates after WR rises: is the data still there? Yes: for 61 to 65 ns after the latch's clock; 5 ns is taken as its need.
+
+![the circuit simulated](yis503_printer_latch.circuit.svg)
+
+![yis503_printer_latch](yis503_printer_latch.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 84.00 | 95.10 | 78.80 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 64.00 | 61.00 | 65.10 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 84.00 | 95.10 | 78.80 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 64.00 | 61.10 | 65.10 |
+
+## mx10_clock
+
+**MSX (Casio MX-10): clock straight from the video chip on 100 kohm into the CLK pad.** The TMS9118's CPU clock output goes to the CPU's pin by a wire across the board, with a 100 kohm resistor to +5 V that lifts nothing; the gate array and a 74LS08 input (which makes the slot's clock) are on the same net. The high level is what the NMOS output gives. At 3.58 MHz into the chip's CLK pad with 15 pF and 25 pF more.
+
+Circuit: MX-10 schematic redrawn from a board by Daniel Padilla, 2020 (VDP pin 38, RCLK 100K, CPU pin 6, U1 pin 31, U4B pin 4); no Casio drawing was found. The video chip's output is a model
+
+The video chip's NMOS output with nothing to lift it: is its high level enough for the pad? Yes: the pin swings from 0 V to 1.2 V under the supply (3.3 to 4.3 V) and the Schmitt pad gives one core clock per edge, its high half 126 to 135 ns of 279. The output's high level is the model's.
+
+![the circuit simulated](mx10_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.00 / 3.78 | 0.00 / 3.28 | 0.00 / 4.28 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 60.00 | 60.10 | 59.90 |
+| core clock low / high, ns of 279 (as drawn) | 149 / 131 | 154 / 126 | 144 / 135 |
+
+## mx10_wait
+
+**MSX (Casio MX-10): the wait state of every opcode fetch: WAIT on 2 kohm, through a 74LS08.** The gate array's WAIT pin and the slot's share a line on a 2 kohm pull-up; a 74LS08 section with both inputs on that line drives the CPU's pin, so the pad sees a gate's edge and not the pull-up's. With the YM5214's two flip-flops taken for the gate array. Slot empty (25 pF) and full (45 pF).
+
+Circuit: MX-10 schematic redrawn from a board by Daniel Padilla, 2020 (U1 HG61H06 pin 7, R_LS8 2K, U4D 74LS08); the wait generator is the YM5214's from Yamaha's Technical Summary, an assumption for the gate array
+
+WAIT reaches the CPU through a 74LS08 after the 2 kΩ line: one wait state? Yes: one wait state, with 75 to 88 ns to spare. The pad sees the gate's edge, not the pull-up's.
+
+![the circuit simulated](mx10_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (slot empty, 25 pF) | 2 | 2 (clean), -0.03 .. 5.10 | 2 (clean), -0.03 .. 4.62 | 2 (clean), -0.02 .. 5.58 |
+| one wait state and no more (slot empty, 25 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (slot full, 45 pF) | 2 | 2 (clean), -0.03 .. 5.10 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.58 |
+| one wait state and no more (slot full, 45 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (slot empty, 25 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slot empty, 25 pF) | 86.40 | 86.10 | 87.60 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slot empty, 25 pF) | 19.90 | 23.20 | 17.40 |
+| WAIT is low at the pad's core side when T2's falling edge looks (slot full, 45 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slot full, 45 pF) | 76.30 | 74.50 | 78.60 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slot full, 45 pF) | 32.10 | 37.50 | 28.10 |
+
+## nms8245_clock
+
+**MSX2 (Philips NMS 8245): clock from the S-3527 through R82 and R2 into the CLK pad.** The V9938's CPU clock (21.328 MHz by six) goes into the S-3527 MSX-Engine, whose clock buffer drives the CPU's pin through R82 and R2, 47 ohm each, with no pull-up and nothing else on the net; the cartridge slots get their own copy through two 74LS04s. At 3.55 MHz, with a hold, into the chip's CLK pad and 15 pF.
+
+Circuit: Philips NMS 8245 service manual, sheets CS 11 836 to 838 (U11 S-3527 pin 29, R82 47R, R2 47R); the S-3527's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken
+
+One core clock per edge from the S-3527 through 94 Ω, with no pull-up? Yes: rail to rail, 6 to 9 ns rise.
+
+![the circuit simulated](nms8245_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock, seven periods and a hold (weak S-3527) | 12 | 12 (clean), -0.03 .. 5.09 | 12 (clean), -0.03 .. 4.61 | 12 (clean), -0.02 .. 5.56 |
+| core clock, seven periods and a hold (strong S-3527) | 12 | 12 (clean), -0.03 .. 5.09 | 12 (clean), -0.03 .. 4.61 | 12 (clean), -0.02 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (weak S-3527) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (weak S-3527) | 9.10 | 9.10 | 9.00 |
+| core clock low / high, ns of 281 (weak S-3527) | 137 / 144 | 137 / 144 | 137 / 145 |
+| CLK pin low / high, V (strong S-3527) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (strong S-3527) | 5.70 | 5.70 | 5.70 |
+| core clock low / high, ns of 281 (strong S-3527) | 139 / 143 | 139 / 143 | 138 / 143 |
+
+## nms8245_fdc_write
+
+**MSX2 (Philips NMS 8245): floppy controller U8 written by the CPU's own WR.** No gate, decoder or latch outside the two custom chips sees a CPU strobe on this board. The parts that take data on the CPU's own WR are the WD2793 floppy controller and the RP5C01 clock chip: RD and WR go to them straight from the CPU's pins, with chip selects from the gate array. The 2793 takes the data bus on WR's rising edge and wants it held the longest. At 3.55 MHz, with the data bus on its eight 4.7 kohm pull-ups: how long is the data still there after WR has risen, against 70 ns?
+
+Circuit: Philips NMS 8245 service manual, sheet CS 11 837 (U8 2793 pins 2 and 4, R85 to R92 4k7); 70 ns is the FD179X-02 datasheet's data hold after WE, taken for the 2793; bus capacitances are assumptions
+
+The floppy controller takes the bus as the CPU's WR rises: is the data still there for the 70 ns it asks? Yes: for 128 to 131 ns after WR has risen.
+
+![the circuit simulated](nms8245_fdc_write.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past WR's rising edge at the 2793 for the 70 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past WR's rising edge at the 2793 for the 70 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WR rises after the CLK pin's falling edge, ns (a 0 written) | 18.60 | 28.80 | 14.10 |
+| data pin still at its level after WR's rising edge for, ns (a 0 written) | 130.30 | 128.20 | 130.80 |
+| WR rises after the CLK pin's falling edge, ns (a 1 written) | 18.60 | 28.80 | 14.10 |
+| data pin still at its level after WR's rising edge for, ns (a 1 written) | 130.40 | 128.30 | 130.80 |
+
+## fsa1_clock
+
+**MSX2 (Panasonic FS-A1): clock from a 74LS367 with R18 270 ohm and C61 100 pF into the CLK pad.** The V9938's CPU clock is buffered by two sections of IC9, a 74LS367: one drives the MSX-Engine, the slots and the video encoder, the other the CPU alone, with R18 270 ohm to +5 V and C61 100 pF to ground at the CPU's pin. At 3.58 MHz into the chip's CLK pad: the levels, the edges, and one core clock per edge?
+
+Circuit: FS-A1 schematic redrawn from a board by BABAX, rev. 01a, 2015 (IC9 74LS367 pin 11, R18 270R, C61 100 pF); no Matsushita drawing was found. The LS output is a model
+
+A 74LS367 with 270 Ω up and 100 pF down at the pin: one core clock per edge? Yes: 0.5 to 0.6 V low, within 0.1 V of the supply high. The resistor and the 100 pF make the rising edge, and the two halves stay within 7 ns of each other.
+
+![the circuit simulated](fsa1_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.60 | 6 (clean), -0.02 .. 5.55 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.57 / 4.96 | 0.52 / 4.46 | 0.63 / 5.46 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 54.80 | 56.60 | 53.00 |
+| core clock low / high, ns of 279 (as drawn) | 137 / 142 | 139 / 141 | 136 / 143 |
+
+## fsa1_wait
+
+**MSX2 (Panasonic FS-A1): the wait state of every opcode fetch: WAIT on R29 1.5 kohm.** The S1985 MSX-Engine pulls WAIT low for one clock in every opcode fetch and lets it go onto R29 1.5 kohm, on a line shared with two cartridge slots. What is inside the S1985 is not published: the two flip-flops Yamaha draws for its earlier YM5214 are taken, which let WAIT go after the wait state's rising edge. The chip then has half a clock, 140 ns, to see it high. Slots empty (30 pF) and full (60 pF).
+
+Circuit: FS-A1 schematic redrawn from a board by BABAX, rev. 01a, 2015 (S1985 pin 38, R29 1.5k, slot pin 7); the wait generator is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985
+
+WAIT is let go onto 1.5 kΩ after the wait state's rising edge: is it high again when the next falling edge looks? Yes: one wait state, with 80 to 96 ns to spare. What the S1985 does inside is taken from Yamaha's earlier chip.
+
+![the circuit simulated](fsa1_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (slots empty, 30 pF) | 2 | 2 (clean), -0.02 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.01 .. 5.56 |
+| one wait state and no more (slots empty, 30 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (slots full, 60 pF) | 2 | 2 (clean), -0.02 .. 5.08 | 2 (clean), -0.03 .. 4.60 | 2 (clean), -0.01 .. 5.55 |
+| one wait state and no more (slots full, 60 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF) | 95.50 | 96.00 | 96.30 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF) | 18.30 | 21.30 | 16.00 |
+| WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF) | 80.80 | 80.10 | 82.70 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF) | 33.40 | 39.00 | 29.20 |
+
+## hbf1xd_clock
+
+**MSX2 (Sony HB-F1XD): clock straight from the V9938 on R59 680 ohm into the CLK pad.** Sony wires the V9938's CPU clock output to the CPU's pin with no buffer: R59 680 ohm to +5 V lifts its high level, and the same net feeds the S1985, the speed-control gate array, the video hybrid and a 74LS08 input with C36 56 pF (the slots' clock is made there). An NMOS output pulls down hard and up weakly: the rising edge ends on the resistor. Sony's sheet prints 4.1 V peak to peak at the test point. At 3.58 MHz into the chip's CLK pad with 15 pF and 80 pF more for the rest of the net.
+
+Circuit: Sony HB-F1XD service manual, main schematic (IC22 V9938 pin 8, R59 680R, C36 56 pF, IC23 pin 6); the V9938's output is a model
+
+The V9938's NMOS output with 680 Ω up and no buffer: one core clock per edge? Yes, lopsided: 0.4 to 0.5 V low, 0.4 V under the supply high (4.1 V peak to peak, as Sony's sheet prints), and a rising edge that is the resistor's. The core's low half is 104 to 122 ns of 279, its high half 158 to 176.
+
+![the circuit simulated](hbf1xd_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.07 | 6 (clean), -0.03 .. 4.60 | 6 (clean), -0.02 .. 5.54 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.45 / 4.59 | 0.40 / 4.11 | 0.51 / 5.07 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 85.60 | 87.30 | 84.00 |
+| core clock low / high, ns of 279 (as drawn) | 113 / 166 | 122 / 158 | 104 / 176 |
+
+## hbf1xd_wait
+
+**MSX2 (Sony HB-F1XD): the wait state of every opcode fetch: WAIT on 4.7 kohm.** As on the FS-A1, the S1985 pulls WAIT low for one clock in every opcode fetch, but here the line rests on one 4.7 kohm of the resistor network RB3 and is shared with two cartridge slots. With the YM5214's two flip-flops taken for the S1985, WAIT is let go after the wait state's rising edge and has half a clock, 140 ns, to rise through the pad's threshold on 4.7 kohm. Slots empty (30 pF) and full (60 pF).
+
+Circuit: Sony HB-F1XD service manual, main schematic (IC28 S1985 pin 38, RB3 4.7k, slot pin 7); the wait generator is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985
+
+Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has? Yes with the slots empty (30 pF): 52 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left; past that a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses.
+
+![the circuit simulated](hbf1xd_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (slots empty, 30 pF) | 2 | 2 (clean), -0.02 .. 5.09 | 2 (clean), -0.02 .. 4.60 | 2 (clean), -0.01 .. 5.57 |
+| one wait state and no more (slots empty, 30 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (slots full, 60 pF) | 2 | 2 (clean), -0.01 .. 5.08 | 2 (clean), -0.02 .. 4.60 | 2 (clean), -0.01 .. 5.55 |
+| one wait state and no more (slots full, 60 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF) | 54.80 | 52.30 | 58.50 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF) | 57.20 | 66.90 | 50.00 |
+| WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF) | 7.20 | 1.50 | 14.00 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF) | 104.70 | 122.20 | 91.60 |
+
+## sv328_clock
+
+**Spectravideo SV-328: clock from a 7406 with R1 220 ohm into the CLK pad.** The video chip's 3.58 MHz passes a 74LS04 and then a 7406, an open-collector inverter, to the CPU's pin; R1 220 ohm to +5 V is the only thing that lifts it, and nothing else is on the net. The board's own flip-flops are clocked from the 74LS04 side, a 7406 ahead of the CPU. Into the chip's CLK pad with 15 pF and 5 pF more.
+
+Circuit: Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, March 1984, sheet 1 (IC23 74LS04 pins 3-4, IC29 7406 pins 3-4, R1 220R). The 7406's output is a model: 12 ohm to ground after 15 ns
+
+An open-collector 7406 and 220 Ω make the clock: one core clock per edge? Yes: 0.2 to 0.3 V to the supply, 13 ns rise; the high half is 135 to 136 ns of 279.
+
+![the circuit simulated](sv328_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.62 | 6 (clean), -0.02 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.26 / 5.00 | 0.23 / 4.50 | 0.28 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 13.30 | 13.30 | 13.20 |
+| core clock low / high, ns of 279 (as drawn) | 143 / 136 | 144 / 135 | 143 / 136 |
+
+## sv328_m1_wait
+
+**Spectravideo SV-328: the wait state of every opcode fetch: IC19 straight onto WAIT.** Spectravideo builds in a 74LS74 what Yamaha later put inside the MSX's chips: the first flip-flop takes M1, straight from the CPU's pin, on a rising clock edge and its output is the CPU's WAIT pin, with no pull-up; the second follows a clock later and presets the first. Both are clocked by the 74LS04's output, which is ahead of the CPU's own clock by the 7406 and the rise on R1: the flip-flop looks at M1 before the CPU's edge that changes it. With that lead at 15 ns and at 35 ns: WAIT must be low when T2's falling edge looks and high again when the next one does.
+
+Circuit: Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, sheet 1 (IC19 74LS74, IC23 pin 6, CPU pins 24 and 27; the external WAIT line with R4 3.3k is taken as idle); the chip looks at WAIT where it looks at NMI
+
+The wait flip-flops are clocked ahead of the CPU and look at M1 straight from its pin: one wait state in every opcode fetch? Yes: one wait state, with 127 to 150 ns to spare, whether the flip-flops' clock leads the CPU's by 15 or by 35 ns. WAIT comes from a totem-pole output: the pin rises from 0.8 to 2.0 V in 2 ns.
+
+![the circuit simulated](sv328_m1_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (clock 15 ns ahead) | 2 | 2 (clean), -0.03 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.57 |
+| one wait state and no more (clock 15 ns ahead) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (clock 35 ns ahead) | 2 | 2 (clean), -0.03 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.57 |
+| one wait state and no more (clock 35 ns ahead) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (clock 15 ns ahead) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (clock 15 ns ahead) | 127.80 | 129.70 | 127.10 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (clock 15 ns ahead) | 1.90 | 2.30 | 1.60 |
+| WAIT is low at the pad's core side when T2's falling edge looks (clock 35 ns ahead) | yes | yes | yes |
+| WAIT is high at the core side before the next falling edge looks, by ns (clock 35 ns ahead) | 147.80 | 149.70 | 147.10 |
+| WAIT pin rises from 0.8 to 2.0 V in, ns (clock 35 ns ahead) | 1.90 | 2.30 | 1.60 |
+
+## sv328_vdp_write
+
+**Spectravideo SV-328: the video chip's write strobe: made from IORQ alone, four gates late.** The I/O decoder IC21 (74LS138) is enabled by IORQ (inverted, then gated with M1) and the address; neither RD nor WR goes into it. The video chip's CSW is its output through one more gate, so a write ends when IORQ has passed a 74LS04, a 74LS00, the 74LS138 and a 74LS08, all at their slowest (15, 15, 26 and 15 ns), and the TMS9918A takes the bus on that edge. The sound chip's BDIR and the 8255's WR are made the same way. At 3.58 MHz: how long is the data still there after CSW has risen, against 30 ns?
+
+Circuit: Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, sheet 2 (IC23, IC24, IC21 74LS138, IC30 74LS08, VDP pin 14); on the drawing the gate of M1 and IORQ is lettered twice and one input is unclear. 30 ns is taken as the video chip's data hold; bus capacitances are assumptions
+
+The video chip's write strobe is IORQ through four gates, with no WR in it: is the data still on the bus when CSW rises? Yes: for 52 to 56 ns after CSW with every gate at its slowest, against the 30 ns taken as the video chip's need.
+
+![the circuit simulated](sv328_vdp_write.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past CSW for the 30 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past CSW for the 30 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CSW rises after the CLK pin's falling edge, ns (a 0 written) | 93.30 | 104.20 | 88.20 |
+| data pin still at its level after CSW for, ns (a 0 written) | 54.70 | 51.90 | 55.70 |
+| CSW rises after the CLK pin's falling edge, ns (a 1 written) | 93.30 | 104.20 | 88.20 |
+| data pin still at its level after CSW for, ns (a 1 written) | 54.80 | 52.00 | 55.70 |
 
 ## cpc464_expansion_line
 
@@ -767,6 +1350,96 @@ The latch is clocked three gates after the write ends: is the data still there? 
 | data pin still at its level after the latch's clock for, ns (a 0 written) | 208.00 | 205.10 | 209.20 |
 | latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 82.00 | 93.10 | 76.80 |
 | data pin still at its level after the latch's clock for, ns (a 1 written) | 208.10 | 205.20 | 209.20 |
+
+## h89_clock
+
+**Heathkit H89: clock from a 7492 with R503 330 ohm into the CLK pad.** 12.288 MHz is divided by six in U502, a 7492, whose last output is the CPU's clock with R503 330 ohm to +5 V and nothing in series. The same net goes back into the counter's other input, clocks four flip-flops on the board and leaves it on pin 13 of the three I/O card connectors. At 2.048 MHz into the chip's CLK pad with 15 pF and 30 pF more.
+
+Circuit: Zenith Data Systems Z-89/90 schematic, part 3 of 3 (595-2600-03), 1981: CPU logic board (U502 443-34 pin 8, R503 330). A standard TTL output is a model: 20 ohm low, 120 ohm from a diode drop under the supply high
+
+A 7492 with 330 Ω to +5 V drives the CPU, four flip-flops and three card connectors: one core clock per edge? Yes: 0.3 V to the supply, 34 to 36 ns rise with 45 pF on the net, the halves within 5 ns of each other.
+
+![the circuit simulated](h89_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.02 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.31 / 5.00 | 0.28 / 4.50 | 0.34 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 35.00 | 36.30 | 33.70 |
+| core clock low / high, ns of 488 (as drawn) | 246 / 242 | 247 / 242 | 245 / 243 |
+
+## h89_nmi_decoder
+
+**Heathkit H89: NMI from the I/O decoder PROM as an interrupt acknowledge ends.** The H89 traps the ports of the older H8 by pulling NMI: an output of the I/O decoder PROM U550, on a 1 kohm pull-up, goes straight to the CPU's NMI pin. The PROM is enabled by IORQ low and M1 high, with no RD or WR and no flip-flop. In an interrupt acknowledge IORQ is low with M1 low, and both rise from one clock edge. If M1 were seen high while IORQ is still seen low the PROM would answer for a moment, with the address latches still holding the program counter, and NMI takes an edge. The board has M1 pass one gate more than IORQ on the way (U562D, a 74LS132). M1's pad at its earliest, IORQ's at its latest; with typical parts (the buffer 12 ns, the 74LS132 15 ns, the PROM 20 ns) and with a fast 74LS132 and PROM (8 and 10 ns).
+
+Circuit: Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 443-824 74LS241, U562D, U550 444-61 pins 15, 16 and 7, RP513 1k, CPU pin 17). The PROM's contents are not on the drawing: it is taken to answer; its type and the gates without a part number are read from their symbols
+
+The PROM that pulls NMI is enabled by IORQ low and M1 high, and both rise together as an interrupt acknowledge ends: does NMI see an edge? No. M1 passes one gate more on the way: IORQ has left the PROM 13 to 15 ns before M1 arrives with typical parts, 6 to 8 ns before with a fast 74LS132. The NMI pin stays on its pull-up.
+
+![the circuit simulated](h89_nmi_decoder.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| NMI pad's core side (typical parts) | 0 | 0 (clean), 5.00 .. 5.00 | 0 (clean), 4.50 .. 4.50 | 0 (clean), 5.50 .. 5.50 |
+| NMI pad's core side (fast 74LS132 and PROM) | 0 | 0 (clean), 5.00 .. 5.00 | 0 (clean), 4.50 .. 4.50 | 0 (clean), 5.50 .. 5.50 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| IORQ has left the PROM before M1 arrives there, by ns (typical parts) | 14.00 | 13.00 | 14.50 |
+| NMI pin, lowest, V (typical parts) | 5.00 | 4.49 | 5.50 |
+| IORQ has left the PROM before M1 arrives there, by ns (fast 74LS132 and PROM) | 7.20 | 6.30 | 7.60 |
+| NMI pin, lowest, V (fast 74LS132 and PROM) | 5.00 | 4.49 | 5.50 |
+
+## h89_write_enable
+
+**Heathkit H89: the RAM's write enable from a PROM that sees RD but not WR.** The memory decoder PROM U517 makes the RAM's RAS and its write enable, and WR is not among its inputs: it sees RD and RFSH, and is enabled by MREQ. Whenever it is enabled and RD is not low it calls the cycle a write. So RD must be at the PROM before MREQ enables it and must still be there when MREQ shuts it. For the first the board delays MREQ's falling edge with R513 150 ohm and C554 270 pF between two 74LS132 gates. For the second nothing is added: RD's rising edge reaches the PROM through one buffer (12 ns) while MREQ's passes the two gates (30 ns), and the board leans on the PROM answering an address more slowly than it lets go (45 against 20 ns, taken from a 74S471's typical figures). As a read begins, with RD's pad at its latest and MREQ's at its earliest; as it ends, the other way round. The write enable, on 1 kohm and the 24 RAM chips, should not move.
+
+Circuit: Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 74LS241, U562A and B, R513 150, C554 270 pF, U517 444-66 pins 5, 15 and 14, RP507 1k). The PROM's contents are not on the drawing: that it answers "write" for RD high follows from WR not being wired; its type and delays are assumptions; the Schmitt gates have one threshold here
+
+The RAM's write enable comes from a PROM that takes any cycle without RD for a write: does it move as a read begins or ends? No. As a read begins RD is at the PROM 44 to 56 ns before the delayed MREQ. As it ends RD's edge is there 19 ns before MREQ's, inside the 25 ns the PROM is taken to forgive, and the write enable dips 0.1 V. That margin is the board's own and rests on an assumed PROM; the chip's pins take 1 to 2 ns of it, RD rising that much before MREQ at worst.
+
+![the circuit simulated](h89_write_enable.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| the RAM's write enable (a read begins) | 0 | 0 (clean), 5.00 .. 5.00 | 0 (clean), 4.50 .. 4.50 | 0 (clean), 5.50 .. 5.50 |
+| the RAM's write enable (a read ends) | 0 | 0 (clean), 4.91 .. 5.00 | 0 (clean), 4.41 .. 4.50 | 0 (clean), 5.40 .. 5.50 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RD at the pin after MREQ, ns; negative: before (a read begins) | 0.10 | 0.20 | 0.00 |
+| RD's edge is at the PROM before MREQ's, by ns (a read begins) | 49.10 | 55.90 | 44.30 |
+| write enable, lowest, V (a read begins) | 5.00 | 4.50 | 5.50 |
+| RD at the pin after MREQ, ns; negative: before (a read ends) | -1.00 | -1.80 | -0.70 |
+| RD's edge is at the PROM before MREQ's, by ns (a read ends) | 19.20 | 19.50 | 19.20 |
+| write enable, lowest, V (a read ends) | 4.91 | 4.41 | 5.40 |
+
+## h89_gp_latch
+
+**Heathkit H89: the general purpose port's latch clocked by the end of an OUT.** U552 (74LS273) at port F2h holds the ROM disable, the single step enable and the 2 ms interrupt enable. Its clock is WR, through the control buffer and a 74LS32 with the PROM's select, and it takes the data bus, straight from the CPU's pins, on the rising edge: both gates at their slowest (18 and 22 ns). At 2.048 MHz: how long is the data still there?
+
+Circuit: Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 74LS241, U553B, U552 443-805 74LS273 pin 11); 5 ns is taken as the latch's need; bus capacitances are assumptions
+
+The port latch is clocked by WR through a buffer and a 74LS32 as an OUT ends: is the data still there? Yes: for 189 to 192 ns after the latch's clock; 5 ns is taken as its need.
+
+![the circuit simulated](h89_gp_latch.circuit.svg)
+
+![h89_gp_latch](h89_gp_latch.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 61.00 | 71.80 | 56.10 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 191.40 | 188.70 | 192.30 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 61.00 | 71.80 | 56.10 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 191.50 | 188.80 | 192.30 |
 
 ## abc80_clock
 
@@ -870,6 +1543,226 @@ The sound latch is clocked by a decode of IORQ and WR as the write ends: is the 
 | latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 37.70 | 48.10 | 33.00 |
 | data pin still at its level after the latch's clock for, ns (a 1 written) | 137.60 | 135.30 | 138.20 |
 
+## mz80k_clock
+
+**Sharp MZ-80K: clock from a 74LS244 with R43 330 ohm into the CLK pad.** The 8 MHz crystal is divided by four in a 74LS93 and buffered by a section of IC35, the 74LS244 that also buffers every control output of the CPU; R43 330 ohm to +5 V lifts the high level, and the same net clocks the RAM's multiplexer flip-flop. At 2 MHz into the chip's CLK pad with 15 pF and 10 pF more.
+
+Circuit: Sharp MZ-80K service manual, circuit diagrams (1) and (5) of the CPU board (IC35 74LS244 pin 9, R43 330R, IC55 pin 11); the LS output is a model
+
+A 74LS244 with a 330 Ω pull-up at 2 MHz: one core clock per edge? Yes: 0.4 to 0.5 V to the supply, equal halves.
+
+![the circuit simulated](mz80k_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.48 / 5.00 | 0.43 / 4.50 | 0.53 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 18.20 | 18.80 | 17.50 |
+| core clock low / high, ns of 500 (as drawn) | 250 / 250 | 250 / 250 | 250 / 250 |
+
+## mz80k_ram_strobes
+
+**Sharp MZ-80K: RAS of three RAM banks, the multiplexer flip-flop and CAS through an opcode fetch.** Every control output of the CPU passes IC35 (74LS244) first. RAS of each bank of eight 4116s is a 74LS02: low when its bank is addressed (MREQ enables a 74154, a 74LS20 gathers the bank's blocks) or when IC52 says refresh, which is another 74LS02 of RFSH and MREQ. The address multiplexers' select and, through them and two inverters, the one CAS of all 24 chips come from IC55 (74LS74): it takes MREQ on the CPU clock's rising edge and is cleared by RFSH. When an opcode read ends MREQ rises and RFSH falls on one clock edge, both through IC35: if RFSH got to IC52 first, all three banks would see a RAS pulse. One fetch from the first bank at 2 MHz, with IC35's sections alike (12 ns) and with MREQ's slow and RFSH's fast (18 and 8 ns). RAS of the addressed bank should switch with MREQ's edges, RAS of another bank once down and up for the refresh, CAS once down and up.
+
+Circuit: Sharp MZ-80K service manual, circuit diagrams (1) to (4) of the CPU board (IC35 74LS244, IC47 74154, 74LS20s, IC52 74LS02, IC54 74LS04, IC55 74LS74, IC53 and IC56 74S157; 4116 x 24). Gate delays are datasheet typicals; the address decode is taken as settled before MREQ
+
+MREQ rises and RFSH falls on one clock edge, both through one buffer chip: a RAS pulse on all three RAM banks after an opcode read? No. With the buffer's sections alike RFSH reaches the refresh gate 1 to 2 ns after MREQ has left it; with MREQ's section slow and RFSH's fast the two overlap by 8 to 9 ns, less than the gate's own delay, and nothing comes out. RAS, the select and CAS switch as often as they should; the row address is held 180 to 198 ns.
+
+![the circuit simulated](mz80k_ram_strobes.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RAS of the addressed bank (IC35's sections alike) | 5 | 5 (clean), 0.00 .. 4.11 | 5 (clean), 0.00 .. 3.67 | 5 (clean), 0.00 .. 4.56 |
+| RAS of another bank (IC35's sections alike) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| CAS (IC35's sections alike) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| RAS of the addressed bank (MREQ's section slow, RFSH's fast) | 5 | 5 (clean), 0.00 .. 4.11 | 5 (clean), 0.00 .. 3.67 | 5 (clean), 0.00 .. 4.56 |
+| RAS of another bank (MREQ's section slow, RFSH's fast) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+| CAS (MREQ's section slow, RFSH's fast) | 2 | 2 (clean), 0.00 .. 4.11 | 2 (clean), 0.00 .. 3.67 | 2 (clean), 0.00 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RFSH reaches the refresh gate after MREQ has left it by, ns; negative: both are there (IC35's sections alike) | 1.00 | 1.80 | 0.80 |
+| RAS of another bank as the opcode read ends, lowest, V (IC35's sections alike) | 4.11 | 3.67 | 4.56 |
+| row address held after RAS for, ns (IC35's sections alike) | 194.60 | 185.40 | 198.40 |
+| CAS falls after the address select, ns (IC35's sections alike) | 35.30 | 34.30 | 36.20 |
+| RFSH reaches the refresh gate after MREQ has left it by, ns; negative: both are there (MREQ's section slow, RFSH's fast) | -9.00 | -8.40 | -9.30 |
+| RAS of another bank as the opcode read ends, lowest, V (MREQ's section slow, RFSH's fast) | 4.11 | 3.67 | 4.56 |
+| row address held after RAS for, ns (MREQ's section slow, RFSH's fast) | 188.70 | 179.60 | 192.50 |
+| CAS falls after the address select, ns (MREQ's section slow, RFSH's fast) | 35.30 | 34.30 | 36.20 |
+
+## mz80k_vram_write
+
+**Sharp MZ-80K: the end of a write to the video RAM: write enable against the address switch.** The video RAM (two 2114s) is always selected. Its address comes through three 74LS157s whose select is the D000 block's chip select itself, from the 74154 that MREQ enables: while the CPU addresses the block they pass its address, otherwise the display counters. The write enable is that select or WR, a 74LS02 and a 74LS04. When a write ends WR and MREQ rise on one clock edge, both through IC35: the write enable must be gone before the multiplexers turn the address back to the display, or the byte also lands where the beam is. With the pins as timed, and with MREQ at its earliest and WR at its latest: the 2114 wants its address held until the write enable is high.
+
+Circuit: Sharp MZ-80K service manual, circuit diagrams (4) and (6) of the CPU board (IC47 74154 output 13, IC23 74LS02, IC21 74LS04, IC38 to IC40 74LS157, IC41 and IC42 2114). Gate delays are datasheet typicals
+
+WR and MREQ rise on one clock edge; one ends the write, the other turns the video RAM's address back to the display: which wins? The write enable, by 3 to 8 ns: it is high 54 to 71 ns after the clock edge and the address moves after that. The margin is the board's own, two gates against three; the chip's worst pin order takes 1 ns of it.
+
+![the circuit simulated](mz80k_vram_write.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| write enable (pins as timed) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.13 | 1 (clean), 0.00 .. 4.13 |
+| address held until the write enable is high (pins as timed) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| write enable (MREQ earliest, WR latest) | 1 | 1 (clean), 0.00 .. 3.63 | 1 (clean), 0.00 .. 3.13 | 1 (clean), 0.00 .. 4.13 |
+| address held until the write enable is high (MREQ earliest, WR latest) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| write enable high after the CLK pin's falling edge, ns (pins as timed) | 59.50 | 70.20 | 54.20 |
+| address still the CPU's after the write enable is high for, ns (pins as timed) | 6.40 | 4.50 | 7.70 |
+| write enable high after the CLK pin's falling edge, ns (MREQ earliest, WR latest) | 59.80 | 70.80 | 54.50 |
+| address still the CPU's after the write enable is high for, ns (MREQ earliest, WR latest) | 5.80 | 3.40 | 7.30 |
+
+Sharp left this to the gates: two after WR against the 74154 and a multiplexer after MREQ. With typical parts the write enable, which carries the board's heaviest load, is high 3 to 8 ns before the address moves; a slow 74LS02 and a fast 74154 would use that up, whatever the CPU. An NMOS Z80A promises WR high within 80 ns of the clock edge and MREQ within 85 ns, with no order between them. The chip's two pins leave within a nanosecond of each other, and its worst order takes 1 ns of the margin away.
+
+## sms_clock
+
+**Sega Master System: clock straight from the video chip into the CLK pad.** The 315-5124 video chip's clock output is wired to the CPU's pin with nothing between: no resistor, no pull-up, no buffer. The same net runs on to pin 47 of the cartridge and the expansion connector. At 3.55 MHz, with a hold, into the chip's CLK pad with 15 pF and 20 pF more for the two connectors.
+
+Circuit: Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 (IC5 315-5124 pin 34 to IC1 pin 6, CN3 and CN4 pin 47); the video chip's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken; the manual's test page shows a 5 V square wave there
+
+One core clock per edge from the video chip, wired straight to the pin? Yes: rail to rail, 4 to 11 ns rise, whether the video chip's output is taken weak or strong.
+
+![the circuit simulated](sms_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock, seven periods and a hold (weak video chip) | 12 | 12 (clean), -0.03 .. 5.09 | 12 (clean), -0.03 .. 4.61 | 12 (clean), -0.02 .. 5.55 |
+| core clock, seven periods and a hold (strong video chip) | 12 | 12 (clean), -0.03 .. 5.09 | 12 (clean), -0.03 .. 4.62 | 12 (clean), -0.03 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (weak video chip) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (weak video chip) | 10.50 | 10.60 | 10.50 |
+| core clock low / high, ns of 282 (weak video chip) | 137 / 145 | 137 / 145 | 136 / 146 |
+| CLK pin low / high, V (strong video chip) | 0.00 / 5.00 | 0.00 / 4.50 | 0.00 / 5.50 |
+| CLK rise 10-90 %, ns (strong video chip) | 4.10 | 4.10 | 4.10 |
+| core clock low / high, ns of 282 (strong video chip) | 140 / 142 | 140 / 142 | 139 / 143 |
+
+## sms_reset
+
+**Sega Master System: RESET on a bare 100 kohm and 10 uF.** The Master System has no reset gate: R130 100 kohm to +5 V with a diode across it and C131 10 uF to ground are the whole circuit, and the node goes to the CPU, the video chip, the I/O chip and both connectors. The CPU's pin sees a ramp with a time constant of a second, about 2.5 V a second where it crosses the threshold, while the clock is already running. The chip's RESET pad is a Schmitt trigger (in_s). A ramp from 0.2 V to 0.2 V under the supply, in 20 us so that it can be simulated, with a 3.55 MHz sine of 0.3 V peak to peak between the board and the pad the whole time: the pad's core side should rise once. An input that switches back takes hysteresis smaller than the noise, however slow the ramp, so the short ramp asks the same question as the long one.
+
+Circuit: Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 and its parts list (R130 100k, C131 10 uF, D100 1SS133); the noise is an assumption
+
+RESET is a bare 100 kΩ and 10 µF, a ramp of a second with the clock running: does the pad's core side rise once? Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 9 times on the same ramp: this board needs the Schmitt pad the chip has.
+
+![the circuit simulated](sms_reset.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RESET pad's core side while the reset capacitor charges | 1 | 1 (clean), -0.02 .. 5.01 | 1 (clean), -0.03 .. 4.50 | 1 (clean), -0.01 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RESET level where the core side rises, V | 1.59 | 1.55 | 1.66 |
+| the core side switches, times | 1 | 1 | 1 |
+| with a plain input pad (in_c) in its place, times | 9 | 9 | 9 |
+
+## sms_ram_refresh
+
+**Sega Master System: RFSH straight to the work RAM's refresh pin, against MREQ.** The work RAM IC3 is a uPD4168, a dynamic RAM that looks static: it refreshes itself when its RFSH pin is pulsed while it is not selected. That pin is the CPU's RFSH pin, direct (the parts list has C125 180 pF on it, a note on the drawing says it is not fitted). The RAM's chip enable is MREQ decoded through two custom chips in a row, the video chip and the I/O chip. When an opcode read from RAM ends, MREQ rises and RFSH falls on one clock edge: the enable must be gone before the refresh pulse starts. One fetch at 3.55 MHz, with and without C125: RFSH at the RAM should switch once per edge, and the figure is how long after MREQ's rise at the CPU's pin the RAM sees RFSH low.
+
+Circuit: Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 (IC3 uPD4168 pin 1 RFSH, pin 20 CE from IC4 315-5216 pin 2, CSRAM from IC5 315-5124 pin 15; C125). The two custom chips' delays are not published
+
+The work RAM refreshes itself on the CPU's RFSH, and must not be selected then: how soon after MREQ does RFSH come? Sooner than from an NMOS Z80: RFSH is low at the RAM 2 ns after MREQ is high at the pin, and 25 to 57 ns after it with C125 (180 pF) fitted. Each edge is clean. Whether the RAM's enable is gone by then is up to two custom chips whose delays are not published: the first thing to check on a board.
+
+![the circuit simulated](sms_ram_refresh.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RFSH at the RAM (C125 not fitted) | 2 | 2 (clean), -0.01 .. 5.01 | 2 (clean), -0.01 .. 4.51 | 2 (clean), -0.01 .. 5.51 |
+| RFSH at the RAM (C125 180 pF fitted) | 2 | 2 (clean), -0.00 .. 5.00 | 2 (clean), -0.00 .. 4.50 | 2 (clean), -0.00 .. 5.50 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RFSH is low at the RAM after MREQ is high at the CPU's pin by, ns (C125 not fitted) | 1.70 | 2.10 | 1.50 |
+| RFSH's fall from 2.0 to 0.8 V, ns (C125 not fitted) | 2.10 | 3.90 | 1.40 |
+| RFSH is low at the RAM after MREQ is high at the CPU's pin by, ns (C125 180 pF fitted) | 35.30 | 57.10 | 24.80 |
+| RFSH's fall from 2.0 to 0.8 V, ns (C125 180 pF fitted) | 13.80 | 24.70 | 8.80 |
+
+The margin here is not the chip's to give. An NMOS Z80A promises MREQ high within 85 ns of the clock edge and RFSH low within 130 ns, with no minimum and no order; in practice its RFSH is the later of the two by some tens of nanoseconds, and that is the time the two custom chips have to take the RAM's enable away. This chip's RFSH is low at the RAM 2 ns after MREQ is high at its pin. If the enable takes longer than that through the video chip and the I/O chip, which is likely, RFSH falls while the RAM is still selected. Whether a uPD4168 then skips that refresh, or disturbs the read that is ending (the opcode is taken on that same clock edge, so the read is over), is for its datasheet and a board to say: it is the first thing to check on a Master System. C125 looks like Sega's own answer to the same question: with its 180 pF on the pin, this chip's RFSH is low at the RAM 25 to 57 ns after MREQ is high, and falls in 9 to 25 ns. A board without C125 can be given one.
+
+## coleco_clock
+
+**ColecoVision: clock from a 74LS74 with a PNP pull-up and R60 47 ohm into the CLK pad.** 7.16 MHz is halved in U8, a 74LS74. Its Q output alone would stop near 3.5 V, so Coleco adds Q2, a PNP transistor from +5 V to the same node, switched on by the flip-flop's other output through R13 1.1 kohm and C4 68 pF with R11 180 ohm from base to emitter: the capacitor kicks the transistor on at each rising edge. R60 47 ohm follows to the CPU's pin. The node also feeds the video chip's clock tripler (R62 270 ohm, C90 120 pF) and the sound chip's clock (1 kohm and 1 kohm to ground). At 3.58 MHz into the chip's CLK pad and 15 pF: the levels, and one core clock per edge?
+
+Circuit: ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021), values checked against Coleco's Technical Manual parts list; Coleco's own schematic sheet is missing from every scan found. Q2 is taken as a 2N3906; the 74LS74's outputs are models
+
+A 74LS74 output helped up by a PNP transistor, then 47 Ω: one core clock per edge? Yes: 0 V to the supply, 13 ns rise; the core's low half is 129 to 132 ns of 279. At 5 V and above the transistor model saturates, and as it is switched off its stored charge lifts the pin to 0.8 V over the supply for a few ns before the falling edge; at 4.5 V it does not. Q2's type is a guess and the kick is the model's: one to look at with a scope.
+
+![the circuit simulated](coleco_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.02 .. 5.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin, highest, V (as drawn) | 5.77 | 4.53 | 6.29 |
+| CLK pin low / high, V (as drawn) | 0.00 / 4.97 | 0.00 / 4.47 | 0.00 / 5.47 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 12.90 | 13.00 | 12.80 |
+| core clock low / high, ns of 279 (as drawn) | 130 / 150 | 132 / 148 | 129 / 151 |
+
+## coleco_wait
+
+**ColecoVision: the wait state of every opcode fetch: a flip-flop that toggles on the edge the CPU looks on.** The other half of U8 makes the wait state. While M1 is low it toggles on every falling edge of the CPU's clock (it is clocked by the divider's other output, ahead of the CPU's pin), and when its Q is high a 74LS05 pulls WAIT low on R15 2.7 kohm. So WAIT goes low in T1, is let go on T2's falling edge, which is the edge the CPU looks on and must still see it low, and is pulled low again on the wait state's falling edge, where the CPU must still see it high: the board counts on the CPU having looked before the flip-flop and the 74LS05 have answered. The CPU's pin is taken 12 ns behind the flip-flop's clock (the divider's two outputs). With typical parts (13 and 15 ns), and with a fast 74LS05 (8 ns): the chip looks at WAIT 8 to 12 ns after the clock pin's falling edge.
+
+Circuit: ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021) and Coleco's Technical Manual (U8 74LS74 pins 1-6, U22 74LS04, U7 74LS05 pins 3-4, R15 2.7k; its scope pictures of U1 pin 24). Delays are the datasheets' typicals; the chip looks at WAIT where it looks at NMI
+
+The wait flip-flop toggles on the very clock edge on which the CPU looks at WAIT: has the chip looked before WAIT changes? Yes, by 9 to 13 ns with typical parts and by 2.5 to 6 ns if the 74LS05 is a fast one (8 ns): WAIT changes at the pad's core side 14 to 22 ns after the edge, and the chip looks 8 to 12 ns after it. An NMOS Z80 asks for no hold time here. It is the thinnest margin on this board and the first thing to check on a real one.
+
+![the circuit simulated](coleco_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (typical parts) | 4 | 4 (clean), -0.02 .. 5.09 | 4 (clean), -0.03 .. 4.61 | 4 (clean), -0.01 .. 5.57 |
+| one wait state and no more (typical parts) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (fast 74LS05) | 4 | 4 (clean), -0.02 .. 5.09 | 4 (clean), -0.03 .. 4.61 | 4 (clean), -0.01 .. 5.57 |
+| one wait state and no more (fast 74LS05) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side when T2's falling edge looks (typical parts) | yes | yes | yes |
+| WAIT falls at the pad's core side after the wait state's falling edge, ns (typical parts) | 21.30 | 21.80 | 21.10 |
+| the chip has looked before that by, ns (typical parts) | 12.00 | 9.40 | 13.10 |
+| WAIT is low at the pad's core side when T2's falling edge looks (fast 74LS05) | yes | yes | yes |
+| WAIT falls at the pad's core side after the wait state's falling edge, ns (fast 74LS05) | 14.30 | 14.80 | 14.10 |
+| the chip has looked before that by, ns (fast 74LS05) | 5.00 | 2.50 | 6.10 |
+| the chip looks at WAIT after the clock pin's falling edge, ns | 9.30 | 12.40 | 8.00 |
+
+## coleco_io_decoder
+
+**ColecoVision: the I/O decoder with WR on a select input: a read strobe inside every write.** U6 (74LS138) decodes the ports: IORQ enables it, A7 to A5 pick the group, and WR is its lowest select input, so each group has a write output and a read output and nothing else tells them apart (RD is not connected, nor is M1). IORQ and WR fall on one clock edge and rise on another. Whenever IORQ is low and WR high, even for a moment, the read output of the group is selected: during a write to the video chip that is its CSR, which a real read uses to step the chip's address or clear its interrupt flag. As a write begins, with IORQ's pad at its earliest and WR's at its latest; as it ends, with WR's at its earliest and IORQ's at its latest; the 74LS138 typical (20 ns) and fast (12 ns). CSR should not move.
+
+Circuit: ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021) (U6 74LS138: pin 1 WR, pin 4 IORQ, pin 12 to U9 pin 15, pin 13 to U9 pin 14)
+
+WR is a select input of the I/O decoder: is the video chip's read strobe pulsed as a write to it begins or ends? No. IORQ is low with WR high for 0.2 to 2.2 ns at either end, which a 74LS138 does not answer, typical or fast: CSR does not move.
+
+![the circuit simulated](coleco_io_decoder.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| the video chip's CSR (a write begins, 74LS138 20 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| the video chip's CSR (a write begins, 74LS138 12 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| the video chip's CSR (a write ends, 74LS138 20 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| the video chip's CSR (a write ends, 74LS138 12 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| IORQ low and WR high for, ns (a write begins, 74LS138 20 ns) | 1.30 | 2.20 | 0.90 |
+| CSR, lowest, V (a write begins, 74LS138 20 ns) | 4.11 | 3.67 | 4.56 |
+| IORQ low and WR high for, ns (a write begins, 74LS138 12 ns) | 1.30 | 2.20 | 0.90 |
+| CSR, lowest, V (a write begins, 74LS138 12 ns) | 4.11 | 3.67 | 4.56 |
+| IORQ low and WR high for, ns (a write ends, 74LS138 20 ns) | 0.30 | 0.50 | 0.20 |
+| CSR, lowest, V (a write ends, 74LS138 20 ns) | 4.11 | 3.67 | 4.56 |
+| IORQ low and WR high for, ns (a write ends, 74LS138 12 ns) | 0.30 | 0.50 | 0.20 |
+| CSR, lowest, V (a write ends, 74LS138 12 ns) | 4.11 | 3.67 | 4.56 |
+
 ## pc8801_dma_handover
 
 **NEC PC-8801: MREQ handed to the 8257 and back.** The 8257 DMA controller sits on the CPU's own strobe and address pins; the strobes have 5.1 kohm pull-ups and an LS244 behind them. This is the C64's AEC case: a pin let go by one driver and taken by another. The chip lets MREQ go high and unchanged (census.py), the pull-up holds it, the 8257 makes one memory read on it and lets go, the chip takes it up high. The LS244's output must show the 8257's one pulse and nothing at either hand-over.
@@ -969,3 +1862,189 @@ RFSH rises as BUSAK falls on one clock edge: does the NAND of the two turn the c
 | DMA line during that, lowest, V | 3.69 | 3.12 | 4.17 |
 
 A rising pad passes the TTL threshold before a falling one (chip_same_edge_order), so the two pins are both high for the time given. Whether the NAND answers that is the verdict.
+
+## bbcz80_clock
+
+**BBC Micro (Acorn Z80 Second Processor): 6 MHz from a 74S04 with a PNP pull-up straight into the CLK pad.** 12 MHz is halved in a 74S74 and inverted by a 74S04 onto the CPU's pin, with nothing in series. A 2N3906 from +5 V (through R8 22 ohm) to the pin lifts the high level: its base is driven from the flip-flop's output through R5 1.2 kohm and C7 33 pF, with R6 220 ohm from base to emitter. Six TTL clock inputs share the net. At 6 MHz into the chip's CLK pad and 15 pF.
+
+Circuit: Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC17 74S74, IC24 74S04 pins 3-4, Q1 2N3906, R5, R6, R8, C7). The 74S outputs are models
+
+6 MHz from a 74S04 with a 2N3906 pulling the high level up and nothing in series: one core clock per edge? Yes: 0 V to within 0.1 V of the supply, 6 ns rise, halves of 81 and 85 ns. As on the ColecoVision the transistor model, saturated at 5 V and above, kicks the pin to 0.8 V over the supply for a few ns before each falling edge; the core's clock does not notice.
+
+![the circuit simulated](bbcz80_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.08 | 6 (clean), -0.03 .. 4.62 | 6 (clean), -0.03 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin, highest, V (as drawn) | 5.83 | 4.54 | 6.36 |
+| CLK pin low / high, V (as drawn) | -0.03 / 4.92 | -0.03 / 4.43 | -0.02 / 5.41 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 6.10 | 6.00 | 6.20 |
+| core clock low / high, ns of 167 (as drawn) | 81 / 85 | 81 / 85 | 81 / 85 |
+
+## bbcz80_rom_wait
+
+**BBC Micro (Acorn Z80 Second Processor): the wait state of every read from the boot ROM: four parts in half a clock.** The boot ROM, which also runs every data transfer over the Tube, is too slow for 6 MHz, so each read from it gets one wait state. A 74LS74 takes the ROM's output enable (MREQ and RD through two 74LS32) on T2's rising edge, and its answer passes a 74LS00 and two 74LS132 gates to the CPU's WAIT pin, which the CPU looks at on T2's falling edge: 83 ns later. A second flip-flop ends the wait a clock on, by the same path. With typical parts the path takes 53 ns to pull WAIT low and 65 ns to let it go, and with slow 74LS132 gates (22 ns each for 15) 67 and 79 ns. With every part at its datasheet's slowest it would take 84 ns, more than the half clock there is: that is the board's own limit with any Z80, and is not counted here. WAIT must be low when T2's falling edge looks; if it is not high again when the next one looks, the read takes two wait states.
+
+Circuit: Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC22 74LS32, IC16 74LS74, IC21 74LS00, IC19 74LS132, CPU pin 24); the chip looks at WAIT where it looks at NMI
+
+The boot ROM's wait state reaches the WAIT pin through a flip-flop and four gates in half a 6 MHz clock: in time for the chip? Yes: WAIT is low at the pad's core side 22 to 26 ns before the chip looks with typical parts, 8 to 12 ns before with slow 74LS132 gates, and each read gets one wait state. The chip looks 8 to 12 ns after the clock edge, later than an NMOS Z80B's datasheet asks for WAIT, so it is the easier customer here; with every part at its slowest the path is longer than the half clock for any Z80.
+
+![the circuit simulated](bbcz80_rom_wait.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| WAIT pad's core side through one opcode fetch (typical parts) | 2 | 2 (clean), -0.03 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.58 |
+| WAIT is low when T2's falling edge looks (typical parts) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| WAIT pad's core side through one opcode fetch (slow 74LS132) | 2 | 2 (clean), -0.03 .. 5.10 | 2 (clean), -0.03 .. 4.60 | 2 (clean), -0.02 .. 5.58 |
+| WAIT is low when T2's falling edge looks (slow 74LS132) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WAIT is low at the pad's core side before T2's falling edge looks, by ns (typical parts) | 22.90 | 25.50 | 21.80 |
+| WAIT is high again before the next falling edge looks, by ns; negative: a second wait state (typical parts) | 21.60 | 23.60 | 20.90 |
+| wait states in the read (typical parts) | 1 | 1 | 1 |
+| WAIT is low at the pad's core side before T2's falling edge looks, by ns (slow 74LS132) | 9.00 | 11.60 | 7.90 |
+| WAIT is high again before the next falling edge looks, by ns; negative: a second wait state (slow 74LS132) | 7.50 | 9.50 | 6.90 |
+| wait states in the read (slow 74LS132) | 1 | 1 | 1 |
+| the chip looks at WAIT after the clock pin's falling edge, ns | 9.30 | 12.40 | 8.00 |
+
+## bbcz80_rom_latch
+
+**BBC Micro (Acorn Z80 Second Processor): the boot ROM's paging latch: cleared by M1, MREQ and A15 as a fetch ends.** The latch that keeps the boot ROM in the memory map (IC15, a 74S74) is cleared, with no clock, whenever M1, MREQ and A15 are all active: the first opcode fetched from 8000h or above pages the ROM out. The three meet in a 74LS11: M1 through a 74S04, MREQ through a 74LS04, A15 direct, and a 74S04 after it drives the clear. When an opcode fetch from the ROM ends, M1 and MREQ rise and the address becomes the refresh address, all from one clock edge. If the I register holds 80h or more, A15 rises just as the other two leave: an overlap is a pulse on the latch's clear, and the ROM is gone in the middle of its own code. With the pins as timed, and with A15 at its earliest, the others at their latest and a fast 74LS11 (6 ns for 9).
+
+Circuit: Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC24 74S04, IC25 74LS04, IC20 74LS11 pins 3-6, IC15 74S74 pin 1). That the boot ROM runs with A15 set in the I register is not checked
+
+The latch that pages the boot ROM out is cleared by M1, MREQ and A15 together; as a fetch ends the refresh address may raise A15 while the others leave. A pulse? No. A15 is high within 2 ns of M1, about when M1's inverter lets go: whatever overlap there is is far shorter than the 74LS11 needs, and the latch's clear does not move.
+
+![the circuit simulated](bbcz80_rom_latch.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| the latch's clear (pins as timed) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| the latch's clear (A15 earliest, M1 and MREQ latest, fast 74LS11) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| A15 is high after M1 is, by ns; negative: before (pins as timed) | 1.00 | 1.90 | 0.60 |
+| the latch's clear, lowest, V (pins as timed) | 4.11 | 3.67 | 4.56 |
+| A15 is high after M1 is, by ns; negative: before (A15 earliest, M1 and MREQ latest, fast 74LS11) | 0.50 | 1.00 | 0.30 |
+| the latch's clear, lowest, V (A15 earliest, M1 and MREQ latest, fast 74LS11) | 4.11 | 3.67 | 4.56 |
+
+## arcade_clock
+
+**Pac-Man (arcade), Galaxian (arcade): clock from a 3-state buffer with a 220 ohm pull-up into the CLK pad.** Both Midway boards divide 18.432 MHz by three and by two and drive the CPU's pin from one section of a 3-state buffer that is always enabled, with 220 ohm to +5 V at the pin and nothing in series: a 74LS368 on Pac-Man (R20), a 74367 on Galaxian (R55). The flip-flop that makes the clock also clocks the video counters, so the CPU's clock is one buffer behind the board's own. At 3.072 MHz into the chip's CLK pad with 15 pF and 10 pF more.
+
+Circuit: Midway Pac-Man manual, Dec. 1980, logic board sheet (8B 74LS368 pin 5, R20 220R); Midway Galaxian manual, Feb. 1980, logic board sheet (8D pin 13, R55 220R). The buffer's output is a model
+
+A 3-state buffer with only 220 Ω to +5 V drives the pin on both Midway boards: one core clock per edge? Yes: 0.6 to 0.8 V to the supply, 13 to 14 ns rise, equal halves.
+
+![the circuit simulated](arcade_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.55 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.69 / 5.00 | 0.62 / 4.50 | 0.76 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 13.30 | 13.70 | 13.00 |
+| core clock low / high, ns of 326 (as drawn) | 162 / 163 | 162 / 163 | 162 / 164 |
+
+## pacman_int_ack
+
+**Pac-Man (arcade): the vector latch's clock at the end of an interrupt acknowledge.** Pac-Man keeps its interrupt vector in a latch that the program loads with an OUT. In the custom bus controller 6D, as Midway's own TTL substitute for it shows, half a '139 decodes IORQ and M1: both low puts the latch on the bus (the acknowledge), IORQ low with M1 high clocks it (any I/O cycle, with no RD, WR or address). When an acknowledge ends both rise from one clock edge. If M1 is high while IORQ is still low the decoder says "I/O cycle" for a moment and its return clocks the latch, with the bus just let go. M1's pad at its earliest with a light load, IORQ's at its latest with a heavier one; the '139 typical (20 ns) and fast (8 ns).
+
+Circuit: Midway Pac-Man manual, Dec. 1980: "Z80 sync bus controller (285)" board M051-00932-B030 (U0 '139 pins 1-3 and 6, U7 '374 pin 11). The custom chip is taken to do what its substitute does; the '139 as a 74LS139
+
+IORQ and M1 rise together as an interrupt acknowledge ends, and the decoder takes IORQ low with M1 high for an I/O cycle that clocks the vector latch: does it? No. M1 is high 1.5 to 4 ns before IORQ, far less than the '139 needs to answer, even a fast one: the latch's clock does not move.
+
+![the circuit simulated](pacman_int_ack.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| vector latch's clock ('139 20 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| vector latch's clock ('139 8 ns) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| M1 is high before IORQ by, ns ('139 20 ns) | 2.20 | 4.00 | 1.50 |
+| the latch's clock, lowest, V ('139 20 ns) | 4.11 | 3.67 | 4.56 |
+| M1 is high before IORQ by, ns ('139 8 ns) | 2.20 | 4.00 | 1.50 |
+| the latch's clock, lowest, V ('139 8 ns) | 4.11 | 3.67 | 4.56 |
+
+## pacman_vector_latch
+
+**Pac-Man (arcade): the interrupt vector latch clocked by the end of an OUT.** The same latch from the other side: an OUT loads it on the rising edge of the decoder's output, one '139 (24 ns at its slowest) after IORQ rises, with the data straight from the CPU's pins. At 3.072 MHz: how long is the data still there when the latch's clock arrives?
+
+Circuit: Midway Pac-Man manual, Dec. 1980: board M051-00932-B030 (U0 '139, U7 '374); 5 ns is taken as the latch's need; bus capacitances are assumptions
+
+The vector latch is clocked when IORQ rises, one '139 later: is the data still there? Yes: for 125 to 128 ns after the latch's clock; 5 ns is taken as its need.
+
+![the circuit simulated](pacman_vector_latch.circuit.svg)
+
+![pacman_vector_latch](pacman_vector_latch.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 44.00 | 54.50 | 39.20 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 127.10 | 124.70 | 127.80 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 44.00 | 54.50 | 39.20 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 127.20 | 124.80 | 127.90 |
+
+## galaxian_write_enable
+
+**Galaxian (arcade): a video RAM write that must wait: the write enable against WR.** Galaxian's CPU may write its video RAM only in the blanking. A flip-flop on the board's clock pulls WAIT low on T2's rising edge when the RAM is addressed during the picture; a second one, half a clock later, takes that to WEN, which shuts the write decoder 8M until the wait is over. That half clock later is T2's falling edge: the same edge on which the CPU drops WR. WEN goes low one 7474 after the board's clock; WR reaches the decoder one buffer after the CPU's pin, and the CPU's own clock is that same buffer behind the board's. If WR gets there first the decoder opens until WEN arrives, and the byte is written while the picture is using the RAM. WR's pad at its earliest; with typical parts (7474 20 ns, 74367 10 ns, 74138 20 ns) and with the 7474 at its slowest and the others fast (40, 6 and 12 ns): the write strobe should not move.
+
+Circuit: Midway Galaxian manual, Feb. 1980, logic board sheet M051-00866-A015 (6C and 6S 7474, 8D 74367, 8M 74138 pins 4-6 and 13). Delays are the datasheets' typical and extreme figures
+
+A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first? WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge, sooner than an NMOS Z80A, so it leaves the board less room than the original did.
+
+![the circuit simulated](galaxian_write_enable.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| video RAM write strobe (typical parts) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| video RAM write strobe (slowest 7474, fast buffer and decoder) | 0 | 0 (clean), 3.49 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 2 (double), 0.02 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| WR falls at the pin after the CLK pin's falling edge, ns (typical parts) | 18.20 | 27.50 | 14.00 |
+| WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts) | 16.40 | 25.80 | 12.20 |
+| the write strobe, lowest, V (typical parts) | 4.11 | 3.67 | 4.56 |
+| WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder) | 18.20 | 27.50 | 14.00 |
+| WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder) | -11.00 | -1.30 | -15.40 |
+| the write strobe, lowest, V (slowest 7474, fast buffer and decoder) | 3.49 | 3.67 | 0.02 |
+
+With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a 7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no minimum), so the original has more room, though no more of a guarantee.
+
+## galaxian_latch_write
+
+**Galaxian (arcade): control latch 9N closed by the end of a write.** 9N (74259) holds the interrupt enable, the star field and the flip bits. It is open while a decode of MREQ, the address and WR is low, and keeps what is on its data input when that rises: WR through the 74367 buffer and the 74138 at their slowest (16 and 27 ns), with the data through the bus transceiver. At 3.072 MHz: how long is the data still there when the latch closes?
+
+Circuit: Midway Galaxian manual, Feb. 1980, logic board sheet (8D 74367, 8M 74138 pin 9, 9N 74259 pins 13 and 14, 9B 74LS245); 5 ns is taken as the latch's need; bus capacitances are assumptions
+
+Control latch 9N closes when WR, through a buffer and a decoder, rises: is the data still there? Yes: for 104 to 108 ns after the latch closes; 5 ns is taken as its need.
+
+![the circuit simulated](galaxian_latch_write.circuit.svg)
+
+![galaxian_latch_write](galaxian_latch_write.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| a 0 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+| a 1 written: data held past the latch's clock for the 5 ns it needs | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| latch clock rises after the CLK pin's falling edge, ns (a 0 written) | 64.00 | 74.80 | 59.00 |
+| data pin still at its level after the latch's clock for, ns (a 0 written) | 107.10 | 104.40 | 108.00 |
+| latch clock rises after the CLK pin's falling edge, ns (a 1 written) | 64.00 | 74.80 | 59.00 |
+| data pin still at its level after the latch's clock for, ns (a 1 written) | 107.10 | 104.50 | 108.00 |

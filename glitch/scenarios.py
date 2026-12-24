@@ -1297,6 +1297,171 @@ def write_latch(ctx, corner, arr, tag, half_t, chain, need):
 OR2 = "1-(1-hi(v({0})))*(1-hi(v({1})))"
 
 
+def strobe_write(ctx, corner, arr, tag, half_t, need, part):
+    """write_latch for a part that takes the data bus on the rising edge of the CPU's own WR, with nothing between"""
+    r = write_latch(ctx, corner, arr, tag, half_t, lambda d: "wr", need)
+    r["figures"] = {k.replace("latch clock rises", "WR rises").replace("the latch's clock", "WR's rising edge"): v for k, v in r["figures"].items()}
+    for w in r["watch"]:
+        w["what"] = w["what"].replace("past the latch's clock", f"past WR's rising edge at the {part}")
+    for v in r["views"].values():
+        v["traces"].pop("latch clock")
+    r["waves"] = {}
+    return r
+
+
+def rc_reset(ctx, corner, tag, T):
+    """RESET on a bare resistor and capacitor: the ramp, shortened to 20 us, with the clock's frequency as 0.3 V
+    of noise between the board and the pad. Counted on the Schmitt pad the chip has; a plain pad for comparison."""
+    figs, counts = {}, {}
+    for cell in (IN_S, IN_C):
+        d = Deck(ctx, corner, f"{tag}_{cell[-1]}")
+        t1, ramp = 500.0, 20000.0
+        tend = t1 + ramp + 500
+        d.pwl("rc", [(0, 0.2), (t1, 0.2), (t1 + ramp, d.vio - 0.2)])
+        d.add(f"V_n reset rc SIN(0 0.15 {1000 / T:.4f}meg)")
+        d.in_pad(cell, "reset", "y")
+        w = d.run(["rc", "reset", "y"], tend, tmax=1.0)
+        half = d.vdd / 2
+        counts[cell] = len(bench.switches(w, "y", 0, tend, half - 0.5, half + 0.5))
+        if cell == IN_S:
+            seen = watch(w, "y", 0, tend, 1, "RESET pad's core side while the reset capacitor charges", half - 0.5, half + 0.5)
+            up = bench.crossing(w, "y", half, True)
+            figs["RESET level where the core side rises, V"] = bench.at(w, "rc", up)
+            views = {}
+            view(views, "the whole ramp", w, 0, tend - 1, {"RESET pin": "reset", "RESET pad, core side": "y"})
+            view(views, "where it crosses", w, up - 600, up + 600, {"RESET pin": "reset", "RESET pad, core side": "y"})
+            for k in views:
+                judge(views, k, seen)
+    figs["the core side switches, times"] = counts[IN_S]
+    figs["with a plain input pad (in_c) in its place, times"] = counts[IN_C]
+    return {"figures": figs, "watch": [seen], "waves": {}, "views": views, "view": "where it crosses"}
+
+
+def stage_clock(ctx, corner, tag, T, cases, src="driver output", periods=3, settled=False):
+    """A CPU clock from a driver with discrete parts after it. cases: [(label, build)], build(d) drives the node
+    "clk" from the logic node "q" and returns the node to show as the driver's output (None: the pin itself).
+    settled: the high level is the one the pin rests at, and the highest it reaches is a figure of its own."""
+    figs, watched, views = {}, [], {}
+    for k, build in cases:
+        d = Deck(ctx, corner, f"{tag}_{len(views)}")
+        n = periods + 2
+        d.drive("q", 0, [(20 + i * T / 2, (i + 1) % 2) for i in range(2 * n)], tr=4)
+        node = build(d)
+        d.c("clk", 15)
+        d.in_pad(IN_S, "clk", "y")
+        tend = 20 + (n - 0.5) * T
+        w = d.run(["clk", "y"] + ([node] if node else []), tend)
+        t0 = 20 + 1.5 * T
+        mn, mx = bench.extremes(w, "clk", t0, tend)
+        if settled:
+            top = mx
+            mx = bench.at(w, "clk", bench.crossing(w, "clk", (mn + min(mx, d.vio)) / 2, True, t0) + 0.3 * T)
+            figs[f"CLK pin, highest, V ({k})"] = round(top, 2)
+        figs[f"CLK pin low / high, V ({k})"] = f"{mn:.2f} / {mx:.2f}"
+        r0 = bench.crossing(w, "clk", mn + 0.1 * (mx - mn), True, t0)
+        r1 = bench.crossing(w, "clk", mn + 0.9 * (mx - mn), True, r0)
+        figs[f"CLK rise, 10-90 % of its swing, ns ({k})"] = round(r1 - r0, 1)
+        half = d.vdd / 2
+        sw = bench.switches(w, "y", t0, tend, half - 0.5, half + 0.5)
+        if len(sw) >= 3:
+            a, b = sw[1] - sw[0], sw[2] - sw[1]
+            hi_first = bench.at(w, "y", (sw[0] + sw[1]) / 2) > half
+            figs[f"core clock low / high, ns of {T:.0f} ({k})"] = f"{b:.0f} / {a:.0f}" if hi_first else f"{a:.0f} / {b:.0f}"
+        watched.append(watch(w, "y", t0, tend, 2 * periods, f"core clock over {periods} periods ({k})", half - 0.5, half + 0.5))
+        tr = {"CLK pin": "clk", "core clock": "y"}
+        if node:
+            tr = {src: node, **tr}
+        view(views, k, w, t0, t0 + 2.2 * T, tr)
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": cases[-1][0]}
+
+
+def dff_sr(d, dn, ck, set_="0", clr="0", tpd=15.0):
+    """a D flip-flop, rising edge, logic nodes in and out, with a preset and a clear: expressions that are 1
+    while they act (the clear wins)"""
+    ckh, ckl, ps, cs, m, sl = d.uid("ckh"), d.uid("ckl"), d.uid("ps"), d.uid("cs"), d.uid("m"), d.uid("s")
+    f = "(1-(1-lev(v({0})))*(1-v({1})))*(1-v({2}))"
+    d.add(f"B{d.uid()} {ckh} 0 V = v({ck}) > 0.7 ? 1 : 0", f"B{d.uid()} {ckl} 0 V = v({ck}) < 0.3 ? 1 : 0",
+          f"B{d.uid()} {ps} 0 V = {set_}", f"B{d.uid()} {cs} 0 V = {clr}",
+          f"B{d.uid()} {m}f 0 V = v({ps})*(1-v({cs})) + v({cs})*0", f"B{d.uid()} {m}g 0 V = v({ps}) + v({cs}) > 0.5 ? 1 : 0",
+          f"B{d.uid()} {m}i 0 V = " + f.format(dn, ps, cs), f"S{d.uid()} {m}i {m} {ckl} 0 sws", f"C{d.uid()} {m} 0 1p",
+          f"S{d.uid()} {m}f {m} {m}g 0 sws",
+          f"B{d.uid()} {sl}i 0 V = " + f.format(m, ps, cs), f"S{d.uid()} {sl}i {sl} {ckh} 0 sws", f"C{d.uid()} {sl} 0 1p",
+          f"S{d.uid()} {m}f {sl} {m}g 0 sws", f"R{d.uid()} {sl} 0 1e10")        # (the leak: Q starts at 0, not where two open switches leave it)
+    return d.logic(f"lev(v({sl}))", tpd)
+
+
+def dff_pr(d, dn, ck, pr, tpd=15.0):
+    """a D flip-flop with a preset: Q is 1 while the logic node pr is 0"""
+    return dff_sr(d, dn, ck, set_=f"1-lev(v({pr}))", tpd=tpd)
+
+
+def m1_wait(ctx, corner, arr, tag, T, pull, loads, buffered=False):
+    """The MSX wait state as Yamaha draws it: two flip-flops on the CPU's clock. The first takes "M1 low" on a
+    rising edge and pulls WAIT low; the second follows it one clock later and presets the first, which lets
+    WAIT go onto its pull-up. The chip looks at WAIT on the falling edges in between. loads: [(label, pF)], or
+    [(label, pF, ns)] where the flip-flops' clock is ns ahead of the CPU's. pull None: a totem-pole output."""
+    figs, watched, views = {}, [], {}
+    e = [40 + i * T / 2 for i in range(10)]         # e[0] T1 rises, e[2] T2 rises, e[3] T2 falls, e[4] Tw rises, e[5] Tw falls
+    for k, cap, *lead in loads:
+        d = Deck(ctx, corner, f"{tag}_{len(views)}")
+        d.pin(arr, "M1", "m1", 1, [(e[0], "rise", 0), (e[6], "rise", 1)])
+        d.c("m1", 30)
+        d.drive("ck", 0, [(t - (lead[0] if lead else 0), (i + 1) % 2) for i, t in enumerate(e)], tr=4)
+        dn = d.logic("hi(v(m1))", 6)
+        q1 = dff_pr(d, dn, "ck", "pr1")
+        hi1 = d.uid("one")
+        d.add(f"B{d.uid()} {hi1} 0 V = 1")
+        q2 = dff_pr(d, q1, "ck", hi1)
+        d.add(f"B{d.uid()} pr1 0 V = v({q2})")
+        if pull:
+            d.oc_out(q1, "wait")
+            d.r("vcc", "wait", pull)
+        else:
+            d.ls_out(q1, "wait")
+        d.c("wait", cap)
+        pad = "wait"
+        if buffered:
+            d.gate("wcpu", "hi(v(wait))", ["wait"], tpd=10)
+            d.c("wcpu", 5)
+            pad = "wcpu"
+        d.in_pad(IN_C, pad, "y")
+        w = d.run(["m1", "wait", "y"] + (["wcpu"] if buffered else []), e[8], tmax=0.1)
+        half = d.vdd / 2
+        seen = watch(w, "y", 10, e[8] - 1, 2, f"WAIT pad's core side through one opcode fetch ({k})", half - 0.5, half + 0.5)
+        ns = arr.nmi_sample(corner)
+        up = bench.crossing(w, "y", half, True, e[4] - 40)
+        low_t2 = bench.at(w, "y", e[3] + ns) < half
+        margin = round(e[5] + ns - up, 1) if up else -1.0
+        figs[f"WAIT is low at the pad's core side when T2's falling edge looks ({k})"] = "yes" if low_t2 else "no"
+        figs[f"WAIT is high at the core side before the next falling edge looks, by ns ({k})"] = margin
+        figs[f"WAIT pin rises from 0.8 to 2.0 V in, ns ({k})"] = round(bench.crossing(w, "wait", 2.0, True, e[4] - 40) - bench.crossing(w, "wait", 0.8, True, e[4] - 40), 1)
+        timed = {"what": f"one wait state and no more ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
+                 "verdict": "clean" if low_t2 and margin > 0 else "double"}
+        watched += [seen, timed]
+        tr = {"M1": "m1", "WAIT": "wait", "WAIT pad, core side": "y"}
+        view(views, k, w, 10, e[8] - 1, tr)
+        judge(views, k, seen, timed)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": loads[0][0]}
+
+
+def chip_clock(ctx, corner, tag, T, name, board, edges=12):
+    """A CPU clock that leaves a custom chip whose output is not published: a CMOS output of 100 or 25 ohm with
+    4 ns edges is taken, as on the +2A. board(d) puts the board's parts between the nodes "src" and "clk"."""
+    figs, watched, views = {}, [], {}
+    for strong in (0, 1):
+        d = Deck(ctx, corner, f"{tag}_{strong}")
+        d.drive("q", 0, held_clock(T), tr=4)
+        d.add(f"B{d.uid()} qv 0 V = v(q)*v(vcc)")
+        d.r("qv", "src", 25 if strong else 100)
+        d.c("src", 8)
+        board(d)
+        clock_run(d, f"strong {name}" if strong else f"weak {name}", T, figs, watched, views, "src", edges=edges)
+    for v in views.values():
+        v["traces"] = {(f"{name} output" if n == "ULA output" else n): p for n, p in v["traces"].items()}
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": f"strong {name}"}
+
+
 # ========================================================== Amstrad CPC464
 @scenario("cpc464_expansion_line", "Amstrad CPC464", "IORQ down the unbuffered expansion connector",
           """The CPC464 takes the CPU's pins to the expansion connector with no buffer, so a peripheral's cable hangs
@@ -1386,6 +1551,482 @@ def trs80_port_ff_latch(ctx, corner, arr):
         d.ls_in("outsig", 2)
         return "outsig"
     return write_latch(ctx, corner, arr, "trs80_port_ff", 281.8, chain, 5)
+
+
+# ====================================================== Sega Master System
+SMS = "Sega Master System"
+SMS_T = 15000 / 53.203424        # the PAL board: 53.2034 MHz by five and, in the video chip, by three
+
+
+@scenario("sms_clock", SMS, "clock straight from the video chip into the CLK pad",
+          """The 315-5124 video chip's clock output is wired to the CPU's pin with nothing between: no resistor,
+          no pull-up, no buffer. The same net runs on to pin 47 of the cartridge and the expansion connector.
+          At 3.55 MHz, with a hold, into the chip's CLK pad with 15 pF and 20 pF more for the two connectors.""",
+          "Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 (IC5 315-5124 pin 34 to IC1 pin 6, CN3 and "
+          "CN4 pin 47); the video chip's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is "
+          "taken; the manual's test page shows a 5 V square wave there")
+def sms_clock(ctx, corner, arr):
+    def board(d):
+        d.r("src", "clk", 0.5)
+        d.c("clk", 20)
+    return chip_clock(ctx, corner, "sms_clock", SMS_T, "video chip", board)
+
+
+@scenario("sms_reset", SMS, "RESET on a bare 100 kohm and 10 uF",
+          """The Master System has no reset gate: R130 100 kohm to +5 V with a diode across it and C131 10 uF to
+          ground are the whole circuit, and the node goes to the CPU, the video chip, the I/O chip and both
+          connectors. The CPU's pin sees a ramp with a time constant of a second, about 2.5 V a second where it
+          crosses the threshold, while the clock is already running. The chip's RESET pad is a Schmitt trigger
+          (in_s). A ramp from 0.2 V to 0.2 V under the supply, in 20 us so that it can be simulated, with a
+          3.55 MHz sine of 0.3 V peak to peak between the board and the pad the whole time: the pad's core
+          side should rise once. An input that switches back takes hysteresis smaller than the noise, however
+          slow the ramp, so the short ramp asks the same question as the long one.""",
+          "Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 and its parts list (R130 100k, C131 10 uF, "
+          "D100 1SS133); the noise is an assumption")
+def sms_reset(ctx, corner, arr):
+    return rc_reset(ctx, corner, "sms_reset", SMS_T)
+
+
+@scenario("sms_ram_refresh", SMS, "RFSH straight to the work RAM's refresh pin, against MREQ",
+          """The work RAM IC3 is a uPD4168, a dynamic RAM that looks static: it refreshes itself when its RFSH pin
+          is pulsed while it is not selected. That pin is the CPU's RFSH pin, direct (the parts list has C125
+          180 pF on it, a note on the drawing says it is not fitted). The RAM's chip enable is MREQ decoded
+          through two custom chips in a row, the video chip and the I/O chip. When an opcode read from RAM
+          ends, MREQ rises and RFSH falls on one clock edge: the enable must be gone before the refresh pulse
+          starts. One fetch at 3.55 MHz, with and without C125: RFSH at the RAM should switch once per edge,
+          and the figure is how long after MREQ's rise at the CPU's pin the RAM sees RFSH low.""",
+          "Sega Master System service manual, IC BOARD PB PAL VA1 171-5534 (IC3 uPD4168 pin 1 RFSH, pin 20 CE from "
+          "IC4 315-5216 pin 2, CSRAM from IC5 315-5124 pin 15; C125). The two custom chips' delays are not published",
+          reading="""The margin here is not the chip's to give. An NMOS Z80A promises MREQ high within 85 ns of the
+          clock edge and RFSH low within 130 ns, with no minimum and no order; in practice its RFSH is the later
+          of the two by some tens of nanoseconds, and that is the time the two custom chips have to take the
+          RAM's enable away. This chip's RFSH is low at the RAM 2 ns after MREQ is high at its pin. If the
+          enable takes longer than that through the video chip and the I/O chip, which is likely, RFSH falls
+          while the RAM is still selected. Whether a uPD4168 then skips that refresh, or disturbs the read that is
+          ending (the opcode is taken on that same clock edge, so the read is over), is for its datasheet and a
+          board to say: it is the first thing to check on a Master System. C125 looks like Sega's own answer
+          to the same question: with its 180 pF on the pin, this chip's RFSH is low at the RAM 25 to 57 ns
+          after MREQ is high, and falls in 9 to 25 ns. A board without C125 can be given one.""")
+def sms_ram_refresh(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    e = [20 + i * SMS_T / 2 for i in range(11)]
+    for cap, k in ((0, "C125 not fitted"), (180, "C125 180 pF fitted")):
+        d = Deck(ctx, corner, f"sms_rfsh_{cap}")
+        d.pin(arr, "MREQ", "mreq", 1, [(e[1], "fall", 0), (e[4], "rise", 1), (e[5], "fall", 0), (e[7], "fall", 1), (e[9], "fall", 0)])
+        d.pin(arr, "RFSH", "rfsh", 1, [(e[4], "rise", 0), (e[8], "rise", 1)])
+        d.c("mreq", 45)                                 # two custom chips and three connectors
+        d.c("rfsh", 30 + cap)                           # the RAM's pin and two connectors
+        w = d.run(["mreq", "rfsh"], e[10] + 40, tmax=0.1)
+        tend = e[10] + 39
+        seen = watch(w, "rfsh", 10, tend, 2, f"RFSH at the RAM ({k})")
+        watched.append(seen)
+        mr, rf = bench.crossing(w, "mreq", 2.0, True, e[4]), bench.crossing(w, "rfsh", 0.8, False, e[4])
+        figs[f"RFSH is low at the RAM after MREQ is high at the CPU's pin by, ns ({k})"] = round(rf - mr, 1)
+        figs[f"RFSH's fall from 2.0 to 0.8 V, ns ({k})"] = round(rf - bench.crossing(w, "rfsh", 2.0, False, e[4]), 1)
+        for part, (t0, t1) in (("the whole fetch", (10, tend)), ("the opcode read ends", (e[4] - 5, e[4] + 40))):
+            view(views, f"{k}, {part}", w, t0, t1, {"MREQ": "mreq", "RFSH": "rfsh"})
+            judge(views, f"{k}, {part}", seen)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "C125 not fitted, the opcode read ends"}
+
+
+# ========================================================== Yamaha YIS-503
+YIS = "MSX (Yamaha YIS-503)"
+NTSC_T = 1000 / 3.579545
+
+
+@scenario("yis503_clock", YIS, "clock from a 75451 with R31 82 ohm and R34 68 ohm into the CLK pad",
+          """The 3.58 MHz from a crystal oscillator card is driven onto the board by half an SN75451, an
+          open-collector driver made for relays and lamps: R31 82 ohm to +5 V makes the high level, and R34
+          68 ohm follows in series to a net shared by the CPU's pin, the YM5214, the sound chip and pin 42 of
+          three cartridge slots. Yamaha's Technical Summary also draws a filter (a capacitor to ground between
+          two chokes) before R34, which the circuit diagram does not show; the parts list has one, a
+          DS310-55B-271M. Without it and with 270 pF there, into the chip's CLK pad with 15 pF and 40 pF more
+          for the rest of the net.""",
+          "Yamaha CX5M / YIS-503F service manual, overall circuit diagram (9B SN75451 pin 3, R31 82R, R34 68R), and "
+          "Technical Summary Fig. 2-2-1; the plain YIS-503's own manual was not found. The 75451's output is a model: "
+          "5 ohm to ground after 15 ns of turn-off delay")
+def yis503_clock(ctx, corner, arr):
+    def stage(filt):
+        def build(d):
+            qd = d.logic("lev(v(q))", 15)
+            d.oc_out(qd, "oc", sink=5.0)
+            d.r("vcc", "oc", 82)
+            if filt:
+                d.c("oc", filt)
+            d.r("oc", "clk", 68)
+            d.c("clk", 40)
+            return "oc"
+        return build
+    return stage_clock(ctx, corner, "yis503_clock", NTSC_T, [("no filter", stage(0)), ("270 pF filter", stage(270))], src="75451 output")
+
+
+@scenario("yis503_m1_wait", YIS, "the wait state of every opcode fetch: WAIT on R71 680 ohm",
+          """An MSX adds one wait state to every opcode fetch. On this board the YM5214 does it, and Yamaha draws
+          what is inside: two flip-flops on the CPU's clock. The first takes "M1 low" on T2's rising edge and
+          pulls WAIT low; the second follows a clock later and presets the first, so WAIT is let go after the
+          wait state's rising edge onto R71 680 ohm, on a line it shares with three cartridge slots. M1 comes
+          straight from the CPU's pin, and the CPU looks at WAIT on the falling edges between. With the slots
+          empty (40 pF) and full (80 pF): WAIT must be low when T2's falling edge looks and high again when
+          the next one does, and the pad's core side should fall once and rise once.""",
+          "Yamaha CX5M / YIS-503 Technical Summary Fig. 2-4-13 and 2-4-14 (the YM5214's wait generator as an LS74 "
+          "pair) and the service manual's circuit diagram (MMC pin 15, R71 680R, slot pin 7). The flip-flops are "
+          "taken as 74LS74s, the output as open-collector; the chip looks at WAIT where it looks at NMI")
+def yis503_m1_wait(ctx, corner, arr):
+    return m1_wait(ctx, corner, arr, "yis503_wait", NTSC_T, 680, [("slots empty, 40 pF", 40), ("slots full, 80 pF", 80)])
+
+
+@scenario("yis503_printer_latch", YIS, "printer latch 7A clocked by the end of an I/O write",
+          """7A (74LS374) holds the printer's data. Its clock is WR after a 74LS367 section, then two 74LS32 gates
+          (with the YM5214's printer select, and with A0), all at their slowest. The data comes straight from
+          the CPU's pins. At 3.58 MHz: how long is the data still there when the latch's clock arrives?""",
+          "Yamaha CX5M / YIS-503F service manual, overall circuit diagram (1A 74LS367, 5A 74LS32, 7A 74LS374); 5 ns "
+          "is taken as the latch's need, more than a 74LS374 asks; bus capacitances are assumptions")
+def yis503_printer_latch(ctx, corner, arr):
+    def chain(d):
+        d.gate("wrb", "hi(v(wr))", ["wr"], tpd=18)
+        d.ls_in("iorq")
+        d.gate("p1", "hi(v(wrb))", ["wrb"], tpd=22)
+        d.gate("pck", "hi(v(p1))", ["p1"], tpd=22)
+        d.ls_in("pck", 1)
+        return "pck"
+    return write_latch(ctx, corner, arr, "yis503_printer", NTSC_T / 2, chain, 5)
+
+
+# ============================================================== Sam Coupe
+SAM = "Sam Coupé"
+SAM_T = 4000 / 24.0
+
+
+@scenario("sam_clock", SAM, "6 MHz straight from the ASIC into the CLK pad",
+          """The ASIC makes the CPU's clock from a 24 MHz crystal and wires it to the CPU's pin with nothing
+          between; the same net runs to pin 15C of the expansion connector. At 6 MHz, the fastest clock of the
+          set, with a hold, into the chip's CLK pad with 15 pF and 15 pF more for the connector.""",
+          "MGT drawing 100889 rev. C, sheet 1 (Z7 pin 72 CPUCLK to Z6 pin 6, CON3 15C); the ASIC's output is not "
+          "published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken")
+def sam_clock(ctx, corner, arr):
+    def board(d):
+        d.r("src", "clk", 0.5)
+        d.c("clk", 15)
+    return chip_clock(ctx, corner, "sam_clock", SAM_T, "ASIC", board)
+
+
+@scenario("sam_reset", SAM, "RESET on a bare 10 kohm and 47 uF",
+          """R9 10 kohm to +5 V and C4 47 uF to ground are the reset circuit, with the reset button straight
+          across the capacitor; the node goes to the CPU, the ASIC and the disk drives with no gate between.
+          The pin sees a ramp with a time constant of half a second while the clock runs. As on the Master
+          System: the ramp, shortened to 20 us, with a 6 MHz sine of 0.3 V peak to peak between the board and
+          the pad; the Schmitt pad's core side should rise once.""",
+          "MGT drawing 100889 rev. C (R9 10K, C4 47 uF, SW2); the noise is an assumption")
+def sam_reset(ctx, corner, arr):
+    return rc_reset(ctx, corner, "sam_reset", SAM_T)
+
+
+@scenario("sam_sound_write", SAM, "sound chip and disk drives written by the CPU's own WR",
+          """Only the ASIC stands between the CPU and everything else on this board, and M1, RFSH, HALT and BUSAK
+          go nowhere but the expansion connector. Two things take the CPU's WR straight from its pin: the
+          SAA1099 sound chip and the disk drive connectors, with their selects from the ASIC and their data
+          from the CPU's side of the eight 470 ohm resistors. They take the data bus as WR rises. At 6 MHz,
+          with the bus on its 8.2 kohm pull-ups: how long is the data still there, against 20 ns?""",
+          "MGT drawing 100889 rev. C (Z8 SAA1099 pin 1, CON12 and CON13 pin 1B, SIP3 8K2); 20 ns is taken as the "
+          "most such a part asks; bus capacitances are assumptions")
+def sam_sound_write(ctx, corner, arr):
+    return strobe_write(ctx, corner, arr, "sam_wr", SAM_T / 2, 20, "sound chip")
+
+
+# ========================================================== Panasonic FS-A1
+FSA1 = "MSX2 (Panasonic FS-A1)"
+
+
+@scenario("fsa1_clock", FSA1, "clock from a 74LS367 with R18 270 ohm and C61 100 pF into the CLK pad",
+          """The V9938's CPU clock is buffered by two sections of IC9, a 74LS367: one drives the MSX-Engine, the
+          slots and the video encoder, the other the CPU alone, with R18 270 ohm to +5 V and C61 100 pF to
+          ground at the CPU's pin. At 3.58 MHz into the chip's CLK pad: the levels, the edges, and one core
+          clock per edge?""",
+          "FS-A1 schematic redrawn from a board by BABAX, rev. 01a, 2015 (IC9 74LS367 pin 11, R18 270R, C61 100 pF); "
+          "no Matsushita drawing was found. The LS output is a model")
+def fsa1_clock(ctx, corner, arr):
+    def build(d):
+        d.ls_out("q", "clk")
+        d.r("vcc", "clk", 270)
+        d.c("clk", 100)
+    return stage_clock(ctx, corner, "fsa1_clock", NTSC_T, [("as drawn", build)])
+
+
+@scenario("fsa1_wait", FSA1, "the wait state of every opcode fetch: WAIT on R29 1.5 kohm",
+          """The S1985 MSX-Engine pulls WAIT low for one clock in every opcode fetch and lets it go onto R29
+          1.5 kohm, on a line shared with two cartridge slots. What is inside the S1985 is not published: the
+          two flip-flops Yamaha draws for its earlier YM5214 are taken, which let WAIT go after the wait
+          state's rising edge. The chip then has half a clock, 140 ns, to see it high. Slots empty (30 pF) and
+          full (60 pF).""",
+          "FS-A1 schematic redrawn from a board by BABAX, rev. 01a, 2015 (S1985 pin 38, R29 1.5k, slot pin 7); the wait "
+          "generator is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985")
+def fsa1_wait(ctx, corner, arr):
+    return m1_wait(ctx, corner, arr, "fsa1_wait", NTSC_T, 1500, [("slots empty, 30 pF", 30), ("slots full, 60 pF", 60)])
+
+
+# ============================================================= Sony HB-F1XD
+HBF = "MSX2 (Sony HB-F1XD)"
+
+
+def vdp_clock(d, pull, cap):
+    """the CPU clock output of a TMS9918-family or V9938 video chip, NMOS: a model (60 ohm low, a follower high)"""
+    d.nmos_out("q", "clk", ron=60.0, isat=0.012, rup=600.0)
+    d.r("vcc", "clk", pull)
+    d.c("clk", cap)
+
+
+@scenario("hbf1xd_clock", HBF, "clock straight from the V9938 on R59 680 ohm into the CLK pad",
+          """Sony wires the V9938's CPU clock output to the CPU's pin with no buffer: R59 680 ohm to +5 V lifts
+          its high level, and the same net feeds the S1985, the speed-control gate array, the video hybrid and
+          a 74LS08 input with C36 56 pF (the slots' clock is made there). An NMOS output pulls down hard and
+          up weakly: the rising edge ends on the resistor. Sony's sheet prints 4.1 V peak to peak at the test
+          point. At 3.58 MHz into the chip's CLK pad with 15 pF and 80 pF more for the rest of the net.""",
+          "Sony HB-F1XD service manual, main schematic (IC22 V9938 pin 8, R59 680R, C36 56 pF, IC23 pin 6); the V9938's "
+          "output is a model")
+def hbf1xd_clock(ctx, corner, arr):
+    return stage_clock(ctx, corner, "hbf1xd_clock", NTSC_T, [("as drawn", lambda d: vdp_clock(d, 680, 80))])
+
+
+@scenario("hbf1xd_wait", HBF, "the wait state of every opcode fetch: WAIT on 4.7 kohm",
+          """As on the FS-A1, the S1985 pulls WAIT low for one clock in every opcode fetch, but here the line
+          rests on one 4.7 kohm of the resistor network RB3 and is shared with two cartridge slots. With the
+          YM5214's two flip-flops taken for the S1985, WAIT is let go after the wait state's rising edge and
+          has half a clock, 140 ns, to rise through the pad's threshold on 4.7 kohm. Slots empty (30 pF) and
+          full (60 pF).""",
+          "Sony HB-F1XD service manual, main schematic (IC28 S1985 pin 38, RB3 4.7k, slot pin 7); the wait generator "
+          "is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985",
+          expect="clean")
+def hbf1xd_wait(ctx, corner, arr):
+    return m1_wait(ctx, corner, arr, "hbf1xd_wait", NTSC_T, 4700, [("slots empty, 30 pF", 30), ("slots full, 60 pF", 60)])
+
+
+# ============================================================== Casio MX-10
+MX10 = "MSX (Casio MX-10)"
+
+
+@scenario("mx10_clock", MX10, "clock straight from the video chip on 100 kohm into the CLK pad",
+          """The TMS9118's CPU clock output goes to the CPU's pin by a wire across the board, with a 100 kohm
+          resistor to +5 V that lifts nothing; the gate array and a 74LS08 input (which makes the slot's
+          clock) are on the same net. The high level is what the NMOS output gives. At 3.58 MHz into the
+          chip's CLK pad with 15 pF and 25 pF more.""",
+          "MX-10 schematic redrawn from a board by Daniel Padilla, 2020 (VDP pin 38, RCLK 100K, CPU pin 6, U1 pin 31, "
+          "U4B pin 4); no Casio drawing was found. The video chip's output is a model")
+def mx10_clock(ctx, corner, arr):
+    return stage_clock(ctx, corner, "mx10_clock", NTSC_T, [("as drawn", lambda d: vdp_clock(d, 100e3, 25))])
+
+
+@scenario("mx10_wait", MX10, "the wait state of every opcode fetch: WAIT on 2 kohm, through a 74LS08",
+          """The gate array's WAIT pin and the slot's share a line on a 2 kohm pull-up; a 74LS08 section with
+          both inputs on that line drives the CPU's pin, so the pad sees a gate's edge and not the pull-up's.
+          With the YM5214's two flip-flops taken for the gate array. Slot empty (25 pF) and full (45 pF).""",
+          "MX-10 schematic redrawn from a board by Daniel Padilla, 2020 (U1 HG61H06 pin 7, R_LS8 2K, U4D 74LS08); the "
+          "wait generator is the YM5214's from Yamaha's Technical Summary, an assumption for the gate array")
+def mx10_wait(ctx, corner, arr):
+    return m1_wait(ctx, corner, arr, "mx10_wait", NTSC_T, 2000, [("slot empty, 25 pF", 25), ("slot full, 45 pF", 45)], buffered=True)
+
+
+# ============================================================ Sharp MZ-80K
+MZ = "Sharp MZ-80K"
+MZ_T = 500.0
+
+
+@scenario("mz80k_clock", MZ, "clock from a 74LS244 with R43 330 ohm into the CLK pad",
+          """The 8 MHz crystal is divided by four in a 74LS93 and buffered by a section of IC35, the 74LS244 that
+          also buffers every control output of the CPU; R43 330 ohm to +5 V lifts the high level, and the
+          same net clocks the RAM's multiplexer flip-flop. At 2 MHz into the chip's CLK pad with 15 pF and
+          10 pF more.""",
+          "Sharp MZ-80K service manual, circuit diagrams (1) and (5) of the CPU board (IC35 74LS244 pin 9, R43 330R, "
+          "IC55 pin 11); the LS output is a model")
+def mz80k_clock(ctx, corner, arr):
+    def build(d):
+        d.ls_out("q", "clk")
+        d.r("vcc", "clk", 330)
+        d.c("clk", 10)
+    return stage_clock(ctx, corner, "mz80k_clock", MZ_T, [("as drawn", build)])
+
+
+@scenario("mz80k_ram_strobes", MZ, "RAS of three RAM banks, the multiplexer flip-flop and CAS through an opcode fetch",
+          """Every control output of the CPU passes IC35 (74LS244) first. RAS of each bank of eight 4116s is a
+          74LS02: low when its bank is addressed (MREQ enables a 74154, a 74LS20 gathers the bank's blocks) or
+          when IC52 says refresh, which is another 74LS02 of RFSH and MREQ. The address multiplexers' select
+          and, through them and two inverters, the one CAS of all 24 chips come from IC55 (74LS74): it takes
+          MREQ on the CPU clock's rising edge and is cleared by RFSH. When an opcode read ends MREQ rises and
+          RFSH falls on one clock edge, both through IC35: if RFSH got to IC52 first, all three banks would
+          see a RAS pulse. One fetch from the first bank at 2 MHz, with IC35's sections alike (12 ns) and with
+          MREQ's slow and RFSH's fast (18 and 8 ns). RAS of the addressed bank should switch with MREQ's
+          edges, RAS of another bank once down and up for the refresh, CAS once down and up.""",
+          "Sharp MZ-80K service manual, circuit diagrams (1) to (4) of the CPU board (IC35 74LS244, IC47 74154, 74LS20s, "
+          "IC52 74LS02, IC54 74LS04, IC55 74LS74, IC53 and IC56 74S157; 4116 x 24). Gate delays are datasheet "
+          "typicals; the address decode is taken as settled before MREQ")
+def mz80k_ram_strobes(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    e = [20 + i * MZ_T / 2 for i in range(11)]
+    sig = {"MREQ": "mreq", "RFSH": "rfsh", "RAS, addressed bank": "ras1", "RAS, another bank": "ras2", "select": "s1", "CAS": "cas"}
+    for tm, tr, k in ((12, 12, "IC35's sections alike"), (18, 8, "MREQ's section slow, RFSH's fast")):
+        d = Deck(ctx, corner, f"mz80k_ram_{tm}")
+        d.pin(arr, "MREQ", "mreq", 1, [(e[1], "fall", 0), (e[4], "rise", 1), (e[5], "fall", 0), (e[7], "fall", 1), (e[9], "fall", 0)])
+        d.pin(arr, "RFSH", "rfsh", 1, [(e[4], "rise", 0), (e[8], "rise", 1)])
+        d.c("mreq", 10)
+        d.c("rfsh", 10)
+        d.gate("mreqb", "hi(v(mreq))", ["mreq"], tpd=tm)                               # IC35
+        d.gate("rfshb", "hi(v(rfsh))", ["rfsh"], tpd=tr)
+        d.gate("rf", "(1-hi(v(rfshb)))*(1-hi(v(mreqb)))", ["rfshb", "mreqb"], tpd=10)   # IC52: a refresh
+        d.gate("cs", "hi(v(mreqb))", ["mreqb"], tpd=20)                                # IC47 74154: the block's select
+        d.gate("sel", "1-hi(v(cs))", ["cs"], tpd=10)                                   # 74LS20: the bank
+        d.gate("ras1", "(1-hi(v(rf)))*(1-hi(v(sel)))", ["rf", "sel"], tpd=10)
+        d.gate("ras2", "1-hi(v(rf))", ["rf"], tpd=10)
+        d.c("ras1", 60)
+        d.c("ras2", 60)
+        d.drive("ck", 0, [(t, (i + 1) % 2) for i, t in enumerate(e)], tr=4)
+        dn = d.logic("1-hi(v(mreqb))", 10)                                             # IC54
+        q = dff_sr(d, dn, "ck", clr="1-hi(v(rfshb))")                                  # IC55
+        d.ls_out(q, "s1")
+        d.ls_in("s1", 2)
+        d.gate("cas", "1-hi(v(s1))", ["s1"], tpd=25)                                   # a 74S157 section and two 74LS04
+        d.c("cas", 250)                                                                # 24 chips and the 100 pF drawn on the line
+        tend = e[10] - 5
+        w = d.run(list(sig.values()) + ["mreqb", "rfshb"], tend, tmax=0.1)
+        seen = [watch(w, "ras1", 10, tend, 5, f"RAS of the addressed bank ({k})"), watch(w, "ras2", 10, tend, 2, f"RAS of another bank ({k})"),
+                watch(w, "cas", 10, tend, 2, f"CAS ({k})")]
+        watched += seen
+        for part, (t0, t1) in (("the whole fetch", (10, tend)), ("the opcode read ends", (e[4] - 5, e[4] + 90))):
+            view(views, f"{k}, {part}", w, t0, t1, sig)
+            judge(views, f"{k}, {part}", *seen)
+        a, b = bench.crossing(w, "mreqb", 1.3, True, e[4]), bench.crossing(w, "rfshb", 1.3, False, e[4])
+        figs[f"RFSH reaches the refresh gate after MREQ has left it by, ns; negative: both are there ({k})"] = round(b - a, 1)
+        figs[f"RAS of another bank as the opcode read ends, lowest, V ({k})"] = bench.extremes(w, "ras2", e[4] - 5, e[5] - 5)[0]
+        rf, sf, cf = (bench.crossing(w, n, 1.3, x, e[1]) for n, x in (("ras1", False), ("s1", True), ("cas", False)))
+        figs[f"row address held after RAS for, ns ({k})"] = round(sf - rf, 1)
+        figs[f"CAS falls after the address select, ns ({k})"] = round(cf - sf, 1)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "MREQ's section slow, RFSH's fast, the opcode read ends"}
+
+
+@scenario("mz80k_vram_write", MZ, "the end of a write to the video RAM: write enable against the address switch",
+          """The video RAM (two 2114s) is always selected. Its address comes through three 74LS157s whose select
+          is the D000 block's chip select itself, from the 74154 that MREQ enables: while the CPU addresses the
+          block they pass its address, otherwise the display counters. The write enable is that select or WR,
+          a 74LS02 and a 74LS04. When a write ends WR and MREQ rise on one clock edge, both through IC35: the
+          write enable must be gone before the multiplexers turn the address back to the display, or the byte
+          also lands where the beam is. With the pins as timed, and with MREQ at its earliest and WR at its
+          latest: the 2114 wants its address held until the write enable is high.""",
+          "Sharp MZ-80K service manual, circuit diagrams (4) and (6) of the CPU board (IC47 74154 output 13, IC23 "
+          "74LS02, IC21 74LS04, IC38 to IC40 74LS157, IC41 and IC42 2114). Gate delays are datasheet typicals",
+          reading="""Sharp left this to the gates: two after WR against the 74154 and a multiplexer after MREQ. With
+          typical parts the write enable, which carries the board's heaviest load, is high 3 to 8 ns before the
+          address moves; a slow 74LS02 and a fast 74154 would use that up, whatever the CPU. An NMOS Z80A
+          promises WR high within 80 ns of the clock edge and MREQ within 85 ns, with no order between them. The
+          chip's two pins leave within a nanosecond of each other, and its worst order takes 1 ns of the margin
+          away.""")
+def mz80k_vram_write(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t0 = 60.0
+    for wm, ww, k in (("mid", "mid", "pins as timed"), ("early", "late", "MREQ earliest, WR latest")):
+        d = Deck(ctx, corner, f"mz80k_vram_{wm}")
+        d.pin(arr, "MREQ", "mreq", 0, [(t0, "fall", 1)], when=wm)
+        d.pin(arr, "WR", "wr", 0, [(t0, "fall", 1)], when=ww)
+        d.c("mreq", 10)
+        d.c("wr", 10)
+        d.gate("mreqb", "hi(v(mreq))", ["mreq"], tpd=12)                               # IC35
+        d.gate("wrb", "hi(v(wr))", ["wr"], tpd=12)
+        d.c("wrb", 150)                                                                # WE of 24 RAMs, the 8255, the 8253, the bus
+        d.gate("csd", "hi(v(mreqb))", ["mreqb"], tpd=20)                               # IC47 74154
+        d.gate("nwe", "(1-hi(v(csd)))*(1-hi(v(wrb)))", ["csd", "wrb"], tpd=10)         # IC23
+        d.gate("we", "1-hi(v(nwe))", ["nwe"], tpd=10)                                  # IC21
+        d.c("we", 15)
+        d.gate("ad", "1-hi(v(csd))", ["csd"], tpd=15)                                  # IC38 to IC40: a line that is 1 from the CPU, 0 from the display
+        d.c("ad", 15)
+        tend = t0 + 120
+        w = d.run(["mreq", "wr", "csd", "we", "ad"], tend, tmax=0.1)
+        up, mv = bench.crossing(w, "we", 2.0, True, t0), bench.crossing(w, "ad", 2.0, False, t0)
+        figs[f"write enable high after the CLK pin's falling edge, ns ({k})"] = round(up - t0, 1)
+        figs[f"address still the CPU's after the write enable is high for, ns ({k})"] = round(mv - up, 1)
+        seen = watch(w, "we", t0 - 5, tend, 1, f"write enable ({k})")
+        held = {"what": f"address held until the write enable is high ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
+                "verdict": "clean" if mv - up >= 0 else "double"}
+        watched += [seen, held]
+        view(views, k, w, t0 - 5, tend, {"MREQ": "mreq", "WR": "wr", "write enable": "we", "address at the RAM": "ad"})
+        judge(views, k, seen, held)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "MREQ earliest, WR latest"}
+
+
+# ============================================================ Santaka-002
+SANTAKA = "Santaka-002 (ZX Spectrum clone)"
+SP_T = 1000 / 3.5
+
+
+@scenario("santaka_clock", SANTAKA, "clock from a PLA's open-collector output on its pull-up into the CLK pad",
+          """This clone makes its video timing, and the CPU's clock with it, in three programmed logic arrays.
+          The CPU's pin is wired straight to output Y8 of one of them, D14, an open-collector output with
+          pull-up R18; the same node goes back into the PLA as an input, to the edge connector and to a test
+          point. The rising edge is the resistor's. The factory drawing prints no values: 330 ohm and 1 kohm
+          are tried. At 3.5 MHz into the chip's CLK pad with 15 pF and 30 pF more.""",
+          "Santaka-002 factory drawing ЦЮ5.195.048, sheet 31 (D14 pin 10, R18, D19 pin 6, X1.8 Б28); no resistor value "
+          "and no part type is printed on it. The PLA's output is a model of a bipolar open collector: 25 ohm")
+def santaka_clock(ctx, corner, arr):
+    def stage(r):
+        def build(d):
+            d.oc_out("q", "clk", sink=25.0)
+            d.r("vcc", "clk", r)
+            d.c("clk", 30)
+        return build
+    return stage_clock(ctx, corner, "santaka_clock", SP_T, [("R18 330 Ω", stage(330)), ("R18 1 kΩ", stage(1000))])
+
+
+@scenario("santaka_reset", SANTAKA, "RESET on a bare resistor and capacitor",
+          """R26 to +5 V, the electrolytic C3 to ground and the reset button across it: the node goes to the CPU's
+          pin and the edge connector with no gate. As on the Master System: the ramp, shortened to 20 us, with
+          a 3.5 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side
+          should rise once.""",
+          "Santaka-002 factory drawing ЦЮ5.195.048, sheet 31 (R26, C3, S1; values not printed); the noise is an assumption")
+def santaka_reset(ctx, corner, arr):
+    return rc_reset(ctx, corner, "santaka_reset", SP_T)
+
+
+@scenario("santaka_port_fe", SANTAKA, "border and sound latch D66 clocked by the end of a write to port FE",
+          """Port FE is A0 low with IORQ; nothing else is decoded. The latch D66 that holds the border colour and
+          the sound bits is clocked by WR or the inverted port select: WR through two OR gates (one used as a
+          buffer), the select through a buffer, a NOR and an inverter, all at their slowest. At 3.5 MHz: how
+          long is the data still there when the latch's clock arrives, against 5 ns?""",
+          "Santaka-002 factory drawing ЦЮ5.195.048, sheets 31 and 32 (D24, D27.2, D11.6, D26.4, D66); part types are "
+          "not printed: by their pinouts D24 and D26 are 74LS32s, D27 a 74LS02, D11 a 74LS04, D66 a 74LS174")
+def santaka_port_fe(ctx, corner, arr):
+    def chain(d):
+        d.gate("wr1", "hi(v(wr))", ["wr"], tpd=22)
+        d.gate("io1", "hi(v(iorq))", ["iorq"], tpd=22)
+        d.gate("fe", "1-hi(v(io1))", ["io1"], tpd=15)              # the port's select: A0 is low
+        d.gate("nfe", "1-hi(v(fe))", ["fe"], tpd=15)
+        d.gate("ck66", OR2.format("wr1", "nfe"), ["wr1", "nfe"], tpd=22)
+        d.ls_in("ck66", 1)
+        return "ck66"
+    return write_latch(ctx, corner, arr, "santaka_fe", SP_T / 2, chain, 5)
+
+
+# ========================================================= Philips NMS 8245
+NMS = "MSX2 (Philips NMS 8245)"
+MSX_T = 6000 / 21.477272         # the video chip's crystal by six: 3.58 MHz
+
+
+@scenario("nms8245_clock", NMS, "clock from the S-3527 through R82 and R2 into the CLK pad",
+          """The V9938's CPU clock (21.328 MHz by six) goes into the S-3527 MSX-Engine, whose clock buffer drives
+          the CPU's pin through R82 and R2, 47 ohm each, with no pull-up and nothing else on the net; the
+          cartridge slots get their own copy through two 74LS04s. At 3.55 MHz, with a hold, into the chip's CLK
+          pad and 15 pF.""",
+          "Philips NMS 8245 service manual, sheets CS 11 836 to 838 (U11 S-3527 pin 29, R82 47R, R2 47R); the "
+          "S-3527's output is not published: a CMOS output of 100 or 25 ohm with 4 ns edges is taken")
+def nms8245_clock(ctx, corner, arr):
+    return chip_clock(ctx, corner, "nms8245_clock", 6000 / 21.328125, "S-3527", lambda d: d.r("src", "clk", 94))
+
+
+@scenario("nms8245_fdc_write", NMS, "floppy controller U8 written by the CPU's own WR",
+          """No gate, decoder or latch outside the two custom chips sees a CPU strobe on this board. The parts that
+          take data on the CPU's own WR are the WD2793 floppy controller and the RP5C01 clock chip: RD and WR
+          go to them straight from the CPU's pins, with chip selects from the gate array. The 2793 takes the
+          data bus on WR's rising edge and wants it held the longest. At 3.55 MHz, with the data bus on its
+          eight 4.7 kohm pull-ups: how long is the data still there after WR has risen, against 70 ns?""",
+          "Philips NMS 8245 service manual, sheet CS 11 837 (U8 2793 pins 2 and 4, R85 to R92 4k7); 70 ns is the "
+          "FD179X-02 datasheet's data hold after WE, taken for the 2793; bus capacitances are assumptions")
+def nms8245_fdc_write(ctx, corner, arr):
+    return strobe_write(ctx, corner, arr, "nms8245_fdc", 6000 / 21.328125 / 2, 70, "2793")
 
 
 # ============================================================ Luxor ABC 80
@@ -1765,6 +2406,660 @@ def softcard_bus_enable(ctx, corner, arr):
             "waves": {"RFSH rising as BUSAK falls": bench.sample(w, ["rfsh", "busak", "u1_8", "act"], t2, t2 + 70)}}
 
 
+# ----------------------------------------------- shapes that several boards share
+PNP = (".model q2n3906 pnp(is=1.41f xti=3 eg=1.11 vaf=18.7 bf=180.7 ne=1.5 ikf=80m xtb=1.5 br=4.977 nc=2 rc=2.5 cjc=9.728p "
+       "mjc=.5776 vjc=.75 fc=.5 cje=8.063p mje=.3677 vje=.75 tr=33.42n tf=179.3p itf=.4 vtf=4 xtf=6 rb=10)")
+
+
+def ttl_out(d, q, node, sink, up):
+    """a totem-pole output of `sink` ohm to ground and `up` ohm to two diode drops under the supply (bench.ls_out is 35 and 120)"""
+    d.add(f"B{d.uid()} {node} 0 I = (1-v({q}))*v({node})/{sink}", f"B{d.uid()} vcc {node} I = v({q})*pos(v(vcc)-1.4-v({node}))/{up}",
+          f"C{d.uid()} {node} 0 4p", f"R{d.uid()} {node} 0 10Meg")
+
+
+def q_and_nq(d, c, rise=13, fall=25):
+    """a flip-flop's two outputs after the logic node c: each rises `rise` ns and falls `fall` ns after it"""
+    a, b = d.logic(f"lev(v({c}))", rise), d.logic(f"lev(v({c}))", fall)
+    return d.logic(f"1-(1-v({a}))*(1-v({b}))", 1), d.logic(f"1-v({a})*v({b})", 1)
+
+
+def named_strobe(r, name):
+    """write_latch's result with the latch clock called what it is on this board"""
+    r["figures"] = {k.replace("latch clock rises", f"{name} rises").replace("the latch's clock", name): v for k, v in r["figures"].items()}
+    for w in r["watch"]:
+        w["what"] = w["what"].replace("the latch's clock", name)
+    for v in r["views"].values():
+        v["traces"] = {(name if n == "latch clock" else n): x for n, x in v["traces"].items()}
+    r["waves"] = {}
+    return r
+
+
+def fetch_end(ctx, corner, arr, tag, apin, build, out, rest, what, cases):
+    """The end of an opcode fetch: M1 and MREQ rise and the address becomes the refresh address after one rising
+    clock edge. build(d, fast) makes the board's gates from the nodes m1, mreq and addr and returns the traces to
+    show; `out` rests at `rest` and should not move. cases: [(label, when of the address, when of M1 and MREQ, fast)]"""
+    figs, watched, views = {}, [], {}
+    t1 = 30.0
+    for k, wa, wm, fast in cases:
+        d = Deck(ctx, corner, f"{tag}_{len(views)}")
+        d.pin(arr, "M1", "m1", 0, [(t1, "rise", 1)], when=wm)
+        d.pin(arr, "MREQ", "mreq", 0, [(t1, "rise", 1)], when=wm)
+        d.pin(arr, apin, "addr", 0, [(t1, "rise", 1)], when=wa)
+        tr = build(d, fast)
+        w = d.run(sorted(set(tr.values())), t1 + 100)
+        a, m = bench.crossing(w, "addr", 1.3, True, t1), bench.crossing(w, "m1", 1.3, True, t1)
+        figs[f"{apin} is high after M1 is, by ns; negative: before ({k})"] = round(a - m, 1)
+        mn, mx = bench.extremes(w, out, t1 - 5, t1 + 99)
+        figs[f"{what}, {'lowest' if rest else 'highest'}, V ({k})"] = mn if rest else mx
+        watched.append(watch(w, out, t1 - 5, t1 + 99, 0, f"{what} ({k})"))
+        view(views, k, w, t1, t1 + 70, tr)
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": cases[-1][0]}
+
+
+# ===================================================== Spectravideo SV-328
+SVI = "Spectravideo SV-328"
+
+
+@scenario("sv328_clock", SVI, "clock from a 7406 with R1 220 ohm into the CLK pad",
+          """The video chip's 3.58 MHz passes a 74LS04 and then a 7406, an open-collector inverter, to the CPU's
+          pin; R1 220 ohm to +5 V is the only thing that lifts it, and nothing else is on the net. The board's
+          own flip-flops are clocked from the 74LS04 side, a 7406 ahead of the CPU. Into the chip's CLK pad
+          with 15 pF and 5 pF more.""",
+          "Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, March 1984, sheet 1 (IC23 74LS04 pins 3-4, IC29 "
+          "7406 pins 3-4, R1 220R). The 7406's output is a model: 12 ohm to ground after 15 ns")
+def sv328_clock(ctx, corner, arr):
+    def build(d):
+        qd = d.logic("lev(v(q))", 15)
+        d.oc_out(qd, "clk", sink=12.0)
+        d.r("vcc", "clk", 220)
+        d.c("clk", 5)
+    return stage_clock(ctx, corner, "sv328_clock", NTSC_T, [("as drawn", build)])
+
+
+@scenario("sv328_m1_wait", SVI, "the wait state of every opcode fetch: IC19 straight onto WAIT",
+          """Spectravideo builds in a 74LS74 what Yamaha later put inside the MSX's chips: the first flip-flop
+          takes M1, straight from the CPU's pin, on a rising clock edge and its output is the CPU's WAIT pin,
+          with no pull-up; the second follows a clock later and presets the first. Both are clocked by the
+          74LS04's output, which is ahead of the CPU's own clock by the 7406 and the rise on R1: the flip-flop
+          looks at M1 before the CPU's edge that changes it. With that lead at 15 ns and at 35 ns: WAIT must
+          be low when T2's falling edge looks and high again when the next one does.""",
+          "Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, sheet 1 (IC19 74LS74, IC23 pin 6, CPU pins 24 "
+          "and 27; the external WAIT line with R4 3.3k is taken as idle); the chip looks at WAIT where it looks at NMI")
+def sv328_m1_wait(ctx, corner, arr):
+    return m1_wait(ctx, corner, arr, "sv328_wait", NTSC_T, None, [("clock 15 ns ahead", 15, 15), ("clock 35 ns ahead", 15, 35)])
+
+
+@scenario("sv328_vdp_write", SVI, "the video chip's write strobe: made from IORQ alone, four gates late",
+          """The I/O decoder IC21 (74LS138) is enabled by IORQ (inverted, then gated with M1) and the address;
+          neither RD nor WR goes into it. The video chip's CSW is its output through one more gate, so a write
+          ends when IORQ has passed a 74LS04, a 74LS00, the 74LS138 and a 74LS08, all at their slowest (15, 15,
+          26 and 15 ns), and the TMS9918A takes the bus on that edge. The sound chip's BDIR and the 8255's WR
+          are made the same way. At 3.58 MHz: how long is the data still there after CSW has risen, against
+          30 ns?""",
+          "Spectravideo SVI 318/328 circuit diagrams STM-001-A, v. 1.5, sheet 2 (IC23, IC24, IC21 74LS138, IC30 74LS08, "
+          "VDP pin 14); on the drawing the gate of M1 and IORQ is lettered twice and one input is unclear. 30 ns is "
+          "taken as the video chip's data hold; bus capacitances are assumptions")
+def sv328_vdp_write(ctx, corner, arr):
+    def chain(d):
+        d.ls_in("wr")
+        d.gate("io1", "1-hi(v(iorq))", ["iorq"], tpd=15)
+        d.gate("io2", "1-hi(v(io1))", ["io1"], tpd=15)            # NAND with M1, which is high: low through an I/O cycle
+        d.gate("y0", "hi(v(io2))", ["io2"], tpd=26)               # IC21: its output is low while its enable is
+        d.gate("csw", "hi(v(y0))", ["y0"], tpd=15)
+        d.c("csw", 10)
+        return "csw"
+    return named_strobe(write_latch(ctx, corner, arr, "sv328_csw", NTSC_T / 2, chain, 30), "CSW")
+
+
+# =========================================================== ColecoVision
+COL = "ColecoVision"
+
+
+@scenario("coleco_clock", COL, "clock from a 74LS74 with a PNP pull-up and R60 47 ohm into the CLK pad",
+          """7.16 MHz is halved in U8, a 74LS74. Its Q output alone would stop near 3.5 V, so Coleco adds Q2, a PNP
+          transistor from +5 V to the same node, switched on by the flip-flop's other output through R13
+          1.1 kohm and C4 68 pF with R11 180 ohm from base to emitter: the capacitor kicks the transistor on at
+          each rising edge. R60 47 ohm follows to the CPU's pin. The node also feeds the video chip's clock
+          tripler (R62 270 ohm, C90 120 pF) and the sound chip's clock (1 kohm and 1 kohm to ground). At
+          3.58 MHz into the chip's CLK pad and 15 pF: the levels, and one core clock per edge?""",
+          "ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021), values checked against Coleco's "
+          "Technical Manual parts list; Coleco's own schematic sheet is missing from every scan found. Q2 is taken as "
+          "a 2N3906; the 74LS74's outputs are models")
+def coleco_clock(ctx, corner, arr):
+    def build(d):
+        d.add(PNP)
+        q, nq = q_and_nq(d, "q")
+        d.ls_out(q, "x")
+        d.ls_out(nq, "nq")
+        d.ls_in("nq", 2)
+        d.r("nq", "qb", 1100)
+        d.c("nq", 68, "qb")
+        d.r("vcc", "em", 1)                                     # (the supply's track: the model needs something there)
+        d.r("em", "qb", 180)
+        d.c("qb", 3)
+        d.npn("x", "qb", "em", model="q2n3906")
+        d.c("x", 5)
+        d.r("x", "clk", 47)
+        d.r("x", "trp", 270)
+        d.c("trp", 120, "trq")
+        d.ls_in("trq")
+        d.c("trq", 20)
+        d.r("x", "pclk", 1000)
+        d.r("pclk", "0", 1000)
+        d.c("pclk", 15)
+        return "x"
+    return stage_clock(ctx, corner, "coleco_clock", NTSC_T, [("as drawn", build)], src="74LS74 and Q2", settled=True)
+
+
+@scenario("coleco_wait", COL, "the wait state of every opcode fetch: a flip-flop that toggles on the edge the CPU looks on",
+          """The other half of U8 makes the wait state. While M1 is low it toggles on every falling edge of the
+          CPU's clock (it is clocked by the divider's other output, ahead of the CPU's pin), and when its Q is
+          high a 74LS05 pulls WAIT low on R15 2.7 kohm. So WAIT goes low in T1, is let go on T2's falling edge,
+          which is the edge the CPU looks on and must still see it low, and is pulled low again on the wait
+          state's falling edge, where the CPU must still see it high: the board counts on the CPU having
+          looked before the flip-flop and the 74LS05 have answered. The CPU's pin is taken 12 ns behind the
+          flip-flop's clock (the divider's two outputs). With typical parts (13 and 15 ns), and with a fast
+          74LS05 (8 ns): the chip looks at WAIT 8 to 12 ns after the clock pin's falling edge.""",
+          "ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021) and Coleco's Technical Manual "
+          "(U8 74LS74 pins 1-6, U22 74LS04, U7 74LS05 pins 3-4, R15 2.7k; its scope pictures of U1 pin 24). Delays "
+          "are the datasheets' typicals; the chip looks at WAIT where it looks at NMI",
+          expect="clean")
+def coleco_wait(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = NTSC_T
+    e = [40 + i * T / 2 for i in range(10)]
+    ns = arr.nmi_sample(corner)
+    for k, lead, tff, toc in (("typical parts", 12, 13, 15), ("fast 74LS05", 12, 13, 8)):
+        d = Deck(ctx, corner, f"coleco_wait_{toc}")
+        d.pin(arr, "M1", "m1", 1, [(e[0], "rise", 0), (e[6], "rise", 1)])
+        d.c("m1", 20)
+        m1d = d.logic("hi(v(m1))", 10)                                             # U22: the flip-flop is cleared while M1 is high
+        d.drive("ck", 1, [(t - lead, i % 2) for i, t in enumerate(e)], tr=4)       # the divider's /Q: rises as the CPU's clock falls
+        q = dff_sr(d, "tgl", "ck", clr=f"v({m1d})", tpd=tff)
+        d.add(f"B{d.uid()} tgl 0 V = 1-v({q})")
+        wq = d.logic(f"1-v({q})", toc)
+        d.oc_out(wq, "wait")
+        d.r("vcc", "wait", 2700)
+        d.c("wait", 30)
+        d.in_pad(IN_C, "wait", "y")
+        tend = e[8] - 1
+        w = d.run(["m1", "wait", "y"], tend, tmax=0.1)
+        half = d.vdd / 2
+        seen = watch(w, "y", 10, tend, 4, f"WAIT pad's core side through one opcode fetch ({k})", half - 0.5, half + 0.5)
+        low_t2 = bench.at(w, "y", e[3] + ns) < half
+        dn = bench.crossing(w, "y", half, False, e[5] - 30)
+        figs[f"WAIT is low at the pad's core side when T2's falling edge looks ({k})"] = "yes" if low_t2 else "no"
+        figs[f"WAIT falls at the pad's core side after the wait state's falling edge, ns ({k})"] = round(dn - e[5], 1)
+        figs[f"the chip has looked before that by, ns ({k})"] = round(dn - e[5] - ns, 1)
+        timed = {"what": f"one wait state and no more ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
+                 "verdict": "clean" if low_t2 and dn - e[5] - ns > 0 else "double"}
+        watched += [seen, timed]
+        view(views, k, w, 10, tend, {"M1": "m1", "WAIT": "wait", "WAIT pad, core side": "y"})
+        judge(views, k, seen, timed)
+    figs["the chip looks at WAIT after the clock pin's falling edge, ns"] = round(ns, 1)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "fast 74LS05"}
+
+
+@scenario("coleco_io_decoder", COL, "the I/O decoder with WR on a select input: a read strobe inside every write",
+          """U6 (74LS138) decodes the ports: IORQ enables it, A7 to A5 pick the group, and WR is its lowest select
+          input, so each group has a write output and a read output and nothing else tells them apart (RD is
+          not connected, nor is M1). IORQ and WR fall on one clock edge and rise on another. Whenever IORQ is
+          low and WR high, even for a moment, the read output of the group is selected: during a write to the
+          video chip that is its CSR, which a real read uses to step the chip's address or clear its interrupt
+          flag. As a write begins, with IORQ's pad at its earliest and WR's at its latest; as it ends, with
+          WR's at its earliest and IORQ's at its latest; the 74LS138 typical (20 ns) and fast (12 ns). CSR
+          should not move.""",
+          "ColecoVision console schematic redrawn from a rev. J board (ChildOfCV, 2021) (U6 74LS138: pin 1 WR, pin 4 "
+          "IORQ, pin 12 to U9 pin 15, pin 13 to U9 pin 14)")
+def coleco_io_decoder(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1 = 30.0
+    for begins in (1, 0):
+        for tpd in (20, 12):
+            k = f"a write {'begins' if begins else 'ends'}, 74LS138 {tpd} ns"
+            d = Deck(ctx, corner, f"coleco_io_{begins}_{tpd}")
+            lv = 0 if begins else 1
+            d.pin(arr, "IORQ", "iorq", 1 - lv, [(t1, "rise" if begins else "fall", lv)], when="early" if begins else "late")
+            d.pin(arr, "WR", "wr", 1 - lv, [(t1, "rise" if begins else "fall", lv)], when="late" if begins else "early")
+            d.c("iorq", 20)
+            d.c("wr", 25)
+            d.gate("csr", "1-(1-hi(v(iorq)))*hi(v(wr))", ["iorq", "wr"], tpd=tpd)
+            d.c("csr", 10)
+            w = d.run(["iorq", "wr", "csr"], t1 + 90)
+            a, b = bench.crossing(w, "iorq", 1.3, not begins, t1), bench.crossing(w, "wr", 1.3, not begins, t1)
+            figs[f"IORQ low and WR high for, ns ({k})"] = round(b - a if begins else a - b, 1)
+            figs[f"CSR, lowest, V ({k})"] = bench.extremes(w, "csr", t1, t1 + 89)[0]
+            watched.append(watch(w, "csr", t1 - 5, t1 + 89, 0, f"the video chip's CSR ({k})"))
+            view(views, k, w, t1, t1 + 60, {"IORQ": "iorq", "WR": "wr", "CSR": "csr"})
+            judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "a write ends, 74LS138 12 ns"}
+
+
+# ============================== BBC Micro: Acorn's Z80 Second Processor
+BBC = "BBC Micro (Acorn Z80 Second Processor)"
+BBC_T = 1000 / 6.0
+
+
+@scenario("bbcz80_clock", BBC, "6 MHz from a 74S04 with a PNP pull-up straight into the CLK pad",
+          """12 MHz is halved in a 74S74 and inverted by a 74S04 onto the CPU's pin, with nothing in series. A
+          2N3906 from +5 V (through R8 22 ohm) to the pin lifts the high level: its base is driven from the
+          flip-flop's output through R5 1.2 kohm and C7 33 pF, with R6 220 ohm from base to emitter. Six TTL
+          clock inputs share the net. At 6 MHz into the chip's CLK pad and 15 pF.""",
+          "Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC17 74S74, IC24 74S04 pins "
+          "3-4, Q1 2N3906, R5, R6, R8, C7). The 74S outputs are models")
+def bbcz80_clock(ctx, corner, arr):
+    def build(d):
+        d.add(PNP)
+        ttl_out(d, "q", "pb", 12, 60)                           # IC17's Q: the clock inverted
+        d.ls_in("pb", 3)
+        nq = d.logic("1-hi(v(pb))", 3)
+        ttl_out(d, nq, "clk", 12, 60)                           # IC24
+        d.r("vcc", "em", 22)
+        d.r("pb", "qb", 1200)
+        d.c("pb", 33, "qb")
+        d.r("em", "qb", 220)
+        d.npn("clk", "qb", "em", model="q2n3906")
+        d.ls_in("clk", 6)
+    return stage_clock(ctx, corner, "bbcz80_clock", BBC_T, [("as drawn", build)], settled=True)
+
+
+@scenario("bbcz80_rom_wait", BBC, "the wait state of every read from the boot ROM: four parts in half a clock",
+          """The boot ROM, which also runs every data transfer over the Tube, is too slow for 6 MHz, so each read
+          from it gets one wait state. A 74LS74 takes the ROM's output enable (MREQ and RD through two 74LS32)
+          on T2's rising edge, and its answer passes a 74LS00 and two 74LS132 gates to the CPU's WAIT pin, which
+          the CPU looks at on T2's falling edge: 83 ns later. A second flip-flop ends the wait a clock on, by
+          the same path. With typical parts the path takes 53 ns to pull WAIT low and 65 ns to let it go, and
+          with slow 74LS132 gates (22 ns each for 15) 67 and 79 ns. With every part at its datasheet's slowest
+          it would take 84 ns, more than the half clock there is: that is the board's own limit with any Z80,
+          and is not counted here. WAIT must be low when T2's falling edge looks; if it is not high again when
+          the next one looks, the read takes two wait states.""",
+          "Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC22 74LS32, IC16 74LS74, IC21 "
+          "74LS00, IC19 74LS132, CPU pin 24); the chip looks at WAIT where it looks at NMI")
+def bbcz80_rom_wait(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    T = BBC_T
+    e = [40 + i * T / 2 for i in range(12)]
+    ns = arr.nmi_sample(corner)
+    for k, t32, ta, tb, t00, t132 in (("typical parts", 14, 13, 25, 10, 15), ("slow 74LS132", 14, 13, 25, 10, 22)):
+        d = Deck(ctx, corner, f"bbcz80_wait_{t132}")
+        d.pin(arr, "MREQ", "mreq", 1, [(e[1], "fall", 0), (e[6], "rise", 1)])
+        d.pin(arr, "RD", "rd", 1, [(e[1], "fall", 0), (e[6], "rise", 1)])
+        d.c("mreq", 20)
+        d.c("rd", 20)
+        oe = d.logic(OR2.format("mreq", "rd"), 2 * t32)                            # IC22: the ROM's output enable
+        d.drive("ck", 0, [(t, (i + 1) % 2) for i, t in enumerate(e)], tr=3)
+        qa = dff_sr(d, oe, "ck", tpd=1)
+        one = d.uid("one")
+        d.add(f"B{d.uid()} {one} 0 V = 1")
+        qb = dff_sr(d, qa, "ck", set_=f"1-v({one})", tpd=1)
+        nqa, qbd = d.logic(f"1-v({qa})", ta), d.logic(f"lev(v({qb}))", tb)
+        g = d.logic(f"1-v({nqa})*v({qbd})", t00)                                   # IC21: low = wait
+        g2 = d.logic(f"1-v({g})", t132)                                            # IC19, twice
+        d.gate("wait", f"1-v({g2})", [], tpd=t132, load=False)
+        d.c("wait", 10)
+        d.in_pad(IN_C, "wait", "y")
+        tend = e[10] - 1
+        w = d.run(["mreq", "rd", "wait", "y"], tend, tmax=0.1)
+        half = d.vdd / 2
+        dn, up = bench.crossing(w, "y", half, False, e[2]), bench.crossing(w, "y", half, True, e[4])
+        waits = 1 if up and up < e[5] + ns else 2
+        figs[f"WAIT is low at the pad's core side before T2's falling edge looks, by ns ({k})"] = round(e[3] + ns - dn, 1) if dn else "never low"
+        figs[f"WAIT is high again before the next falling edge looks, by ns; negative: a second wait state ({k})"] = round(e[5] + ns - up, 1)
+        figs[f"wait states in the read ({k})"] = waits
+        seen = watch(w, "y", 10, tend, 2, f"WAIT pad's core side through one opcode fetch ({k})", half - 0.5, half + 0.5)
+        timed = {"what": f"WAIT is low when T2's falling edge looks ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
+                 "verdict": "clean" if dn and dn < e[3] + ns else "double"}
+        watched += [seen, timed]
+        view(views, k, w, 10, tend, {"MREQ": "mreq", "RD": "rd", "WAIT": "wait", "WAIT pad, core side": "y"})
+        judge(views, k, seen, timed)
+    figs["the chip looks at WAIT after the clock pin's falling edge, ns"] = round(ns, 1)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "typical parts"}
+
+
+@scenario("bbcz80_rom_latch", BBC, "the boot ROM's paging latch: cleared by M1, MREQ and A15 as a fetch ends",
+          """The latch that keeps the boot ROM in the memory map (IC15, a 74S74) is cleared, with no clock, whenever
+          M1, MREQ and A15 are all active: the first opcode fetched from 8000h or above pages the ROM out. The
+          three meet in a 74LS11: M1 through a 74S04, MREQ through a 74LS04, A15 direct, and a 74S04 after it
+          drives the clear. When an opcode fetch from the ROM ends, M1 and MREQ rise and the address becomes
+          the refresh address, all from one clock edge. If the I register holds 80h or more, A15 rises just
+          as the other two leave: an overlap is a pulse on the latch's clear, and the ROM is gone in the middle
+          of its own code. With the pins as timed, and with A15 at its earliest, the others at their latest and
+          a fast 74LS11 (6 ns for 9).""",
+          "Acorn circuit diagram for the Z80 2nd Processor, drawing A1/0109,000/C issue 3 (IC24 74S04, IC25 74LS04, IC20 "
+          "74LS11 pins 3-6, IC15 74S74 pin 1). That the boot ROM runs with A15 set in the I register is not checked")
+def bbcz80_rom_latch(ctx, corner, arr):
+    def build(d, fast):
+        d.c("m1", 20)
+        d.ls_in("m1", 4)
+        d.c("mreq", 15)
+        d.c("addr", 25)
+        d.gate("m1t", "1-hi(v(m1))", ["m1"], tpd=3)
+        d.gate("mrt", "1-hi(v(mreq))", ["mreq"], tpd=6 if fast else 10)
+        d.gate("and3", "hi(v(m1t))*hi(v(mrt))*hi(v(addr))", ["m1t", "mrt", "addr"], tpd=6 if fast else 9)
+        d.gate("clr", "1-hi(v(and3))", ["and3"], tpd=3)
+        return {"M1": "m1", "MREQ": "mreq", "A15": "addr", "latch clear": "clr"}
+    return fetch_end(ctx, corner, arr, "bbcz80_latch", "A15", build, "clr", 1, "the latch's clear",
+                     [("pins as timed", "mid", "mid", False), ("A15 earliest, M1 and MREQ latest, fast 74LS11", "early", "late", True)])
+
+
+# ========================================================== Pentagon 128K
+PENT = "Pentagon 128K"
+
+
+@scenario("pentagon_clock", PENT, "clock from a 74ALS04 with only 10 kohm to +5 V into the CLK pad",
+          """14 MHz is divided by four and an inverter of the oscillator's own package, a 74ALS04, drives the CPU's
+          pin: no series resistor, no transistor, and a pull-up of 10 kohm that lifts little. The same net is
+          the data input of the register that times the RAM. This board never stops or stretches the clock.
+          A TTL output's high level rests two diode drops under the supply. At 3.5 MHz into the chip's CLK pad
+          with 15 pF and 15 pF more: is that level enough for the pad?""",
+          "\"Pentagon-128\" schematic album, S. V. Gushchin, SKS, Moscow 1994, part 2 (DD2, DD1 pin 8, one of R18-R22 "
+          "10k); a publisher's drawing, no factory one exists. The ALS output is a model")
+def pentagon_clock(ctx, corner, arr):
+    def build(d):
+        d.ls_out("q", "clk")
+        d.r("vcc", "clk", 10e3)
+        d.c("clk", 15)
+    return stage_clock(ctx, corner, "pentagon_clock", SP_T, [("as drawn", build)])
+
+
+@scenario("pentagon_reset", PENT, "RESET on a bare 10 kohm and 10 uF",
+          """A 10 kohm pull-up and C8 10 uF to ground, with the reset button across the capacitor through the
+          edge connector: the node goes to the CPU's pin, the paging latch and the disk interface with no gate
+          and no diode. As on the Master System: the ramp, shortened to 20 us, with a 3.5 MHz sine of 0.3 V
+          peak to peak between the board and the pad; the Schmitt pad's core side should rise once.""",
+          "\"Pentagon-128\" schematic album, SKS 1994, part 1 (C8 10 uF, pull-up 10k, DD62 pin 1); the noise is an assumption")
+def pentagon_reset(ctx, corner, arr):
+    return rc_reset(ctx, corner, "pentagon_reset", SP_T)
+
+
+@scenario("pentagon_dos_latch", PENT, "the TR-DOS latch: set by M1, MREQ and the address as a fetch ends",
+          """A latch (DD76.2, a 74ALS74 used for its preset and clear alone) pages the disk system's ROM in when an
+          opcode is fetched from 3Dxxh, and out again when one is fetched from RAM: its preset is M1 or MREQ,
+          ORed with "the address is under 4000h", three 74ALS gates deep, with C20 270 pF on the last. When a
+          fetch from the ROM ends, M1 and MREQ rise and the address becomes the refresh address from one clock
+          edge; with 40h or more in the I register (any program with an interrupt table) A14 or A15 rises
+          just then. If the address won, the preset would dip and the disk ROM would be paged out under its own
+          code. The address has one gate more to pass than M1. With the pins as timed, and with the address at
+          its earliest, the others at their latest and fast gates (3 ns for 5).""",
+          "\"Pentagon-128\" schematic album, SKS 1994, part 7 (DD77 1533ЛЛ1, DD84.5, DD82.2, DD76.2 pin 10, C20 270 pF); "
+          "74ALS delays are typicals")
+def pentagon_dos_latch(ctx, corner, arr):
+    def build(d, fast):
+        t = 3 if fast else 5
+        for n in ("m1", "mreq", "addr"):
+            d.c(n, 15)
+        d.gate("mm", OR2.format("m1", "mreq"), ["m1", "mreq"], tpd=t)
+        d.gate("aa", "hi(v(addr))", ["addr"], tpd=t)                     # A14 or A15
+        d.gate("na", "1-hi(v(aa))", ["aa"], tpd=t)
+        d.gate("s1", OR2.format("mm", "na"), ["mm", "na"], tpd=t)
+        d.gate("pre", "hi(v(s1))", ["s1"], tpd=t)                        # the AND with RESET
+        d.c("pre", 270)
+        return {"M1": "m1", "MREQ": "mreq", "A14": "addr", "latch preset": "pre"}
+    return fetch_end(ctx, corner, arr, "pentagon_dos", "A14", build, "pre", 1, "the latch's preset",
+                     [("pins as timed", "mid", "mid", False), ("A14 earliest, M1 and MREQ latest, fast gates", "early", "late", True)])
+
+
+# =========================================================== Heathkit H89
+H89 = "Heathkit H89"
+H89_T = 1000 / 2.048
+
+
+@scenario("h89_clock", H89, "clock from a 7492 with R503 330 ohm into the CLK pad",
+          """12.288 MHz is divided by six in U502, a 7492, whose last output is the CPU's clock with R503 330 ohm to
+          +5 V and nothing in series. The same net goes back into the counter's other input, clocks four
+          flip-flops on the board and leaves it on pin 13 of the three I/O card connectors. At 2.048 MHz into
+          the chip's CLK pad with 15 pF and 30 pF more.""",
+          "Zenith Data Systems Z-89/90 schematic, part 3 of 3 (595-2600-03), 1981: CPU logic board (U502 443-34 pin 8, "
+          "R503 330). A standard TTL output is a model: 20 ohm low, 120 ohm from a diode drop under the supply high")
+def h89_clock(ctx, corner, arr):
+    def build(d):
+        d.ls_out("q", "clk", sink=20.0)
+        d.r("vcc", "clk", 330)
+        d.ls_in("clk", 5)
+        d.c("clk", 30)
+    return stage_clock(ctx, corner, "h89_clock", H89_T, [("as drawn", build)])
+
+
+@scenario("h89_nmi_decoder", H89, "NMI from the I/O decoder PROM as an interrupt acknowledge ends",
+          """The H89 traps the ports of the older H8 by pulling NMI: an output of the I/O decoder PROM U550, on a
+          1 kohm pull-up, goes straight to the CPU's NMI pin. The PROM is enabled by IORQ low and M1 high, with
+          no RD or WR and no flip-flop. In an interrupt acknowledge IORQ is low with M1 low, and both rise
+          from one clock edge. If M1 were seen high while IORQ is still seen low the PROM would answer for a
+          moment, with the address latches still holding the program counter, and NMI takes an edge. The board
+          has M1 pass one gate more than IORQ on the way (U562D, a 74LS132). M1's pad at its earliest, IORQ's
+          at its latest; with typical parts (the buffer 12 ns, the 74LS132 15 ns, the PROM 20 ns) and with a
+          fast 74LS132 and PROM (8 and 10 ns).""",
+          "Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 443-824 74LS241, U562D, U550 444-61 pins 15, 16 and 7, RP513 "
+          "1k, CPU pin 17). The PROM's contents are not on the drawing: it is taken to answer; its type and the gates "
+          "without a part number are read from their symbols")
+def h89_nmi_decoder(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1 = 30.0
+    for k, t132, tp in (("typical parts", 15, 20), ("fast 74LS132 and PROM", 8, 10)):
+        d = Deck(ctx, corner, f"h89_nmi_{t132}")
+        d.pin(arr, "IORQ", "iorq", 0, [(t1, "rise", 1)], when="late")
+        d.pin(arr, "M1", "m1", 0, [(t1, "rise", 1)], when="early")
+        d.c("iorq", 15)
+        d.c("m1", 15)
+        d.gate("bm1", "hi(v(m1))", ["m1"], tpd=12)                                # U509
+        d.gate("bio", "hi(v(iorq))", ["iorq"], tpd=12)
+        d.ls_in("bm1", 3)
+        d.ls_in("bio", 2)
+        d.c("bm1", 20)
+        d.c("bio", 20)
+        d.gate("m1h", "1-hi(v(bm1))", ["bm1", "bm1"], tpd=t132)                   # U562D: BM1 H
+        q = d.logic("1-(1-hi(v(bio)))*(1-hi(v(m1h)))", tp)                        # U550: enabled by both low
+        d.oc_out(q, "nmi")
+        d.r("vcc", "nmi", 1000)
+        d.c("nmi", 15)
+        d.in_pad(IN_C, "nmi", "y")
+        tend = t1 + 120
+        w = d.run(["iorq", "m1", "m1h", "bio", "nmi", "y"], tend)
+        a, b = bench.crossing(w, "m1h", 1.3, False, t1), bench.crossing(w, "bio", 1.3, True, t1)
+        figs[f"IORQ has left the PROM before M1 arrives there, by ns ({k})"] = round(a - b, 1)
+        figs[f"NMI pin, lowest, V ({k})"] = bench.extremes(w, "nmi", t1 - 5, tend - 1)[0]
+        half = d.vdd / 2
+        watched.append(watch(w, "y", t1 - 5, tend - 1, 0, f"NMI pad's core side ({k})", half - 0.5, half + 0.5))
+        view(views, k, w, t1, t1 + 80, {"IORQ": "iorq", "M1": "m1", "M1 inverted": "m1h", "NMI": "nmi"})
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "fast 74LS132 and PROM"}
+
+
+@scenario("h89_write_enable", H89, "the RAM's write enable from a PROM that sees RD but not WR",
+          """The memory decoder PROM U517 makes the RAM's RAS and its write enable, and WR is not among its
+          inputs: it sees RD and RFSH, and is enabled by MREQ. Whenever it is enabled and RD is not low it
+          calls the cycle a write. So RD must be at the PROM before MREQ enables it and must still be there
+          when MREQ shuts it. For the first the board delays MREQ's falling edge with R513 150 ohm and C554
+          270 pF between two 74LS132 gates. For the second nothing is added: RD's rising edge reaches the PROM
+          through one buffer (12 ns) while MREQ's passes the two gates (30 ns), and the board leans on the PROM
+          answering an address more slowly than it lets go (45 against 20 ns, taken from a 74S471's typical
+          figures). As a read begins, with RD's pad at its latest and MREQ's at its earliest; as it ends, the
+          other way round. The write enable, on 1 kohm and the 24 RAM chips, should not move.""",
+          "Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 74LS241, U562A and B, R513 150, C554 270 pF, U517 444-66 "
+          "pins 5, 15 and 14, RP507 1k). The PROM's contents are not on the drawing: that it answers \"write\" for RD "
+          "high follows from WR not being wired; its type and delays are assumptions; the Schmitt gates have one threshold here")
+def h89_write_enable(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t0 = 30.0
+    for k, lv, wrd, wmq in (("a read begins", 1, "late", "early"), ("a read ends", 0, "early", "late")):
+        d = Deck(ctx, corner, f"h89_wel_{lv}")
+        d.pin(arr, "MREQ", "mreq", lv, [(t0, "fall", 1 - lv)], when=wmq)
+        d.pin(arr, "RD", "rd", lv, [(t0, "fall", 1 - lv)], when=wrd)
+        d.c("mreq", 15)
+        d.c("rd", 15)
+        d.gate("brd", "hi(v(rd))", ["rd"], tpd=12)                                # U509
+        d.ls_in("brd", 4)
+        d.c("brd", 25)
+        d.gate("mq", "1-hi(v(mreq))", ["mreq", "mreq"], tpd=15)                   # U562A
+        d.r("mq", "mqd", 150)
+        d.c("mqd", 270)
+        d.gate("dm", "1-hi(v(mq))*hi(v(mqd))", ["mq", "mqd"], tpd=15)             # U562B: DMERQ L
+        d.c("dm", 15)
+        word = d.logic("1-hi(v(brd))", 45)                                        # U517's word: 1 = a read, write enable high
+        en = d.logic("1-hi(v(dm))", 20)
+        d.ls_out(word, "wel", en=en)
+        d.r("vcc", "wel", 1000)
+        d.c("wel", 170)
+        tend = t0 + 220
+        w = d.run(["mreq", "rd", "brd", "dm", "wel"], tend)
+        a, b = bench.crossing(w, "brd", 1.3, not lv, t0), bench.crossing(w, "dm", 1.3, not lv, t0)
+        figs[f"RD at the pin after MREQ, ns; negative: before ({k})"] = round(bench.crossing(w, "rd", 1.3, not lv, t0) - bench.crossing(w, "mreq", 1.3, not lv, t0), 1)
+        figs[f"RD's edge is at the PROM before MREQ's, by ns ({k})"] = round(b - a, 1)
+        figs[f"write enable, lowest, V ({k})"] = bench.extremes(w, "wel", t0 - 5, tend - 1)[0]
+        watched.append(watch(w, "wel", t0 - 5, tend - 1, 0, f"the RAM's write enable ({k})"))
+        view(views, k, w, t0, t0 + 150, {"MREQ": "mreq", "RD": "rd", "PROM enable": "dm", "WE": "wel"})
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "a read ends"}
+
+
+@scenario("h89_gp_latch", H89, "the general purpose port's latch clocked by the end of an OUT",
+          """U552 (74LS273) at port F2h holds the ROM disable, the single step enable and the 2 ms interrupt
+          enable. Its clock is WR, through the control buffer and a 74LS32 with the PROM's select, and it takes
+          the data bus, straight from the CPU's pins, on the rising edge: both gates at their slowest (18 and
+          22 ns). At 2.048 MHz: how long is the data still there?""",
+          "Zenith Z-89/90 schematic, part 3 of 3, 1981 (U509 74LS241, U553B, U552 443-805 74LS273 pin 11); 5 ns is "
+          "taken as the latch's need; bus capacitances are assumptions")
+def h89_gp_latch(ctx, corner, arr):
+    def chain(d):
+        d.ls_in("iorq")
+        d.gate("bwr", "hi(v(wr))", ["wr"], tpd=18)
+        d.gate("gck", "hi(v(bwr))", ["bwr"], tpd=22)
+        d.ls_in("gck", 2)
+        return "gck"
+    return write_latch(ctx, corner, arr, "h89_gp", H89_T / 2, chain, 5)
+
+
+# ============================================== Pac-Man and Galaxian (arcade)
+PAC = "Pac-Man (arcade)"
+GAL = "Galaxian (arcade)"
+ARC_T = 6000 / 18.432           # 18.432 MHz by three and by two: 3.072 MHz
+
+
+@scenario("arcade_clock", (PAC, GAL), "clock from a 3-state buffer with a 220 ohm pull-up into the CLK pad",
+          """Both Midway boards divide 18.432 MHz by three and by two and drive the CPU's pin from one section of
+          a 3-state buffer that is always enabled, with 220 ohm to +5 V at the pin and nothing in series:
+          a 74LS368 on Pac-Man (R20), a 74367 on Galaxian (R55). The flip-flop that makes the clock also clocks
+          the video counters, so the CPU's clock is one buffer behind the board's own. At 3.072 MHz into the
+          chip's CLK pad with 15 pF and 10 pF more.""",
+          "Midway Pac-Man manual, Dec. 1980, logic board sheet (8B 74LS368 pin 5, R20 220R); Midway Galaxian manual, "
+          "Feb. 1980, logic board sheet (8D pin 13, R55 220R). The buffer's output is a model")
+def arcade_clock(ctx, corner, arr):
+    def build(d):
+        d.ls_out("q", "clk")
+        d.r("vcc", "clk", 220)
+        d.c("clk", 10)
+    return stage_clock(ctx, corner, "arcade_clock", ARC_T, [("as drawn", build)])
+
+
+@scenario("pacman_int_ack", PAC, "the vector latch's clock at the end of an interrupt acknowledge",
+          """Pac-Man keeps its interrupt vector in a latch that the program loads with an OUT. In the custom bus
+          controller 6D, as Midway's own TTL substitute for it shows, half a '139 decodes IORQ and M1: both low
+          puts the latch on the bus (the acknowledge), IORQ low with M1 high clocks it (any I/O cycle, with no
+          RD, WR or address). When an acknowledge ends both rise from one clock edge. If M1 is high while IORQ
+          is still low the decoder says "I/O cycle" for a moment and its return clocks the latch, with the bus
+          just let go. M1's pad at its earliest with a light load, IORQ's at its latest with a heavier one; the
+          '139 typical (20 ns) and fast (8 ns).""",
+          "Midway Pac-Man manual, Dec. 1980: \"Z80 sync bus controller (285)\" board M051-00932-B030 (U0 '139 pins "
+          "1-3 and 6, U7 '374 pin 11). The custom chip is taken to do what its substitute does; the '139 as a 74LS139")
+def pacman_int_ack(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t1 = 30.0
+    for tpd in (20, 8):
+        k = f"'139 {tpd} ns"
+        d = Deck(ctx, corner, f"pacman_inta_{tpd}")
+        d.pin(arr, "IORQ", "iorq", 0, [(t1, "rise", 1)], when="late")
+        d.pin(arr, "M1", "m1", 0, [(t1, "rise", 1)], when="early")
+        d.c("iorq", 25)
+        d.c("m1", 10)
+        d.gate("ck", "1-(1-hi(v(iorq)))*hi(v(m1))", ["iorq", "m1"], tpd=tpd)
+        d.c("ck", 10)
+        w = d.run(["iorq", "m1", "ck"], t1 + 90)
+        a, b = bench.crossing(w, "m1", 1.3, True, t1), bench.crossing(w, "iorq", 1.3, True, t1)
+        figs[f"M1 is high before IORQ by, ns ({k})"] = round(b - a, 1)
+        figs[f"the latch's clock, lowest, V ({k})"] = bench.extremes(w, "ck", t1, t1 + 89)[0]
+        watched.append(watch(w, "ck", t1 - 5, t1 + 89, 0, f"vector latch's clock ({k})"))
+        view(views, k, w, t1, t1 + 60, {"IORQ": "iorq", "M1": "m1", "vector latch clock": "ck"})
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "'139 8 ns"}
+
+
+@scenario("pacman_vector_latch", PAC, "the interrupt vector latch clocked by the end of an OUT",
+          """The same latch from the other side: an OUT loads it on the rising edge of the decoder's output, one
+          '139 (24 ns at its slowest) after IORQ rises, with the data straight from the CPU's pins. At
+          3.072 MHz: how long is the data still there when the latch's clock arrives?""",
+          "Midway Pac-Man manual, Dec. 1980: board M051-00932-B030 (U0 '139, U7 '374); 5 ns is taken as the latch's "
+          "need; bus capacitances are assumptions")
+def pacman_vector_latch(ctx, corner, arr):
+    def chain(d):
+        d.ls_in("wr")
+        d.gate("vck", "hi(v(iorq))", ["iorq"], tpd=24)
+        d.ls_in("vck", 1)
+        return "vck"
+    return write_latch(ctx, corner, arr, "pacman_vector", ARC_T / 2, chain, 5)
+
+
+@scenario("galaxian_write_enable", GAL, "a video RAM write that must wait: the write enable against WR",
+          """Galaxian's CPU may write its video RAM only in the blanking. A flip-flop on the board's clock pulls
+          WAIT low on T2's rising edge when the RAM is addressed during the picture; a second one, half a
+          clock later, takes that to WEN, which shuts the write decoder 8M until the wait is over. That half
+          clock later is T2's falling edge: the same edge on which the CPU drops WR. WEN goes low one 7474
+          after the board's clock; WR reaches the decoder one buffer after the CPU's pin, and the CPU's own
+          clock is that same buffer behind the board's. If WR gets there first the decoder opens until WEN
+          arrives, and the byte is written while the picture is using the RAM. WR's pad at its earliest; with
+          typical parts (7474 20 ns, 74367 10 ns, 74138 20 ns) and with the 7474 at its slowest and the
+          others fast (40, 6 and 12 ns): the write strobe should not move.""",
+          "Midway Galaxian manual, Feb. 1980, logic board sheet M051-00866-A015 (6C and 6S 7474, 8D 74367, 8M 74138 "
+          "pins 4-6 and 13). Delays are the datasheets' typical and extreme figures",
+          expect="double",
+          reading="""With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a
+          7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns
+          and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the
+          clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no
+          minimum), so the original has more room, though no more of a guarantee.""")
+def galaxian_write_enable(ctx, corner, arr):
+    figs, watched, views = {}, [], {}
+    t0 = 60.0
+    for tff, tb, tdec, k in ((20, 10, 20, "typical parts"), (40, 6, 12, "slowest 7474, fast buffer and decoder")):
+        d = Deck(ctx, corner, f"galaxian_wen_{tff}")
+        d.pin(arr, "WR", "wr", 1, [(t0, "fall", 0)], when="early")
+        d.c("wr", 10)
+        d.gate("wrb", "hi(v(wr))", ["wr"], tpd=tb)                               # 8D
+        d.drive("h1", 0, [(t0 - tb, 1)], tr=3)                                    # /1H rises one buffer before the CPU's clock falls
+        wq = d.logic("1-lev(v(h1))", tff)                                         # 6S: WEN
+        d.ls_out(wq, "wen")
+        d.c("wen", 8)
+        d.gate("vwr", "1-hi(v(wen))*(1-hi(v(wrb)))", ["wen", "wrb"], tpd=tdec)    # 8M
+        d.c("vwr", 15)
+        tend = t0 + 140
+        w = d.run(["wr", "wrb", "wen", "vwr"], tend)
+        a, b = bench.crossing(w, "wen", 1.3, False, t0 - tb - 5), bench.crossing(w, "wrb", 1.3, False, t0 - 5)
+        figs[f"WR falls at the pin after the CLK pin's falling edge, ns ({k})"] = round(bench.crossing(w, "wr", 1.3, False, t0 - 5) - t0, 1)
+        figs[f"WEN is low at the decoder before WR is, by ns; negative: WR is first ({k})"] = round(b - a, 1)
+        figs[f"the write strobe, lowest, V ({k})"] = bench.extremes(w, "vwr", t0 - 20, tend - 1)[0]
+        watched.append(watch(w, "vwr", t0 - 20, tend - 1, 0, f"video RAM write strobe ({k})"))
+        view(views, k, w, t0 - 20, t0 + 100, {"WR": "wr", "WR buffered": "wrb", "WEN": "wen", "write strobe": "vwr"})
+        judge(views, k, watched[-1])
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "slowest 7474, fast buffer and decoder"}
+
+
+@scenario("galaxian_latch_write", GAL, "control latch 9N closed by the end of a write",
+          """9N (74259) holds the interrupt enable, the star field and the flip bits. It is open while a decode of
+          MREQ, the address and WR is low, and keeps what is on its data input when that rises: WR through the
+          74367 buffer and the 74138 at their slowest (16 and 27 ns), with the data through the bus
+          transceiver. At 3.072 MHz: how long is the data still there when the latch closes?""",
+          "Midway Galaxian manual, Feb. 1980, logic board sheet (8D 74367, 8M 74138 pin 9, 9N 74259 pins 13 and 14, "
+          "9B 74LS245); 5 ns is taken as the latch's need; bus capacitances are assumptions")
+def galaxian_latch_write(ctx, corner, arr):
+    def chain(d):
+        d.ls_in("iorq")
+        d.gate("wrb", "hi(v(wr))", ["wr"], tpd=16)
+        d.gate("g9n", "hi(v(wrb))", ["wrb"], tpd=27)
+        d.ls_in("g9n", 1)
+        return "g9n"
+    return write_latch(ctx, corner, arr, "galaxian_latch", ARC_T / 2, chain, 5)
+
+
 # ============================================== for the results page and site
 # Where each machine's circuit was read (glitch/README.md says how far each
 # drawing could be trusted).
@@ -1784,6 +3079,32 @@ SCHEMATICS = {
     "Amstrad CPC464": [("Amstrad service manual, 1985", "https://archive.org/details/Amstrad_CPC464_Service_Manual_1985_Amstrad_Consumer_Electronics")],
     "TRS-80 Model I": [("Technical Reference Handbook, 2nd edition", "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_2nd_1982_Radio_Shack"),
                        ("1st edition (sheet 1)", "https://archive.org/details/TRS-80_Micro_Computer_Technical_Reference_Handbook_1st_1978_Radio_Shack")],
+    "Sega Master System": [("Sega Master System service manual, PAL board 171-5534", "http://www.smspower.org/uploads/Development/SegaMasterSystemServiceManual.pdf")],
+    "MSX2 (Philips NMS 8245)": [("Philips NMS 8245 service manual", "http://www.msxarchive.nl/pub/msx/mirrors/hanso/service_manuals/philipsnms8245sm.pdf")],
+    "MSX (Yamaha YIS-503)": [("Yamaha CX5M / YIS-503F service manual", "https://archive.org/details/yamahacx5myis503sm"),
+                             ("Technical Summary (the wait generator)", "https://archive.org/details/yamahacx5myis503ts")],
+    "Sam Coupé": [("MGT drawing 100889 rev. C, at World of Sam", "https://www.worldofsam.org/products/internal-pcb")],
+    "MSX2 (Panasonic FS-A1)": [("schematic redrawn from a board by BABAX, 2015; not Matsushita's",
+                                "https://web.archive.org/web/2020/http://niga2.sytes.net/msx/FS-A1_PWB-REV02_schematic_REV01a.pdf")],
+    "MSX2 (Sony HB-F1XD)": [("Sony HB-F1XD service manual", "https://archive.org/details/sonyhbf1xdsm")],
+    "MSX (Casio MX-10)": [("schematic redrawn from a board by Daniel Padilla, 2020; not Casio's", "https://github.com/dproldan/Casio-MX-10-MSX")],
+    "Sharp MZ-80K": [("Sharp MZ-80K service manual", "https://archive.org/details/mz-80k-service-manual-eu")],
+    "Santaka-002 (ZX Spectrum clone)": [("factory drawing ЦЮ5.195.048, sheets 31 and 32", "https://github.com/0ddjob/Santaka002_PLA")],
+    "Spectravideo SV-328": [("Spectravideo SVI 318/328 circuit diagrams, v. 1.5 (the Mk I board)", "https://archive.org/details/STMASVI318328")],
+    "ColecoVision": [("console schematic redrawn from a rev. J board by ChildOfCV, 2021; not Coleco's",
+                      "https://colecovisionadam.com/Coleco/adam/Documents/Manual/Console-Schematic.pdf"),
+                     ("Coleco's Technical Manual (parts list and scope pictures; its schematic sheet is missing)",
+                      "https://cvaddict.com/manuals/Colecovision_Technical_Manual.pdf")],
+    "BBC Micro (Acorn Z80 Second Processor)": [
+        ("Acorn Z80 Second Processor service manual", "https://acorn.huininga.nl/pub/docs/manuals/Acorn/Z80%20Second%20Processor/Z80%20Second%20Processor%20Service%20Manual.pdf"),
+        ("Acorn Information vol. 1 (the drawing on one page)", "https://4corn.co.uk/archive/docs/Acorn%20Information%20-%20Volume%201-opt.pdf")],
+    "Pentagon 128K": [("schematic album, S. V. Gushchin, SKS, Moscow 1994",
+                       "https://web.archive.org/web/20060507221614id_/http://www.zxspectrum.it/doc/Pentagon.pdf")],
+    "Pac-Man (arcade)": [("Midway Pac-Man parts and operating manual, Dec. 1980",
+                          "https://arcarc.xmission.com/PDF_Arcade_Bally_Midway/Pac-Man_Parts_and_Operating_Manual_(Dec_1980).pdf")],
+    "Galaxian (arcade)": [("Midway Galaxian parts and operating manual, Feb. 1980",
+                           "https://arcarc.xmission.com/PDF_Arcade_Bally_Midway/Galaxian_Parts_and_Operating_Manual_(Feb_1980).pdf")],
+    "Heathkit H89": [("Zenith Data Systems Z-89/90 schematic, part 3 of 3 (CPU logic board), 1981", "https://archive.org/details/z8990schematics")],
     "Luxor ABC 80": [("Luxor service manual, circuit diagram on p. 51", "https://www.abc80.net/archive/luxor/ABC80/ABC80-servicemanual.pdf")],
     "NEC PC-8801": [("the trace in \"PC-8801 N88-BASIC\" (Shuwa), not NEC's drawing", "https://archive.org/details/PC-8801N88-BASIC")],
     "Sharp X1": [("CZ-800C schematic", "https://eaw.app/sharpx1-manuals")],
@@ -1859,6 +3180,184 @@ NOTES = {
         "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and "
         "rests at 0.8 V. What the AY does with it is not known. No fix removes it: 150 Ω in series plus a diode "
         "and 1 kΩ in RD keeps it under 2.0 V, as an NMOS Z80 does."),
+    "yis503_clock": (
+        "Clock",
+        "An open-collector relay driver with 82 Ω up and 68 Ω in series: one core clock per edge, with and without the filter capacitor?",
+        "Yes. 0.3 V to the supply; 20 ns rise without the filter, 60 ns with its 270 pF, which takes 7 to 8 ns off the high half."),
+    "yis503_m1_wait": (
+        "Wait state",
+        "WAIT is let go onto 680 Ω after the wait state's rising edge: is it high again when the next falling edge looks?",
+        "Yes: one wait state, with 96 to 105 ns to spare. The pin rises from 0.8 to 2.0 V in 9 to 23 ns."),
+    "yis503_printer_latch": (
+        "Printer latch",
+        "The printer latch is clocked through a buffer and two gates after WR rises: is the data still there?",
+        "Yes: for 61 to 65 ns after the latch's clock; 5 ns is taken as its need."),
+    "sam_clock": (
+        "Clock",
+        "One core clock per edge at 6 MHz, straight from the ASIC?",
+        "Yes: rail to rail, 4 to 10 ns rise; the low half is 79 to 82 ns of 167."),
+    "sam_reset": (
+        "Reset",
+        "RESET is a bare 10 kΩ and 47 µF, a ramp of half a second with the clock running: does the pad's core side rise once?",
+        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 13 to 17 times."),
+    "sam_sound_write": (
+        "Sound chip write",
+        "The sound chip takes the bus as the CPU's own WR rises, at 6 MHz: is the data still there for 20 ns?",
+        "Yes: for 71 to 74 ns after WR has risen."),
+    "fsa1_clock": (
+        "Clock",
+        "A 74LS367 with 270 Ω up and 100 pF down at the pin: one core clock per edge?",
+        "Yes: 0.5 to 0.6 V low, within 0.1 V of the supply high. The resistor and the 100 pF make the rising edge, and the two halves stay within 7 ns of each other."),
+    "fsa1_wait": (
+        "Wait state",
+        "WAIT is let go onto 1.5 kΩ after the wait state's rising edge: is it high again when the next falling edge looks?",
+        "Yes: one wait state, with 80 to 96 ns to spare. What the S1985 does inside is taken from Yamaha's earlier chip."),
+    "hbf1xd_clock": (
+        "Clock",
+        "The V9938's NMOS output with 680 Ω up and no buffer: one core clock per edge?",
+        "Yes, lopsided: 0.4 to 0.5 V low, 0.4 V under the supply high (4.1 V peak to peak, as Sony's sheet prints), and a rising edge that is the resistor's. The core's low half is 104 to 122 ns of 279, its high half 158 to 176."),
+    "hbf1xd_wait": (
+        "Wait state",
+        "Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has?",
+        "Yes with the slots empty (30 pF): 52 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left; past that a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses."),
+    "mx10_clock": (
+        "Clock",
+        "The video chip's NMOS output with nothing to lift it: is its high level enough for the pad?",
+        "Yes: the pin swings from 0 V to 1.2 V under the supply (3.3 to 4.3 V) and the Schmitt pad gives one core clock per edge, its high half 126 to 135 ns of 279. The output's high level is the model's."),
+    "mx10_wait": (
+        "Wait state",
+        "WAIT reaches the CPU through a 74LS08 after the 2 kΩ line: one wait state?",
+        "Yes: one wait state, with 75 to 88 ns to spare. The pad sees the gate's edge, not the pull-up's."),
+    "mz80k_clock": (
+        "Clock",
+        "A 74LS244 with a 330 Ω pull-up at 2 MHz: one core clock per edge?",
+        "Yes: 0.4 to 0.5 V to the supply, equal halves."),
+    "mz80k_ram_strobes": (
+        "RAM strobes",
+        "MREQ rises and RFSH falls on one clock edge, both through one buffer chip: a RAS pulse on all three RAM banks after an opcode read?",
+        "No. With the buffer's sections alike RFSH reaches the refresh gate 1 to 2 ns after MREQ has left it; with MREQ's "
+        "section slow and RFSH's fast the two overlap by 8 to 9 ns, less than the gate's own delay, and nothing comes "
+        "out. RAS, the select and CAS switch as often as they should; the row address is held 180 to 198 ns."),
+    "mz80k_vram_write": (
+        "Video RAM write",
+        "WR and MREQ rise on one clock edge; one ends the write, the other turns the video RAM's address back to the display: which wins?",
+        "The write enable, by 3 to 8 ns: it is high 54 to 71 ns after the clock edge and the address moves after that. The margin is the board's own, two gates against three; the chip's worst pin order takes 1 ns of it."),
+    "santaka_clock": (
+        "Clock",
+        "A PLA's open-collector output on a pull-up whose value the drawing does not give: one core clock per edge?",
+        "Yes with 330 Ω and with 1 kΩ. The rising edge is the resistor's: with 1 kΩ the core's high half shrinks to 119 to 124 ns of 286."),
+    "santaka_reset": (
+        "Reset",
+        "RESET is a bare resistor and capacitor: does the pad's core side rise once?",
+        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times."),
+    "santaka_port_fe": (
+        "Port FE latch",
+        "The border and sound latch is clocked by WR after two gates as the write ends: is the data still there?",
+        "Yes: for 83 to 87 ns after the latch's clock; 5 ns is taken as its need."),
+    "sms_clock": (
+        "Clock",
+        "One core clock per edge from the video chip, wired straight to the pin?",
+        "Yes: rail to rail, 4 to 11 ns rise, whether the video chip's output is taken weak or strong."),
+    "sms_reset": (
+        "Reset",
+        "RESET is a bare 100 kΩ and 10 µF, a ramp of a second with the clock running: does the pad's core side rise once?",
+        "Yes, once, when the pin passes 1.5 to 1.7 V. A plain input pad in its place would switch 9 times on the same ramp: this board needs the Schmitt pad the chip has."),
+    "sms_ram_refresh": (
+        "RAM refresh",
+        "The work RAM refreshes itself on the CPU's RFSH, and must not be selected then: how soon after MREQ does RFSH come?",
+        "Sooner than from an NMOS Z80: RFSH is low at the RAM 2 ns after MREQ is high at the pin, and 25 to 57 ns after it with C125 (180 pF) fitted. Each edge is clean. Whether the RAM's enable is gone by then is up to two custom chips whose delays are not published: the first thing to check on a board."),
+    "nms8245_clock": (
+        "Clock",
+        "One core clock per edge from the S-3527 through 94 Ω, with no pull-up?",
+        "Yes: rail to rail, 6 to 9 ns rise."),
+    "nms8245_fdc_write": (
+        "Floppy controller write",
+        "The floppy controller takes the bus as the CPU's WR rises: is the data still there for the 70 ns it asks?",
+        "Yes: for 128 to 131 ns after WR has risen."),
+    "arcade_clock": (
+        "Clock",
+        "A 3-state buffer with only 220 Ω to +5 V drives the pin on both Midway boards: one core clock per edge?",
+        "Yes: 0.6 to 0.8 V to the supply, 13 to 14 ns rise, equal halves."),
+    "pacman_int_ack": (
+        "Interrupt acknowledge",
+        "IORQ and M1 rise together as an interrupt acknowledge ends, and the decoder takes IORQ low with M1 high for an I/O cycle that clocks the vector latch: does it?",
+        "No. M1 is high 1.5 to 4 ns before IORQ, far less than the '139 needs to answer, even a fast one: the latch's clock does not move."),
+    "pacman_vector_latch": (
+        "Vector latch",
+        "The vector latch is clocked when IORQ rises, one '139 later: is the data still there?",
+        "Yes: for 125 to 128 ns after the latch's clock; 5 ns is taken as its need."),
+    "galaxian_write_enable": (
+        "Write enable",
+        "A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first?",
+        "WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge, sooner than an NMOS Z80A, so it leaves the board less room than the original did."),
+    "galaxian_latch_write": (
+        "Control latch",
+        "Control latch 9N closes when WR, through a buffer and a decoder, rises: is the data still there?",
+        "Yes: for 104 to 108 ns after the latch closes; 5 ns is taken as its need."),
+    "sv328_clock": (
+        "Clock",
+        "An open-collector 7406 and 220 Ω make the clock: one core clock per edge?",
+        "Yes: 0.2 to 0.3 V to the supply, 13 ns rise; the high half is 135 to 136 ns of 279."),
+    "sv328_m1_wait": (
+        "Wait state",
+        "The wait flip-flops are clocked ahead of the CPU and look at M1 straight from its pin: one wait state in every opcode fetch?",
+        "Yes: one wait state, with 127 to 150 ns to spare, whether the flip-flops' clock leads the CPU's by 15 or by 35 ns. WAIT comes from a totem-pole output: the pin rises from 0.8 to 2.0 V in 2 ns."),
+    "sv328_vdp_write": (
+        "Video chip write",
+        "The video chip's write strobe is IORQ through four gates, with no WR in it: is the data still on the bus when CSW rises?",
+        "Yes: for 52 to 56 ns after CSW with every gate at its slowest, against the 30 ns taken as the video chip's need."),
+    "coleco_clock": (
+        "Clock",
+        "A 74LS74 output helped up by a PNP transistor, then 47 Ω: one core clock per edge?",
+        "Yes: 0 V to the supply, 13 ns rise; the core's low half is 129 to 132 ns of 279. At 5 V and above the transistor model saturates, and as it is switched off its stored charge lifts the pin to 0.8 V over the supply for a few ns before the falling edge; at 4.5 V it does not. Q2's type is a guess and the kick is the model's: one to look at with a scope."),
+    "coleco_wait": (
+        "Wait state",
+        "The wait flip-flop toggles on the very clock edge on which the CPU looks at WAIT: has the chip looked before WAIT changes?",
+        "Yes, by 9 to 13 ns with typical parts and by 2.5 to 6 ns if the 74LS05 is a fast one (8 ns): WAIT changes at the pad's core side 14 to 22 ns after the edge, and the chip looks 8 to 12 ns after it. An NMOS Z80 asks for no hold time here. It is the thinnest margin on this board and the first thing to check on a real one."),
+    "coleco_io_decoder": (
+        "I/O decoder",
+        "WR is a select input of the I/O decoder: is the video chip's read strobe pulsed as a write to it begins or ends?",
+        "No. IORQ is low with WR high for 0.2 to 2.2 ns at either end, which a 74LS138 does not answer, typical or fast: CSR does not move."),
+    "bbcz80_clock": (
+        "Clock",
+        "6 MHz from a 74S04 with a 2N3906 pulling the high level up and nothing in series: one core clock per edge?",
+        "Yes: 0 V to within 0.1 V of the supply, 6 ns rise, halves of 81 and 85 ns. As on the ColecoVision the transistor model, saturated at 5 V and above, kicks the pin to 0.8 V over the supply for a few ns before each falling edge; the core's clock does not notice."),
+    "bbcz80_rom_wait": (
+        "ROM wait state",
+        "The boot ROM's wait state reaches the WAIT pin through a flip-flop and four gates in half a 6 MHz clock: in time for the chip?",
+        "Yes: WAIT is low at the pad's core side 22 to 26 ns before the chip looks with typical parts, 8 to 12 ns before with slow 74LS132 gates, and each read gets one wait state. The chip looks 8 to 12 ns after the clock edge, later than an NMOS Z80B's datasheet asks for WAIT, so it is the easier customer here; with every part at its slowest the path is longer than the half clock for any Z80."),
+    "bbcz80_rom_latch": (
+        "ROM paging latch",
+        "The latch that pages the boot ROM out is cleared by M1, MREQ and A15 together; as a fetch ends the refresh address may raise A15 while the others leave. A pulse?",
+        "No. A15 is high within 2 ns of M1, about when M1's inverter lets go: whatever overlap there is is far shorter than the 74LS11 needs, and the latch's clear does not move."),
+    "pentagon_clock": (
+        "Clock",
+        "A 74ALS04 with only 10 kΩ to +5 V: its high level stays a volt under the supply. Enough for the pad?",
+        "Yes: the pin swings from 0 V to 1.0 V under the supply (3.5 to 4.5 V) and the Schmitt pad gives one core clock per edge, the halves within 6 ns of each other. The output's high level is the model's."),
+    "pentagon_reset": (
+        "Reset",
+        "RESET sits on a bare 10 kΩ and 10 µF: does the core see one edge as the capacitor charges?",
+        "Yes, once, when the pin passes 1.5 to 1.6 V. A plain input pad in its place would switch 9 to 11 times."),
+    "pentagon_dos_latch": (
+        "TR-DOS latch",
+        "The TR-DOS latch is preset by M1, MREQ and the address; as a fetch from the disk ROM ends the refresh address may raise A14 while the others leave. A dip?",
+        "No. A14 is high 0.5 to 2.2 ns after M1 and has one gate more to pass: the preset, with 270 pF on it, does not move."),
+    "h89_clock": (
+        "Clock",
+        "A 7492 with 330 Ω to +5 V drives the CPU, four flip-flops and three card connectors: one core clock per edge?",
+        "Yes: 0.3 V to the supply, 34 to 36 ns rise with 45 pF on the net, the halves within 5 ns of each other."),
+    "h89_nmi_decoder": (
+        "NMI decoder",
+        "The PROM that pulls NMI is enabled by IORQ low and M1 high, and both rise together as an interrupt acknowledge ends: does NMI see an edge?",
+        "No. M1 passes one gate more on the way: IORQ has left the PROM 13 to 15 ns before M1 arrives with typical parts, 6 to 8 ns before with a fast 74LS132. The NMI pin stays on its pull-up."),
+    "h89_write_enable": (
+        "RAM write enable",
+        "The RAM's write enable comes from a PROM that takes any cycle without RD for a write: does it move as a read begins or ends?",
+        "No. As a read begins RD is at the PROM 44 to 56 ns before the delayed MREQ. As it ends RD's edge is there 19 ns before MREQ's, inside the 25 ns the PROM is taken to forgive, and the write enable dips 0.1 V. That margin is the board's own and rests on an assumed PROM; the chip's pins take 1 to 2 ns of it, RD rising that much before MREQ at worst."),
+    "h89_gp_latch": (
+        "Port latch",
+        "The port latch is clocked by WR through a buffer and a 74LS32 as an OUT ends: is the data still there?",
+        "Yes: for 189 to 192 ns after the latch's clock; 5 ns is taken as its need."),
     "abc80_clock": (
         "Clock",
         "Does the 7474 with its 330 Ω pull-up give the core one clock per edge?",
@@ -1970,6 +3469,56 @@ ABOUT = {
                        "split, the paging latches, the RAM's strobes and the sound chip's control are inside the gate array: "
                        "what the CPU's pins meet there is not published.",
 }
+ABOUT[SMS] = ("Every CPU strobe goes only into the video chip, the I/O chip, the RAM, the ROM and the connectors: the board "
+              "has no gate, decoder or latch of its own on them. NMI and INT come from the video chip, with no pull-up drawn; "
+              "WAIT and BUSRQ rest on 4.7 kΩ.")
+ABOUT[NMS] = ("Every CPU strobe goes only into the S-3527, the M60003A gate array and the cartridge slots: the wait state, the "
+              "memory mapper and the RAM's strobes are made inside them and are not simulated. NMI and BUSRQ are tied to +5 V.")
+ABOUT[YIS] = ("Read from the service manual of the CX5M / YIS-503F, the same computer with the sound-module connector; the "
+              "plain YIS-503's own manual was not found. The slot selects and the RAM's strobes are made inside the YM5214 "
+              "and are not simulated. NMI and BUSRQ rest together on 1 kΩ.")
+ABOUT[SAM] = ("Only the ASIC stands between the CPU and the rest: paging, the RAM's strobes, WAIT (through 330 Ω) and INT "
+              "(through 330 Ω, no pull-up) are made inside it and are not simulated. NMI is a bare button to ground on 4.7 kΩ.")
+ABOUT[FSA1] = ("Read from a schematic that a hobbyist redrew from a board; no Matsushita drawing was found. The address and "
+               "data lines carry 100 to 240 pF to ground each, which slows the pads' edges and is not simulated; the "
+               "mapper and the RAM's strobes are inside the S1985 and a gate array.")
+ABOUT[HBF] = ("The mapper, the RAM's strobes and the wait state are inside the S1985 and a gate array: what the wait "
+              "generator does there is an assumption. INT and BUSRQ rest on 4.7 kΩ.")
+ABOUT[MX10] = ("Read from a schematic that a hobbyist redrew from a board; no Casio drawing was found. MREQ, RD and WR go "
+               "straight to the two RAM chips' RAS, output enable and write enable, with CAS from the gate array: not "
+               "simulated. NMI and BUSRQ are tied to +5 V. The Casio PV-7 is a different board, and no schematic of it was "
+               "found.")
+ABOUT[MZ] = ("Every control output of the CPU passes one 74LS244 before it meets the board. NMI, BUSRQ and WAIT are tied "
+             "together on 1 kΩ; INT comes from a 7406 on 3.3 kΩ. The RAM's write enable, the 8255 and the 8253 are not "
+             "simulated.")
+ABOUT[SANTAKA] = ("A Lithuanian clone with its video timing in three programmed logic arrays. The factory drawing prints "
+                  "neither resistor values nor part types: types are told from pinouts, and two values are tried for the "
+                  "clock's pull-up. The RAM's strobes come from the PLAs and are not simulated.")
+ABOUT[SVI] = ("The Mk I board of discrete TTL, drawn in its 16K form; the Mk II with a gate array was not read. The RAM's "
+              "strobes come from three flip-flops on the two clock phases, and its write enable from RD alone (WR goes only "
+              "to the expansion connector): not simulated. NMI comes from a 74LS32, INT from a 74LS08 on 3.3 kΩ.")
+ABOUT[COL] = ("Read from a schematic that a hobbyist traced from a board, checked against a second trace and against the "
+              "parts list and scope pictures of Coleco's own Technical Manual, whose schematic sheet is missing from every "
+              "scan found. RD goes nowhere on the board; the video chip's interrupt is wired straight to NMI with no pull-up.")
+ABOUT[BBC] = ("The BBC Micro itself has a 6502: this is Acorn's Z80 Second Processor, which it runs CP/M on over the Tube. The "
+              "RAM's strobes are made from M1, MREQ and the clock by gate delays alone, and the Tube chip takes RD and WR "
+              "straight from the pins: not simulated. NMI and INT come from the Tube chip with no pull-up. No schematic of "
+              "Torch's Z80 card was found.")
+ABOUT[PENT] = ("Read from a publisher's album of 1994: no factory drawing exists for this board, and its logic is Soviet 74ALS. "
+               "The RAM runs one cycle in every clock period, gated by a flip-flop that looks at RFSH and MREQ just before "
+               "each rising clock edge: not simulated. The MAGIC button puts the M1 pin itself on the NMI one-shot's trigger. "
+               "WAIT and BUSRQ rest on 10 kΩ, and the clock is never stopped.")
+ABOUT[PAC] = ("The custom bus controller 6D is taken to do what Midway's own TTL substitute board for it does. WR is not "
+              "connected to anything: a write is \"selected and not reading\", timed by the video clock, and that path is not "
+              "simulated. WAIT is a plain decode of the select, RD and the video phase; INT comes straight from a flip-flop "
+              "that the program clears.")
+ABOUT[GAL] = ("NMI comes straight from a flip-flop set by the vertical blanking and cleared by the program; IORQ and M1 are "
+              "not connected to anything. RESET is a 10 kΩ and 10 µF ramp through a plain 7404 and a 7402.")
+ABOUT[H89] = ("Read from Zenith's own drawing of the 1981 CPU logic board, the one with PROM decoders; the terminal board, "
+              "which has a Z80 of its own, was not read. Every address passes two transparent latches that IORQ or a delayed "
+              "MREQ closes. The PROMs' contents are not on the drawing. CAS comes from a flip-flop on the CPU's clock: not "
+              "simulated. RESET comes from a gate, timed to M1; INT straight from a 74LS148; WAIT and BUSRQ rest on 1 kΩ; "
+              "HALT and BUSAK are not connected.")
 ABOUT["Luxor ABC 80"] = ("The RAM's write strobe, the video RAM's switch between the CPU and the picture, the keyboard "
                          "PIO's interrupt and the bus connector's drivers are not simulated.")
 for _n, (_tab, _ask, _answer) in NOTES.items():
