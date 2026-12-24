@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "spice"))
 import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
-META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer", "whatif")
+META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer")
 MACHINES = ["chip", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "MSX (Philips VG8020)", "Amstrad CPC464",
             "TRS-80 Model I", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "any board"]
 
@@ -242,7 +242,8 @@ def main():
         ctx = bench.context(pdk, a.keep or tmp, a.ngspice)
         ver = os.popen(f"{ctx['ngspice']} -v").read()
         ver = next((x for x in ver.split() if x.startswith("ngspice-")), "ngspice").replace("ngspice-", "")
-        with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
+        bench.slots(a.jobs)                 # --jobs ngspice at a time; the threads beyond that wait for one
+        with concurrent.futures.ThreadPoolExecutor(max(a.jobs, len(todo) * len(corners))) as ex:
             fut = {(n, k): ex.submit(one, ctx, arr, s, k) for n, s in todo.items() for k in corners}
             res = {key: f.result() for key, f in fut.items()}
     doc = {"simulator": ver, "pdk": pdk.split("/versions/")[-1].split("/")[0][:12], "scenarios": dict(old["scenarios"])}

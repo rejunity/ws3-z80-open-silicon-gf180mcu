@@ -42,7 +42,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 22.2
+     "seconds": 4369.6
     },
     "ss": {
      "figures": {
@@ -74,7 +74,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 21.7
+     "seconds": 4662.1
     },
     "ff": {
      "figures": {
@@ -106,7 +106,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 23.1
+     "seconds": 3641.2
     }
    },
    "reading": "The pin is pushed for 1.4 to 3.8 ns and moves 0.5 to 0.6 V at 30 pF, under 0.2 V at 100 pF, and then floats there: it does not come back by itself and does not reach a logic level. It happens half a clock after WR has risen, when nothing reads the data bus. On a bare pin (10 pF) the push reaches the 0.8 - 2.0 V band."
@@ -164,7 +164,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 11.9
+     "seconds": 1756.9
     },
     "ss": {
      "figures": {
@@ -209,7 +209,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.2
+     "seconds": 2823.4
     },
     "ff": {
      "figures": {
@@ -254,7 +254,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.2
+     "seconds": 4291.7
     }
    }
   },
@@ -302,7 +302,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 11.2
+     "seconds": 14.4
     },
     "ff": {
      "figures": {
@@ -320,7 +320,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 13.1
+     "seconds": 1743.7
     }
    }
   },
@@ -365,7 +365,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9.7
+     "seconds": 8.7
     },
     "ss": {
      "figures": {
@@ -398,7 +398,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 10.2
+     "seconds": 1750.2
     },
     "ff": {
      "figures": {
@@ -431,7 +431,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9.9
+     "seconds": 12.2
     }
    },
    "reading": "BUSAK reaches a TTL low 0.8 to 2.4 ns after the last pad has let go, on a light load and with the wiring's extremes against it: the pad that says so is no faster than the pads that do it. The NMOS Z80's datasheet promises no order between the two either, and whatever takes the bus has its own enable delay after BUSAK (a 7406 and a 74LS08 on the Commodore 128, a clocked 8257 on the PC-8801)."
@@ -488,7 +488,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 55.9
+     "seconds": 3631.2
     },
     "ss": {
      "figures": {
@@ -532,7 +532,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 53.8
+     "seconds": 4401.6
     },
     "ff": {
      "figures": {
@@ -576,7 +576,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 53.8
+     "seconds": 2869.3
     }
    },
    "reading": "The pad's hysteresis is the figure to hold a board's clock against: noise on a slow edge under it cannot make a second clock."
@@ -667,7 +667,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 33.8
+     "seconds": 4379.3
     },
     "ss": {
      "figures": {
@@ -745,7 +745,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 34.2
+     "seconds": 4382.2
     },
     "ff": {
      "figures": {
@@ -823,7 +823,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 35.0
+     "seconds": 4674.6
     }
    },
    "reading": "A rising pin passes 1.3 V before a falling one with the same load: the active-low signal that ends is gone before the one that starts has arrived, so a gate that acts on both being low sees nothing, and a gate that acts on both being high sees them so for the time given. Only a rising pin with several times the load of the falling one turns the order round."
@@ -878,7 +878,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 105.2
+     "seconds": 1811.8
     },
     "ss": {
      "figures": {
@@ -920,7 +920,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 106.5
+     "seconds": 1815.0
     },
     "ff": {
      "figures": {
@@ -962,7 +962,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 102.1
+     "seconds": 1812.5
     }
    }
   },
@@ -974,7 +974,7 @@
    "expect": "double",
    "tab": "HALT into NMI",
    "ask": "HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI?",
-   "answer": "Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL).",
+   "answer": "Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL). Fix: a diode and 1 k\u03a9 in HALT; 150 \u03a9 in series or a Schmitt pad is not enough.",
    "corners": {
     "tt": {
      "figures": {
@@ -987,7 +987,8 @@
       "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.806,
       "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.612,
       "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.267,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.151
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.151,
+      "fixes that leave it clean (weak ULA)": "diode and 1 k\u03a9"
      },
      "watch": [
       {
@@ -1038,7 +1039,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 185.7
+     "seconds": 506.2
     },
     "ss": {
      "figures": {
@@ -1051,7 +1052,8 @@
       "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.645,
       "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.535,
       "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.206,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.135
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.135,
+      "fixes that leave it clean (weak ULA)": "diode and 1 k\u03a9; Schmitt pad + 150 \u03a9 in series"
      },
      "watch": [
       {
@@ -1102,7 +1104,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 186.2
+     "seconds": 505.5
     },
     "ff": {
      "figures": {
@@ -1115,7 +1117,9 @@
       "NMI line lifted to, V, as HALT rises (NMOS reference, weak ULA)": 0.991,
       "NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA)": 0.696,
       "NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA)": 0.338,
-      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.168
+      "NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA)": 0.168,
+      "fixes that leave it clean (weak ULA)": "diode and 1 k\u03a9",
+      "fixes that leave it clean (strong ULA)": "Schmitt pad; 150 \u03a9 in series; diode and 1 k\u03a9"
      },
      "watch": [
       {
@@ -1168,10 +1172,10 @@
       }
      ],
      "verdict": "double",
-     "seconds": 187.2
+     "seconds": 503.5
     }
    },
-   "reading": "The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. A resistor of a few hundred ohms in series with HALT on an adapter removes the lift."
+   "reading": "The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. Of the fixes tried, only the diode and 1 k\u03a9 in HALT removes the second edge at every corner: the lift is then 1.0 to 1.4 V, and HALT rests at 3.1 to 4.1 V. 150 \u03a9 in series lowers the lift to 1.5 to 2.3 V, which is not enough alone, nor is a Schmitt pad on NMI; the two together are enough at the slow corner only. With the strong ULA model any one of the three is enough."
   },
   "spectrum_clock": {
    "machine": "ZX Spectrum Issue 3",
@@ -1233,7 +1237,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 221.4
+     "seconds": 1958.1
     },
     "ss": {
      "figures": {
@@ -1285,7 +1289,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 228.9
+     "seconds": 1969.2
     },
     "ff": {
      "figures": {
@@ -1337,7 +1341,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 224.9
+     "seconds": 1963.5
     }
    },
    "also": [
@@ -1410,7 +1414,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 220.4
+     "seconds": 1977.4
     },
     "ss": {
      "figures": {
@@ -1468,7 +1472,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 224.8
+     "seconds": 1997.4
     },
     "ff": {
      "figures": {
@@ -1526,7 +1530,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 226.5
+     "seconds": 2009.5
     }
    }
   },
@@ -1594,7 +1598,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 217.7
+     "seconds": 2044.1
     },
     "ss": {
      "figures": {
@@ -1650,7 +1654,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 219.0
+     "seconds": 2027.7
     },
     "ff": {
      "figures": {
@@ -1706,7 +1710,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 214.8
+     "seconds": 2064.4
     }
    }
   },
@@ -1763,7 +1767,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 16.3
+     "seconds": 2946.4
     },
     "ss": {
      "figures": {
@@ -1808,7 +1812,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.9
+     "seconds": 3712.1
     },
     "ff": {
      "figures": {
@@ -1853,7 +1857,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.9
+     "seconds": 3712.2
     }
    },
    "also": [
@@ -1931,7 +1935,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 68.4
+     "seconds": 4715.7
     },
     "ss": {
      "figures": {
@@ -1993,7 +1997,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 70.0
+     "seconds": 4698.1
     },
     "ff": {
      "figures": {
@@ -2055,7 +2059,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 69.0
+     "seconds": 4730.2
     }
    },
    "also": [
@@ -2117,7 +2121,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 94.6
+     "seconds": 472.4
     },
     "ss": {
      "figures": {
@@ -2163,7 +2167,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 95.3
+     "seconds": 484.3
     },
     "ff": {
      "figures": {
@@ -2209,7 +2213,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 95.8
+     "seconds": 485.7
     }
    },
    "also": [
@@ -2288,7 +2292,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 200.2
+     "seconds": 2060.6
     },
     "ss": {
      "figures": {
@@ -2352,7 +2356,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 203.6
+     "seconds": 2075.0
     },
     "ff": {
      "figures": {
@@ -2416,7 +2420,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 204.3
+     "seconds": 2068.5
     }
    }
   },
@@ -2428,7 +2432,7 @@
    "expect": "runt",
    "tab": "RFSH onto RAS",
    "ask": "RFSH is tied to the lower RAM's RAS through 330 \u03a9: can the ULA still pull RAS low against the chip's pad?",
-   "answer": "It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns.",
+   "answer": "It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns. Fix: a diode and 1 k\u03a9 in RFSH.",
    "corners": {
     "tt": {
      "figures": {
@@ -2449,7 +2453,8 @@
       "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA)": 0.259,
       "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA)": 15.8,
       "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA)": "12.5 / 6.4",
-      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.783
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.783,
+      "fixes that leave it clean (ULA sinks 12 mA)": "150 \u03a9 in series; diode and 1 k\u03a9"
      },
      "watch": [
       {
@@ -2492,7 +2497,7 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 32.4
+     "seconds": 198.2
     },
     "ss": {
      "figures": {
@@ -2556,7 +2561,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 32.1
+     "seconds": 27.4
     },
     "ff": {
      "figures": {
@@ -2577,7 +2582,8 @@
       "RAS at the end of the ULA's pulse, RFSH high, V (NMOS Z80, ULA sinks 30 mA)": 0.289,
       "RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA)": 18.4,
       "into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA)": "13.6 / 7.1",
-      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.873
+      "RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA)": 0.873,
+      "fixes that leave it clean (ULA sinks 12 mA)": "diode and 1 k\u03a9"
      },
      "watch": [
       {
@@ -2620,10 +2626,10 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 29.8
+     "seconds": 221.5
     }
    },
-   "reading": "With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54."
+   "reading": "With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54. On an adapter, a diode and 1 k\u03a9 in RFSH (the pin then pulls high about as weakly as an NMOS pin) lets the 12 mA ULA take RAS to 0.3 to 0.55 V at every corner; 150 \u03a9 in series is enough at the typical corner and not at the fast one (0.9 V)."
   },
   "spectrum_nmi_release": {
    "machine": "ZX Spectrum Issue 3",
@@ -2633,7 +2639,7 @@
    "expect": "double",
    "tab": "NMI let go",
    "ask": "NMI rises slowly on its 10 k\u03a9 pull-up; MREQ falling on the next track pulls it back: a second NMI?",
-   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess.",
+   "answer": "Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess. Fix: a Schmitt pad on NMI, or 2.2 k\u03a9 in the pull-up's place.",
    "corners": {
     "tt": {
      "figures": {
@@ -2662,7 +2668,10 @@
       "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.5,
       "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 4.0,
       "NMI line taken down by, V (NMOS Z80, 8 pF)": 0.97,
-      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0,
+      "fixes that leave it clean (2 pF)": "Schmitt pad; 150 \u03a9 in series; 2.2 k\u03a9 pull-up",
+      "fixes that leave it clean (4 pF)": "2.2 k\u03a9 pull-up; Schmitt pad + 150 \u03a9 in series; Schmitt pad + diode and 1 k\u03a9",
+      "fixes that leave it clean (8 pF)": "Schmitt pad + 2.2 k\u03a9 pull-up; 150 \u03a9 in series + 2.2 k\u03a9 pull-up"
      },
      "watch": [
       {
@@ -2703,7 +2712,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 674.7
+     "seconds": 3823.4
     },
     "ss": {
      "figures": {
@@ -2732,7 +2741,9 @@
       "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.45,
       "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 0.0,
       "NMI line taken down by, V (NMOS Z80, 8 pF)": 0.86,
-      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 44.0
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 44.0,
+      "fixes that leave it clean (4 pF)": "Schmitt pad; 2.2 k\u03a9 pull-up",
+      "fixes that leave it clean (8 pF)": "2.2 k\u03a9 pull-up"
      },
      "watch": [
       {
@@ -2769,7 +2780,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 659.6
+     "seconds": 3625.9
     },
     "ff": {
      "figures": {
@@ -2798,7 +2809,10 @@
       "NMI line taken down by, V (NMOS Z80, 4 pF)": 0.55,
       "release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF)": 0.0,
       "NMI line taken down by, V (NMOS Z80, 8 pF)": 1.08,
-      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0
+      "release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF)": 40.0,
+      "fixes that leave it clean (2 pF)": "Schmitt pad; 2.2 k\u03a9 pull-up",
+      "fixes that leave it clean (4 pF)": "2.2 k\u03a9 pull-up; Schmitt pad + 150 \u03a9 in series + diode and 1 k\u03a9",
+      "fixes that leave it clean (8 pF)": "Schmitt pad + 150 \u03a9 in series + 2.2 k\u03a9 pull-up; Schmitt pad + diode and 1 k\u03a9 + 2.2 k\u03a9 pull-up; 150 \u03a9 in series + diode and 1 k\u03a9 + 2.2 k\u03a9 pull-up"
      },
      "watch": [
       {
@@ -2839,7 +2853,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 688.4
+     "seconds": 3612.9
     }
    },
    "also": [
@@ -2847,293 +2861,7 @@
     "ZX Spectrum 128K",
     "ZX Spectrum +2A"
    ],
-   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt)."
-  },
-  "spectrum_nmi_release_pullup": {
-   "machine": "ZX Spectrum Issue 3",
-   "title": "the same with a stronger pull-up on NMI",
-   "what": "spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.",
-   "source": "as spectrum_nmi_release; the pull-up is the remedy tried",
-   "expect": "clean",
-   "tab": "with 2.2 k\u03a9",
-   "ask": "Does a 2.2 k\u03a9 pull-up on NMI cure it?",
-   "answer": "Yes: no second NMI with 2 or 4 pF between the tracks.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.13,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.46,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "-"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 249.9
-    },
-    "ss": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.05,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.28,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "-"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 232.7
-    },
-    "ff": {
-     "figures": {
-      "NMI line taken down by, V (2.2k, 2 pF)": 0.23,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 2 pF)": 0.0,
-      "core side low for, ns (2.2k, 2 pF)": "-",
-      "NMI line taken down by, V (2.2k, 4 pF)": 0.62,
-      "release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF)": 4.0,
-      "of those seen high first, a second NMI, ns wide (2.2k, 4 pF)": 0.0,
-      "core side low for, ns (2.2k, 4 pF)": "5.0 to 5.0"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release (2.2k, 2 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release (2.2k, 4 pF)",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      }
-     ],
-     "verdict": "clean",
-     "seconds": 261.7
-    }
-   },
-   "also": [
-    "ZX Spectrum Issue 2",
-    "ZX Spectrum 128K",
-    "ZX Spectrum +2A"
-   ],
-   "reading": "On 2.2k the line is well past the threshold by the time MREQ moves it: no release timing gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.",
-   "whatif": "spectrum_nmi_release"
-  },
-  "chip_nmi_schmitt": {
-   "machine": "ZX Spectrum Issue 3",
-   "title": "the same with a Schmitt-trigger pad on NMI, which this chip does not have",
-   "what": "spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.",
-   "source": "as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s",
-   "expect": "double",
-   "tab": "with a Schmitt pad",
-   "ask": "Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it?",
-   "answer": "Only in part: none at 2 pF, a second NMI again from 4 pF.",
-   "corners": {
-    "tt": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.35,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.75,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 12.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 4.0,
-      "core side low for, ns (4 pF)": "33.0 to 45.5",
-      "NMI line taken down by, V (8 pF)": 1.37,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 40.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 32.0,
-      "core side low for, ns (8 pF)": "72.6 to 98.6"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        5.8,
-        31.1,
-        64.1
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -19.0,
-        23.9,
-        96.4
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 538.8
-    },
-    "ss": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.24,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.59,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 0.0,
-      "core side low for, ns (4 pF)": "-",
-      "NMI line taken down by, V (8 pF)": 1.13,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 44.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 36.0,
-      "core side low for, ns (8 pF)": "59.0 to 91.8"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -23.4,
-        43.5,
-        102.5
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 523.0
-    },
-    "ff": {
-     "figures": {
-      "NMI line taken down by, V (2 pF)": 0.43,
-      "release timings that give the pad's core side a second falling edge, ns wide (2 pF)": 0.0,
-      "of those seen high first, a second NMI, ns wide (2 pF)": 0.0,
-      "core side low for, ns (2 pF)": "-",
-      "NMI line taken down by, V (4 pF)": 0.88,
-      "release timings that give the pad's core side a second falling edge, ns wide (4 pF)": 20.0,
-      "of those seen high first, a second NMI, ns wide (4 pF)": 16.0,
-      "core side low for, ns (4 pF)": "32.4 to 47.9",
-      "NMI line taken down by, V (8 pF)": 1.57,
-      "release timings that give the pad's core side a second falling edge, ns wide (8 pF)": 32.0,
-      "of those seen high first, a second NMI, ns wide (8 pF)": 28.0,
-      "core side low for, ns (8 pF)": "74.9 to 94.8"
-     },
-     "watch": [
-      {
-       "what": "NMIs from one release, 2 pF to MREQ",
-       "expect": 0,
-       "switched_at": [],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "clean"
-      },
-      {
-       "what": "NMIs from one release, 4 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -4.8,
-        20.3,
-        52.7
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      },
-      {
-       "what": "NMIs from one release, 8 pF to MREQ",
-       "expect": 0,
-       "switched_at": [
-        -17.1,
-        17.0,
-        91.9
-       ],
-       "min_V": 0.0,
-       "max_V": 0.0,
-       "verdict": "double"
-      }
-     ],
-     "verdict": "double",
-     "seconds": 517.5
-    }
-   },
-   "also": [
-    "ZX Spectrum Issue 2",
-    "ZX Spectrum 128K",
-    "ZX Spectrum +2A"
-   ],
-   "reading": "With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.",
-   "whatif": "spectrum_nmi_release"
+   "reading": "Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. Of the fixes tried, at the 2 pF guess a Schmitt pad on NMI or a 2.2 k\u03a9 pull-up in R28's place each removes it at every corner; 150 \u03a9 in series with MREQ does at the typical and slow corners and not at the fast one; the diode and 1 k\u03a9 does nothing here, since MREQ still falls through the diode at the pad's full speed. With 4 pF the pull-up alone still does, and the Schmitt pad needs both adapter parts beside it; with 8 pF it takes the pull-up and any two of the other three."
   },
   "spectrum128_ay": {
    "machine": "ZX Spectrum 128K",
@@ -3143,7 +2871,7 @@
    "expect": "double",
    "tab": "Sound chip's BDIR",
    "ask": "RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read?",
-   "answer": "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known.",
+   "answer": "Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known. No fix removes it: 150 \u03a9 in series plus a diode and 1 k\u03a9 in RD keeps it under 2.0 V, as an NMOS Z80 does.",
    "corners": {
     "tt": {
      "figures": {
@@ -3156,7 +2884,8 @@
       "BDIR at the end of a read, highest, V (NMOS reference)": 1.482,
       "BDIR over 2.0 V for, ns (NMOS reference)": 0,
       "BDIR at rest (RD high, PSG low), V (NMOS reference)": 0.639,
-      "current out of RD at rest, mA (NMOS reference)": 1.5
+      "current out of RD at rest, mA (NMOS reference)": 1.5,
+      "fixes that leave it clean": "none of those tried"
      },
      "watch": [
       {
@@ -3171,7 +2900,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 42.5
+     "seconds": 207.9
     },
     "ss": {
      "figures": {
@@ -3184,7 +2913,8 @@
       "BDIR at the end of a read, highest, V (NMOS reference)": 1.371,
       "BDIR over 2.0 V for, ns (NMOS reference)": 0,
       "BDIR at rest (RD high, PSG low), V (NMOS reference)": 0.619,
-      "current out of RD at rest, mA (NMOS reference)": 1.2
+      "current out of RD at rest, mA (NMOS reference)": 1.2,
+      "fixes that leave it clean": "none of those tried"
      },
      "watch": [
       {
@@ -3200,7 +2930,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 41.9
+     "seconds": 201.3
     },
     "ff": {
      "figures": {
@@ -3213,7 +2943,8 @@
       "BDIR at the end of a read, highest, V (NMOS reference)": 1.618,
       "BDIR over 2.0 V for, ns (NMOS reference)": 0,
       "BDIR at rest (RD high, PSG low), V (NMOS reference)": 0.657,
-      "current out of RD at rest, mA (NMOS reference)": 1.9
+      "current out of RD at rest, mA (NMOS reference)": 1.9,
+      "fixes that leave it clean": "none of those tried"
      },
      "watch": [
       {
@@ -3228,10 +2959,10 @@
       }
      ],
      "verdict": "double",
-     "seconds": 42.1
+     "seconds": 135.5
     }
    },
-   "reading": "The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down."
+   "reading": "The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. No fix tried removes the pulse, since the board makes it. 150 \u03a9 in series with RD lowers it to 3.0 to 4.1 V, still over 2.0 V; a diode and 1 k\u03a9 lowers it to 1.8 to 2.05 V, and both together to 1.7 to 1.95 V, under 2.0 V at every corner like the reference's. The price of the diode and 1 k\u03a9: RD then rests at 1.8 to 2.2 V while PSG is low, at the limit of a TTL high for everything else that reads RD."
   },
   "plus2a_int_wait": {
    "machine": "ZX Spectrum +2A",
@@ -3276,7 +3007,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 33.0
+     "seconds": 2015.7
     },
     "ss": {
      "figures": {
@@ -3311,7 +3042,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 33.8
+     "seconds": 2027.5
     },
     "ff": {
      "figures": {
@@ -3346,7 +3077,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 32.1
+     "seconds": 2045.3
     }
    }
   },
@@ -3386,7 +3117,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 43.2
+     "seconds": 2084.9
     },
     "ss": {
      "figures": {
@@ -3414,7 +3145,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 42.5
+     "seconds": 2412.0
     },
     "ff": {
      "figures": {
@@ -3442,7 +3173,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 43.9
+     "seconds": 2411.4
     }
    }
   },
@@ -3482,7 +3213,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.0
+     "seconds": 2390.3
     },
     "ss": {
      "figures": {
@@ -3510,7 +3241,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.4
+     "seconds": 2419.7
     },
     "ff": {
      "figures": {
@@ -3538,7 +3269,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 24.9
+     "seconds": 2424.0
     }
    }
   },
@@ -3604,7 +3335,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 21.5
+     "seconds": 2430.3
     },
     "ss": {
      "figures": {
@@ -3658,7 +3389,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 22.1
+     "seconds": 2422.4
     },
     "ff": {
      "figures": {
@@ -3712,7 +3443,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 21.9
+     "seconds": 2433.4
     }
    }
   },
@@ -3752,7 +3483,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 39.5
+     "seconds": 2444.0
     },
     "ss": {
      "figures": {
@@ -3780,7 +3511,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 39.1
+     "seconds": 2449.9
     },
     "ff": {
      "figures": {
@@ -3808,7 +3539,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 40.2
+     "seconds": 2453.5
     }
    }
   },
@@ -3851,7 +3582,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 30.6
+     "seconds": 1110.5
     },
     "ss": {
      "figures": {
@@ -3882,7 +3613,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 30.8
+     "seconds": 1111.1
     },
     "ff": {
      "figures": {
@@ -3913,7 +3644,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 30.8
+     "seconds": 1118.5
     }
    }
   },
@@ -3953,7 +3684,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 62.5
+     "seconds": 2469.2
     },
     "ss": {
      "figures": {
@@ -3981,7 +3712,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 61.6
+     "seconds": 2475.7
     },
     "ff": {
      "figures": {
@@ -4009,7 +3740,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 63.9
+     "seconds": 2486.4
     }
    }
   },
@@ -4053,7 +3784,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 14.3
+     "seconds": 1111.0
     },
     "ss": {
      "figures": {
@@ -4085,7 +3816,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 16.2
+     "seconds": 1126.7
     },
     "ff": {
      "figures": {
@@ -4117,7 +3848,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.5
+     "seconds": 1126.2
     }
    }
   },
@@ -4164,7 +3895,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 34.7
+     "seconds": 1155.6
     },
     "ss": {
      "figures": {
@@ -4199,7 +3930,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 34.1
+     "seconds": 1160.6
     },
     "ff": {
      "figures": {
@@ -4234,7 +3965,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 35.3
+     "seconds": 1153.6
     }
    }
   },
@@ -4291,7 +4022,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 46.1
+     "seconds": 2469.3
     },
     "ss": {
      "figures": {
@@ -4336,7 +4067,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 37.6
+     "seconds": 2469.6
     },
     "ff": {
      "figures": {
@@ -4381,7 +4112,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 34.8
+     "seconds": 2470.0
     }
    },
    "reading": "The fight is the board's own, with any Z80: what changes is its outcome. The reference driver loses to the 8502 until that lets go. The chip's pad holds a low outright; a high it pulls to the level given, which at the typical corner is in the middle of TTL's band for the 70 ns or so of the fight, with the current given through both drivers. Either way the line changes once, and no strobe is active then. WR is let go high and taken up high and the latch does not move."
@@ -4436,7 +4167,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 15.6
+     "seconds": 1159.3
     },
     "ss": {
      "figures": {
@@ -4478,7 +4209,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 16.4
+     "seconds": 1170.3
     },
     "ff": {
      "figures": {
@@ -4520,7 +4251,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 12.3
+     "seconds": 1172.2
     }
    },
    "reading": "A rising pad passes the TTL threshold before a falling one (chip_same_edge_order), so the two pins are both high for the time given. Whether the NAND answers that is the verdict."

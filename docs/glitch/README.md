@@ -22,26 +22,18 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | ZX Spectrum Issue 2 | [upper RAM's RAS, address select and CAS through an opcode fetch](#spectrum_upper_ram) | clean | clean | clean | clean |
 | ZX Spectrum Issue 2 | [RFSH tied to the lower RAM's RAS through R57](#spectrum2_rfsh_ras) | runt | clean | runt | runt |
 | ZX Spectrum Issue 2 | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum Issue 2 | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum Issue 2 | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum Issue 3 | [clock stage TR3 into the CLK pad, with the clock held](#spectrum_clock) | clean | clean | clean | clean |
 | ZX Spectrum Issue 3 | [data bus behind R1-R8: the end of a write, and a write against the video RAM](#spectrum_data_bus) | clean | clean | clean | clean |
 | ZX Spectrum Issue 3 | [IORQ to the ULA behind R27, with TR6 from A0](#spectrum_iorq_gate) | clean | clean | clean | clean |
 | ZX Spectrum Issue 3 | [upper RAM's RAS, address select and CAS through an opcode fetch](#spectrum_upper_ram) | clean | clean | clean | clean |
 | ZX Spectrum Issue 3 | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum Issue 3 | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum Issue 3 | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum 128K | [data bus behind R1-R8: the end of a write, and a write against the video RAM](#spectrum_data_bus) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [IORQ to the ULA behind R27, with TR6 from A0](#spectrum_iorq_gate) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [upper RAM's RAS and CAS from the ZX8401 through an opcode fetch](#spectrum128_upper_ram) | clean | clean | clean | clean |
 | ZX Spectrum 128K | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum 128K | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum 128K | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum 128K | [sound chip's BDIR behind R124 and D27 at the end of a register read](#spectrum128_ay) | double | double | double | double |
 | ZX Spectrum +2A | [clock from the gate array through R45 into the CLK pad](#plus2a_clock) | clean | clean | clean | clean |
 | ZX Spectrum +2A | [NMI let go on its 10k pull-up while MREQ falls beside it](#spectrum_nmi_release) | double | double | double | double |
-| ZX Spectrum +2A | [the same with a stronger pull-up on NMI](#spectrum_nmi_release_pullup) | clean | clean | clean | clean |
-| ZX Spectrum +2A | [the same with a Schmitt-trigger pad on NMI, which this chip does not have](#chip_nmi_schmitt) | double | double | double | double |
 | ZX Spectrum +2A | [INT and WAIT pulled low by the gate array through diodes](#plus2a_int_wait) | clean | clean | clean | clean |
 | ZX Spectrum +2A | [printer latch IC14 clocked by the gate array at the end of an I/O write](#plus2a_printer_latch) | clean | clean | clean | clean |
 | MSX (Philips VG8020) | [I/O decoder U22 at the end of an interrupt acknowledge](#msx_inta_decode) | clean | clean | clean | clean |
@@ -266,7 +258,7 @@ Does TR2's clock stage give the core one clock per edge? Yes: full swing, 14 ns 
 
 Circuit: Sinclair drawing SRC 049 (TR1 ZTX313, R1, C1, R17); the ULA's NMI output is a model
 
-HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI? Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL).
+HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: a second edge on NMI? Yes: NMI is lifted to 1.7 to 2.8 V for 19 to 36 ns and the pad follows. The core takes no second NMI: no clock edge sees so short a high (checked on the RTL). Fix: a diode and 1 kΩ in HALT; 150 Ω in series or a Schmitt pad is not enough.
 
 ![the circuit simulated](zx81_halt_nmi_wait.circuit.svg)
 
@@ -291,8 +283,9 @@ HALT's edge reaches the NMI line through C1 and TR1 while the ULA holds it low: 
 | NMI line 300 ns later, V, TR1 on (NMOS reference, weak ULA) | 0.61 | 0.54 | 0.70 |
 | NMI line lifted to, V, as HALT rises (NMOS reference, strong ULA) | 0.27 | 0.21 | 0.34 |
 | NMI line 300 ns later, V, TR1 on (NMOS reference, strong ULA) | 0.15 | 0.14 | 0.17 |
+| fixes that leave it clean (weak ULA) | diode and 1 kΩ | diode and 1 kΩ; Schmitt pad + 150 Ω in series | diode and 1 kΩ |
 
-The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. A resistor of a few hundred ohms in series with HALT on an adapter removes the lift.
+The chip's HALT edge puts its charge through C1 and TR1's base into the NMI line within a few nanoseconds, where the reference driver takes tens: the line is lifted to the figure given while the ULA holds it low, and with the weak ULA model (and with the strong one at the fast corner) the NMI pad's core side goes high and low again: a second falling edge on NMI. The weak model is the floor: the board itself asks the ULA to sink 5.4 mA here through R17 and R1. The second edge does nothing in this chip, for two reasons that nmi_window.py checks on the RTL: the lift is over within tens of nanoseconds of the clock edge that raised HALT, so neither of the core's samplers sees NMI high, and a fall with no high seen before it is no new edge; and for the first ten T-states after HALT rises (the NMI response) the core holds its NMI latch clear, as the NMOS Z80 does. Of the fixes tried, only the diode and 1 kΩ in HALT removes the second edge at every corner: the lift is then 1.0 to 1.4 V, and HALT rests at 3.1 to 4.1 V. 150 Ω in series lowers the lift to 1.5 to 2.3 V, which is not enough alone, nor is a Schmitt pad on NMI; the two together are enough at the slow corner only. With the strong ULA model any one of the three is enough.
 
 ## spectrum2_clock
 
@@ -324,7 +317,7 @@ TR3 is turned on through a diode and off through 3.3 kΩ: one core clock per edg
 
 Circuit: Sinclair service manual drawing, issue 2 (R57 330R, C54 470 pF on pin 28, R32 330R drawn and 100R listed); later issues have neither part. The ULA's RAS output is not published: that it is a pull-down with a weak pull-up is inferred from the manual's own modification for National RAMs (1k from RAS to +12 V, R57 removed); what it can sink is two guesses. 60 pF on the RAS net
 
-RFSH is tied to the lower RAM's RAS through 330 Ω: can the ULA still pull RAS low against the chip's pad? It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns.
+RFSH is tied to the lower RAM's RAS through 330 Ω: can the ULA still pull RAS low against the chip's pad? It depends on the ULA, and that is not published. If its RAS output sinks 30 mA: yes, 0.3 to 0.5 V. If only 12 mA: RAS stays at 0.9 to 1.5 V at the typical and fast corners against the pad's 9 to 13 mA, where an NMOS Z80 lets it under 0.8 V after 60 to 110 ns. Fix: a diode and 1 kΩ in RFSH.
 
 ![the circuit simulated](spectrum2_rfsh_ras.circuit.svg)
 
@@ -355,8 +348,9 @@ RFSH is tied to the lower RAM's RAS through 330 Ω: can the ULA still pull RAS l
 | RAS under 0.8 V after the ULA's edge, ns (NMOS Z80, ULA sinks 30 mA) | 15.80 | 13.60 | 18.40 |
 | into the ULA's RAS output through R57, mA, 20 ns into the pulse / at its end (NMOS Z80, ULA sinks 30 mA) | 12.5 / 6.4 | 11.3 / 5.7 | 13.6 / 7.1 |
 | RAS in the CPU's refresh, V (NMOS Z80, ULA sinks 30 mA) | 0.78 | 0.70 | 0.87 |
+| fixes that leave it clean (ULA sinks 12 mA) | 150 Ω in series; diode and 1 kΩ | - | diode and 1 kΩ |
 
-With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54.
+With RFSH high the ULA's RAS output must sink what R57 brings. From the chip's pad that is 9 to 13 mA for as long as RAS is low. From an NMOS Z80 it is mostly C54's charge: as much at first, 6 to 8 mA left at the end of a 150 ns pulse and falling, since the pin's own pull-up gives under 1 mA. A ULA that can sink 30 mA holds RAS at 0.2 to 0.5 V with either. One that can sink only 12 mA gets RAS under 0.8 V after 60 to 110 ns with the NMOS reference; with the chip it does so only at the slow corner (4.5 V) and stays at 0.9 to 1.5 V at the other two. What a Ferranti 5C102 or 5C112 sinks there is not published, hence the verdict. RAS in the CPU's own refresh (0.7 to 0.9 V) is set by the 3k3 taken for the ULA's pull-up, not by the CPU. Issue 3 and later have neither R57 nor C54. On an adapter, a diode and 1 kΩ in RFSH (the pin then pulls high about as weakly as an NMOS pin) lets the 12 mA ULA take RAS to 0.3 to 0.55 V at every corner; 150 Ω in series is enough at the typical corner and not at the fast one (0.9 V).
 
 ## spectrum_clock
 
@@ -475,7 +469,7 @@ MREQ, RD and A15 change on one clock edge: a sliver on RAS, the address select o
 
 Circuit: Sinclair and Amstrad service manual drawings: NMI is 10k to +5 V, the CPU pin and the edge connector on every one of these boards (R28; R1 on the +2A); the coupling capacitance is not on any drawing: 1 to 4 pF is a guess at two tracks that run from the CPU to the edge connector (pins 17 and 19, HALT between them). The NMOS Z80's NMI input is the die's switch-level netlist (the one perfectz80 simulates): two inverters, a stage that passes a low only once it has lasted, and two latches that take NMI by its edge, without a clock. That netlist has no device sizes: a depletion-load process of the time is assumed, with a 1.4 V threshold; so built it takes a clean edge after 45 ns and catches a low pulse from 30 ns (the datasheet promises 80 ns)
 
-NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI? Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess.
+NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it back: a second NMI? Yes, from 2 pF between the tracks (a window of 8 to 12 ns of release timing, typical and fast corners); never at 1 pF. An NMOS Z80, its NMI input rebuilt from the die's netlist with assumed sizes, does so only from 4 pF up. The coupling is a guess. Fix: a Schmitt pad on NMI, or 2.2 kΩ in the pull-up's place.
 
 ![the circuit simulated](spectrum_nmi_release.circuit.svg)
 
@@ -515,73 +509,11 @@ NMI rises slowly on its 10 kΩ pull-up; MREQ falling on the next track pulls it 
 | release timings at which it takes an NMI again, ns wide (NMOS Z80, 4 pF) | 4.00 | 0.00 | 0.00 |
 | NMI line taken down by, V (NMOS Z80, 8 pF) | 0.97 | 0.86 | 1.08 |
 | release timings at which it takes an NMI again, ns wide (NMOS Z80, 8 pF) | 40.00 | 44.00 | 40.00 |
+| fixes that leave it clean (2 pF) | Schmitt pad; 150 Ω in series; 2.2 kΩ pull-up | - | Schmitt pad; 2.2 kΩ pull-up |
+| fixes that leave it clean (4 pF) | 2.2 kΩ pull-up; Schmitt pad + 150 Ω in series; Schmitt pad + diode and 1 kΩ | Schmitt pad; 2.2 kΩ pull-up | 2.2 kΩ pull-up; Schmitt pad + 150 Ω in series + diode and 1 kΩ |
+| fixes that leave it clean (8 pF) | Schmitt pad + 2.2 kΩ pull-up; 150 Ω in series + 2.2 kΩ pull-up | 2.2 kΩ pull-up | Schmitt pad + 150 Ω in series + 2.2 kΩ pull-up; Schmitt pad + diode and 1 kΩ + 2.2 kΩ pull-up; 150 Ω in series + diode and 1 kΩ + 2.2 kΩ pull-up |
 
-Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. A stronger pull-up removes it (spectrum_nmi_release_pullup); a Schmitt pad moves it to more coupling (chip_nmi_schmitt).
-
-## spectrum_nmi_release_pullup
-
-**ZX Spectrum Issue 3, Issue 2, 128K, +2A: the same with a stronger pull-up on NMI.** spectrum_nmi_release with 2.2k to +5 V in place of 10k (2.7k beside the board's R28 on an adapter; a ChatGPT review found the same value on the Amstrad CPC464): the line rises through the threshold five times faster. 2 and 4 pF to MREQ.
-
-Circuit: as spectrum_nmi_release; the pull-up is the remedy tried
-
-Does a 2.2 kΩ pull-up on NMI cure it? Yes: no second NMI with 2 or 4 pF between the tracks.
-
-![the circuit simulated](spectrum_nmi_release_pullup.circuit.svg)
-
-![spectrum_nmi_release_pullup](spectrum_nmi_release_pullup.svg)
-
-| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
-|---|---|---|---|---|
-| NMIs from one release (2.2k, 2 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
-| NMIs from one release (2.2k, 4 pF) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
-
-| Figure | tt | ss | ff |
-|---|---|---|---|
-| NMI line taken down by, V (2.2k, 2 pF) | 0.13 | 0.05 | 0.23 |
-| release timings that give the pad's core side a second falling edge, ns wide (2.2k, 2 pF) | 0.00 | 0.00 | 0.00 |
-| of those seen high first, a second NMI, ns wide (2.2k, 2 pF) | 0.00 | 0.00 | 0.00 |
-| core side low for, ns (2.2k, 2 pF) | - | - | - |
-| NMI line taken down by, V (2.2k, 4 pF) | 0.46 | 0.28 | 0.62 |
-| release timings that give the pad's core side a second falling edge, ns wide (2.2k, 4 pF) | 0.00 | 0.00 | 4.00 |
-| of those seen high first, a second NMI, ns wide (2.2k, 4 pF) | 0.00 | 0.00 | 0.00 |
-| core side low for, ns (2.2k, 4 pF) | - | - | 5.0 to 5.0 |
-
-On 2.2k the line is well past the threshold by the time MREQ moves it: no release timing gives a second NMI, with 2 pF or with 4 pF (at the fast corner 4 pF still gives the pad's core side a second edge, which no sampler has seen high before). Whatever drives NMI must then sink 2.3 mA.
-
-## chip_nmi_schmitt
-
-**ZX Spectrum Issue 3, Issue 2, 128K, +2A: the same with a Schmitt-trigger pad on NMI, which this chip does not have.** spectrum_nmi_release with the Schmitt pad (in_s, as CLK and RESET have) in place of NMI's in_c: not this chip, but the change a later one could make. 10k, with 2, 4 and 8 pF to MREQ.
-
-Circuit: as spectrum_nmi_release; the pad is the PDK's gf180mcu_fd_io__in_s
-
-Would a Schmitt-trigger pad on NMI, which this chip does not have, cure it? Only in part: none at 2 pF, a second NMI again from 4 pF.
-
-![the circuit simulated](chip_nmi_schmitt.circuit.svg)
-
-![chip_nmi_schmitt](chip_nmi_schmitt.svg)
-
-| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
-|---|---|---|---|---|
-| NMIs from one release, 2 pF to MREQ | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
-| NMIs from one release, 4 pF to MREQ | 0 | 3 (double), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 |
-| NMIs from one release, 8 pF to MREQ | 0 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 | 3 (double), 0.00 .. 0.00 |
-
-| Figure | tt | ss | ff |
-|---|---|---|---|
-| NMI line taken down by, V (2 pF) | 0.35 | 0.24 | 0.43 |
-| release timings that give the pad's core side a second falling edge, ns wide (2 pF) | 0.00 | 0.00 | 0.00 |
-| of those seen high first, a second NMI, ns wide (2 pF) | 0.00 | 0.00 | 0.00 |
-| core side low for, ns (2 pF) | - | - | - |
-| NMI line taken down by, V (4 pF) | 0.75 | 0.59 | 0.88 |
-| release timings that give the pad's core side a second falling edge, ns wide (4 pF) | 12.00 | 0.00 | 20.00 |
-| of those seen high first, a second NMI, ns wide (4 pF) | 4.00 | 0.00 | 16.00 |
-| core side low for, ns (4 pF) | 33.0 to 45.5 | - | 32.4 to 47.9 |
-| NMI line taken down by, V (8 pF) | 1.37 | 1.13 | 1.57 |
-| release timings that give the pad's core side a second falling edge, ns wide (8 pF) | 40.00 | 44.00 | 32.00 |
-| of those seen high first, a second NMI, ns wide (8 pF) | 32.00 | 36.00 | 28.00 |
-| core side low for, ns (8 pF) | 72.6 to 98.6 | 59.0 to 91.8 | 74.9 to 94.8 |
-
-With 2 pF, where the chip's pad gives a second NMI, the Schmitt pad gives none at any corner. With 4 pF it does at the typical and fast corners (4 and 16 ns of release timing), with 8 pF at all three. Its hysteresis on an edge this slow is about 0.5 V: it doubles the coupling it takes, and does not remove the second NMI.
+Found by a ChatGPT review of this chip and reproduced here. The chip takes NMI as the NMOS Z80 does, in a flip-flop clocked by the pin, so a dip of a few nanoseconds counts once a sampler has seen the pin high (nmi_window.py); and its input pad has no hysteresis. The line rises 20 mV a nanosecond and MREQ's edge takes it down by 0.04 to 0.17 V with 1 pF between them, 0.2 to 0.4 V with 2 pF and 0.6 to 0.9 V with 4 pF. With 1 pF no release timing gives a second NMI. With 2 pF a window of 8 to 12 ns of release timing does at the typical and fast corners, none at the slow one; with 4 pF one of 24 ns or more at every corner. MREQ falls every 600 ns or so while a program runs, so that is one or two releases in a hundred at 2 pF, if nothing else falls beside NMI. The coupling is a guess: the tracks have not been measured. With 8 pF, twice the guess, the window is 24 to 36 ns. An NMOS Z80 on the same board is less exposed, as far as it can be modelled: its MREQ pin swings 3.3 to 4.3 V in about 10 ns and takes the line down half as far (0.2 V with 2 pF), and its input wants a low to last before it passes it on. It takes no second NMI with 1 or 2 pF at any corner, with 4 pF in one 4 ns step of release timing at the typical corner only, and with 8 pF over 40 ns: it gives in at about twice the coupling. Its device sizes are assumed, so that factor is an indication, not a measurement. Only a board that lets NMI rise on the pull-up is exposed (a button, an open collector); a totem-pole output is not. Of the fixes tried, at the 2 pF guess a Schmitt pad on NMI or a 2.2 kΩ pull-up in R28's place each removes it at every corner; 150 Ω in series with MREQ does at the typical and slow corners and not at the fast one; the diode and 1 kΩ does nothing here, since MREQ still falls through the diode at the pad's full speed. With 4 pF the pull-up alone still does, and the Schmitt pad needs both adapter parts beside it; with 8 pF it takes the pull-up and any two of the other three.
 
 ## spectrum128_upper_ram
 
@@ -617,7 +549,7 @@ The ZX8401 makes CAS from MREQ, RD, A15 and a delayed MREQ: a sliver on RAS or C
 
 Circuit: Spectrum 128 schematic (R124, R125 470R; D26, D27 1N4148; PAL PSG); the PAL's delay and output, the AY's 10 pF and RD's other loads (40 pF) are estimates
 
-RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read? Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known.
+RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR pulse after every register read? Yes: BDIR goes to 3.4 to 5.0 V, over 2.0 V for 15 to 20 ns (under 1.7 V with the NMOS reference), and rests at 0.8 V. What the AY does with it is not known. No fix removes it: 150 Ω in series plus a diode and 1 kΩ in RD keeps it under 2.0 V, as an NMOS Z80 does.
 
 ![the circuit simulated](spectrum128_ay.circuit.svg)
 
@@ -639,8 +571,9 @@ RD reaches BDIR through R124, and the PAL pulls it down one delay late: a BDIR p
 | BDIR over 2.0 V for, ns (NMOS reference) | 0 | 0 | 0 |
 | BDIR at rest (RD high, PSG low), V (NMOS reference) | 0.64 | 0.62 | 0.66 |
 | current out of RD at rest, mA (NMOS reference) | 1.50 | 1.20 | 1.90 |
+| fixes that leave it clean | none of those tried | none of those tried | none of those tried |
 
-The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. A resistor of about 1 kohm in series with RD and A14 on an adapter brings the pulse and the resting level down.
+The board makes this pulse with any Z80: the question is its height. The chip's pad takes BDIR to the rail for the PAL's delay. The reference driver gets it to the figure given, but it is too weak a reference here: it cannot hold RD itself at a TTL high against R124 and D27 (RD at rest), which every NMOS Z80 in a working Spectrum 128 does, so a real NMOS part makes a higher pulse than the reference's and the difference to the chip is smaller than these figures. The AY's datasheet asks for strobes hundreds of nanoseconds long; a pulse of one PAL delay is far outside what it promises to act on or to ignore. At rest the chip holds RD at the supply and R124 passes the current given into the PAL, with BDIR at about 0.8 V, the limit of a TTL low. BC1 does the same from A14. No fix tried removes the pulse, since the board makes it. 150 Ω in series with RD lowers it to 3.0 to 4.1 V, still over 2.0 V; a diode and 1 kΩ lowers it to 1.8 to 2.05 V, and both together to 1.7 to 1.95 V, under 2.0 V at every corner like the reference's. The price of the diode and 1 kΩ: RD then rests at 1.8 to 2.2 V while PSG is low, at the limit of a TTL high for everything else that reads RD.
 
 ## plus2a_clock
 

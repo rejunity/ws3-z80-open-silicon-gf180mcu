@@ -56,8 +56,7 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | ZX Spectrum issues 2, 3, 128K | `spectrum_iorq_gate` | IORQ to the ULA through R27 with TR6 from A0; issue 2's diode in TR6's place | service manuals |
 | ZX Spectrum issues 2, 3 | `spectrum_upper_ram` | upper RAM's RAS, address select and CAS from MREQ, RD, WR and A15 (IC23, IC24, R70 / C64, R71 / C63) | service manual, Fig. 1.2 |
 | ZX Spectrum 128K | `spectrum128_upper_ram` | the same from the ZX8401: RAS through two 74LS04, a delayed MREQ on R88 / R89 / C103, CAS on C105 | I. Worsley's redraw; inside the ZX8401 a third party's reconstruction |
-| ZX Spectrum issues 2, 3, 128K, +2A | `spectrum_nmi_release`, `spectrum_nmi_release_pullup` | NMI let go on its 10k pull-up as MREQ falls on a neighbouring track, with the chip and with an NMOS Z80; the same with 2.2k | service manuals; the coupling is a guess |
-| the same | `chip_nmi_schmitt` | the same with a Schmitt pad on NMI: what a later chip could change | - |
+| ZX Spectrum issues 2, 3, 128K, +2A | `spectrum_nmi_release` | NMI let go on its 10k pull-up as MREQ falls on a neighbouring track, with the chip and with an NMOS Z80 | service manuals; the coupling is a guess |
 | ZX Spectrum 128K | `spectrum128_ay` | sound chip's BDIR from RD through R124 and D27 | I. Worsley's redraw (rev 2.0), service manual text |
 | ZX Spectrum +2A | `plus2a_clock` | clock from the gate array through R45 | Amstrad service manual, Z70830 |
 | ZX Spectrum +2A | `plus2a_int_wait` | INT and WAIT pulled low by the gate array through D3 and D4 | Amstrad service manual, Z70830 |
@@ -74,6 +73,19 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 
 Where a scenario has a choice of two things (this chip or an NMOS Z80; a weak or a strong ULA), its
 cases are named by both, "this chip, 2 pF", and the site offers each choice by itself.
+
+A scenario whose circuit the chip does not pass also runs it with fixes to try, and with every
+set of them, each a case named "this chip + 150 Ω in series + ...":
+
+- "Schmitt pad": a Schmitt pad where the chip has a plain input pad (a change to the chip, for a later one);
+- "150 Ω in series" with the output pin: slower edges, less current;
+- "diode and 1 kΩ": 1 kΩ in series with the output pin and a Schottky diode (BAT85) across it, cathode to the pin: the
+  pin pulls low through the diode and high through the 1 kΩ only, as weakly as an NMOS Z80's pin;
+- "2.2 kΩ pull-up": on the NMI line, 2.2 kΩ to +5 V in place of 10 kΩ.
+
+The middle two are parts an adapter under the chip could carry (`bench.Deck.adapter`). They are
+tried only on the circuits that fail: what they do to the circuits that pass is not simulated. The
+figure "fixes that leave it clean" names the smallest sets that do.
 
 Each case of a plot carries a verdict of its own in `<scenario>.json`, which the site marks the
 case's button with. An NMOS Z80's case is judged as the chip's is, but does not count in the

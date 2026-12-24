@@ -27,7 +27,7 @@ STYLE = (".gc{--gi:#1c1c1a;--gm:#6a6a64;--gb:#fff;--gchip:#e9effc;--gcl:#1f55c0;
          ".gc .d{stroke-dasharray:4 3}.gc .f{fill:var(--gb)}.gc .j{fill:var(--gi)}"
          ".gc .chip{fill:var(--gchip);stroke:var(--gcl);stroke-width:1.5}"
          ".gc text{fill:var(--gi)}.gc .m{fill:var(--gm);font-size:9.5px}.gc .b{font-weight:600}"
-         ".gc .pr{stroke:var(--gb);stroke-width:2}")
+         ".gc .pr{stroke:var(--gb);stroke-width:2}.gc .fx{fill:none;stroke:var(--gm);stroke-width:1;stroke-dasharray:4 3}")
 
 
 def n(v):
@@ -40,6 +40,20 @@ class Sheet:
 
     def _(self, s, top=False):
         (self.top if top else self.o).append(s)
+
+    def fix(self, name):
+        """with s.fix("150 Ω in series"): what is drawn inside is one group, data-fix its name: a fix to try,
+        which the site shows faint until its switch is on"""
+        sheet = self
+
+        class Group:
+            def __enter__(self):
+                self.at = len(sheet.o), len(sheet.top)
+
+            def __exit__(self, *exc):
+                for lst, i in ((sheet.o, self.at[0]), (sheet.top, self.at[1])):
+                    lst[i:] = [f'<g data-fix="{html.escape(name)}">' + "".join(lst[i:]) + "</g>"]
+        return Group()
 
     # ---- wires and text
     def wire(self, *p, dash=False):
@@ -81,8 +95,13 @@ class Sheet:
         self._label(x, y - 12 if side > 0 else y + 20, label, "middle")
         return (x - lead, y), (x + lead, y)
 
-    def diode(self, x, y, label="", v=False, side=1):
-        """anode left (or top), cathode right (or bottom)"""
+    def diode(self, x, y, label="", v=False, side=1, flip=False):
+        """anode left (or top), cathode right (or bottom); flip: a horizontal one the other way round"""
+        if flip:
+            self.path(f"M{n(x + 16)},{n(y)} H{n(x + 6)} M{n(x + 6)},{n(y - 6)} v12 l-12,-6 z M{n(x - 6)},{n(y - 6)} v12 "
+                      f"M{n(x - 6)},{n(y)} H{n(x - 16)}")
+            self._label(x, y - 10 if side > 0 else y + 18, label, "middle")
+            return (x - 16, y), (x + 16, y)
         if v:
             self.path(f"M{n(x)},{n(y - 16)} V{n(y - 6)} M{n(x - 6)},{n(y - 6)} h12 l-6,12 z M{n(x - 6)},{n(y + 6)} h12 "
                       f"M{n(x)},{n(y + 6)} V{n(y + 16)}")

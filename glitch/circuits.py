@@ -34,6 +34,46 @@ def svg(name, title=""):
     return s.svg()
 
 
+def fixes(s, y, pins, nmi=(), schmitt="NMI"):
+    """The fixes a scenario tries (scenarios.FIXES), in a strip from y down, 66 high: the parts that go
+    between the output pins `pins` and the board, and those for the NMI input in `nmi`."""
+    s._(f'<rect class="fx" x="8" y="{y}" width="{s.w - 16}" height="66" rx="5"/>')
+    s.text(16, y + 13, "Fixes to try", cls="b")
+    cells = ["series", "diode"] + list(nmi)
+    step = (s.w - 16) / len(cells)
+    for i, kind in enumerate(cells):
+        cx = 8 + step * (i + 0.5)
+        if kind == "series":
+            with s.fix("150 Ω in series"):
+                s.res(cx, y + 36, "150 Ω")
+                s.text(cx - 23, y + 39.5, "pin", "end", "m")
+                s.text(cx + 23, y + 39.5, "board", "start", "m")
+                s.text(cx, y + 60, f"in {pins}", "middle", "m")
+        elif kind == "diode":
+            with s.fix("diode and 1 kΩ"):
+                s.res(cx, y + 26, "1 kΩ")
+                s.diode(cx, y + 44, flip=True)
+                s.wire((cx - 16, y + 44), (cx - 20, y + 44), (cx - 20, y + 26))
+                s.wire((cx + 16, y + 44), (cx + 20, y + 44), (cx + 20, y + 26))
+                s.wire((cx - 26, y + 35), (cx - 20, y + 35))
+                s.wire((cx + 20, y + 35), (cx + 26, y + 35))
+                s.text(cx - 29, y + 38.5, "pin", "end", "m")
+                s.text(cx + 29, y + 38.5, "board", "start", "m")
+                s.text(cx, y + 60, f"in {pins}: a weak high", "middle", "m")
+        elif kind == "schmitt":
+            with s.fix("Schmitt pad"):
+                g = s.gate("buf", cx + 11, y + 32, schmitt=True, flip=True)
+                s.wire((cx + 22, y + 32), g["i"][0])
+                s.wire(g["o"], (cx - 22, y + 32))
+                s.text(cx, y + 60, f"Schmitt pad on {schmitt}", "middle", "m")
+        else:
+            with s.fix("2.2 kΩ pull-up"):
+                s.res(cx, y + 36, "2.2 kΩ")
+                s.text(cx - 23, y + 39.5, "+5 V", "end", "m")
+                s.text(cx + 23, y + 39.5, "NMI", "start", "m")
+                s.text(cx, y + 60, "in R28's place", "middle", "m")
+
+
 # ------------------------------------------------------------ the chip alone
 def one_pad(s, pin, data, enable, pins, en_sig, load, pull=None):
     """a bus pad from the core's side: its data and its enable, the pin, a load"""
@@ -181,7 +221,7 @@ def _(s):
 
 
 # --------------------------------------------------------------------- ZX81
-@circuit("zx81_halt_nmi_wait", ["HALT", "NMI", "WAIT", "NMI pad, core side"], h=235)
+@circuit("zx81_halt_nmi_wait", ["HALT", "NMI", "WAIT", "NMI pad, core side"], h=312)
 def _(s):
     p = s.chip(8, 60, 70, 165, right=[("WAIT", 20), ("HALT", 70), ("NMI", 135)])
     s.wire(p["HALT"], (120, 130))
@@ -205,6 +245,7 @@ def _(s):
     s.wire(p["NMI"], u["NMI"])
     s.probe((285, 195), "NMI")
     s.probe((22, 195), "NMI pad, core side", "core side", dx=-8, dy=18, a="start")
+    fixes(s, 240, "HALT", ["schmitt"], "NMI and WAIT")
 
 
 # ------------------------------------------------------- ZX Spectrum's boards
@@ -297,7 +338,7 @@ def _(s):
     s.probe((534, 125), "CAS")
 
 
-@circuit("spectrum2_rfsh_ras", ["RFSH", "RAS"], h=190)
+@circuit("spectrum2_rfsh_ras", ["RFSH", "RAS"], h=250)
 def _(s):
     p = s.chip(8, 60, 62, 70, right=[("RFSH", 35)])
     s.wire(p["RFSH"], (172, 95))
@@ -310,6 +351,7 @@ def _(s):
     r = s.box(344, 120, 112, 40, "8 × 4116", "lower RAM: RAS", left=[(" ", 20)])
     s.wire(u[""], (322, 50), (322, 140), r[" "])
     s.dot((322, 95))
+    fixes(s, 178, "RFSH")
 
 
 @circuit("spectrum_iorq_gate", ["IORQ", "A0", "IORQ at the ULA"], h=200)
@@ -388,23 +430,14 @@ def nmi_line(s, rup, cc, schmitt, nmos=False):
         s.probe(z[" "], "NMOS Z80: NMI taken", "NMI taken (its latch)", dx=10, dy=4, a="start")
 
 
-@circuit("spectrum_nmi_release", ["MREQ", "NMI line", "NMI pad, core side", "NMOS Z80: NMI inside", "NMOS Z80: NMI taken"], h=262)
+@circuit("spectrum_nmi_release", ["MREQ", "NMI line", "NMI pad, core side", "NMOS Z80: NMI inside", "NMOS Z80: NMI taken"], h=336)
 def _(s):
     nmi_line(s, "R28 10 kΩ", "1 / 2 / 4 / 8", False, nmos=True)
-
-
-@circuit("spectrum_nmi_release_pullup", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
-def _(s):
-    nmi_line(s, "2.2 kΩ", "2 / 4", False)
-
-
-@circuit("chip_nmi_schmitt", ["MREQ", "NMI line", "NMI pad, core side"], h=215)
-def _(s):
-    nmi_line(s, "R28 10 kΩ", "2 / 4 / 8", True)
+    fixes(s, 264, "MREQ", ["schmitt", "pullup"])
 
 
 # --------------------------------------------------------- ZX Spectrum 128K
-@circuit("spectrum128_ay", ["RD", "BDIR", "PSG"], h=200)
+@circuit("spectrum128_ay", ["RD", "BDIR", "PSG"], h=270)
 def _(s):
     p = s.chip(8, 30, 62, 160, right=[("RD", 30), ("IORQ", 120)])
     s.wire(p["RD"], (142, 60))
@@ -421,6 +454,7 @@ def _(s):
     s.wire((214, 150), (232, 150), (232, 118))
     s.probe((250, 150), "PSG", dy=4, dx=10, a="start")
     s.wire((232, 150), (250, 150))
+    fixes(s, 198, "RD and IORQ")
 
 
 # ---------------------------------------------------------------------- MSX

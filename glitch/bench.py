@@ -27,6 +27,7 @@ What a scenario watches is counted at TTL levels: a node is low under 0.8 V
 and high over 2.0 V, and switches when it goes from one to the other.
 """
 import bisect, json, os, re, shutil, subprocess, sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "spice"))
@@ -47,6 +48,7 @@ PARTS = r"""
 .model dsch d(is=2e-8 n=1.05 rs=30 cjo=1p)
 .model dclamp d(is=1e-8 n=1.1 rs=8 cjo=1p)
 .model dsi d(is=1e-14 n=1.0 rs=2)
+.model dbat85 d(is=2.1e-7 n=1.02 rs=2.6 cjo=11p vj=0.2 m=0.39 bv=33)
 .model d1n4148 d(is=2.52n rs=0.568 n=1.752 cjo=4p m=0.4 tt=6n bv=75)
 .model npnsw npn(is=1e-14 bf=80 br=2 rb=30 rc=2 re=0.3 cje=4p cjc=3p tf=0.3n tr=12n vaf=60)
 .model sws sw(vt=0.5 vh=0 ron=100 roff=1e12)
@@ -114,11 +116,20 @@ class Arrivals:
         return f"{which}_{lib}"
 
 
+# ngspice runs at a time, whatever the number of threads that want one: scenarios run their cases side by side
+DAMPED = ["option itl4=200", "option xmu=0.49"]
+SLOTS = [threading.BoundedSemaphore(os.cpu_count() or 2)]
+
+
+def slots(n):
+    SLOTS[0] = threading.BoundedSemaphore(max(1, n))
+
+
 class Deck:
     """One ngspice run: pads and parts on named nodes"""
 
-    def __init__(self, ctx, corner, name):
-        self.ctx, self.corner, self.name = ctx, corner, name
+    def __init__(self, ctx, corner, name, fix=()):
+        self.ctx, self.corner, self.name, self.fix = ctx, corner, name, set(fix)
         _, self.mc, self.temp, self.vdd, self.vio = PDK["corners"][corner]
         self.vcc = self.vio                                    # the board's supply
         self.L, self.k = [], 0
@@ -161,6 +172,8 @@ class Deck:
         """an input pad (IN_C, IN_S): the pin `pad`, the core side `y`"""
         r = rail or self.rail
         lo = r.get("lo", "lo")
+        if "schmitt" in self.fix and cell == IN_C:             # the fix to try that is a change to the chip
+            cell = IN_S
         n = dict(DVDD=r["DVDD"], DVSS=r["DVSS"], PAD=pad, PD=lo, PU=lo, VDD=r["VDD"], VSS=r["VSS"], Y=y)
         self.add(f"X{self.uid('pad')} " + " ".join(n[p] for p in PDK["cells"][cell]["ports"].split()) + f" {cell}",
                  f"C{self.uid('cy')} {y} 0 20f")
@@ -189,7 +202,25 @@ class Deck:
             ev.append((t + {"early": lo, "late": hi, "mid": arr.at(self.corner, pad, "A", edge, "r" if v else "f")}[when], v))
         a = self.uid("a")
         self.core(a, level0, ev)
-        self.bi_t(node, a, oe)
+        self.bi_t(self.adapter(node), a, oe)
+
+    def adapter(self, node):
+        """Fixes to try between an output pin and the board (`fix`), as an adapter under the chip would carry them:
+        "series", 150 ohm in the line: both edges slower, and what the pin can sink or source bounded;
+        "diode", 1 kohm with a BAT85 across it, cathode to the pin: the pin still pulls low through the diode
+        (0.3 V up), but pulls high through the 1 kohm only, as weakly as an NMOS Z80's pin does.
+        Both: the 150 ohm at the pin. Returns the node the pad itself is on (2 pF of adapter there)."""
+        if not self.fix & {"series", "diode"}:
+            return node
+        pin = at = self.uid("pin")
+        self.c(pin, 2)
+        if "series" in self.fix:
+            at = self.uid("ad") if "diode" in self.fix else node
+            self.r(pin, at, 150)
+        if "diode" in self.fix:
+            self.r(at, node, 1000)
+            self.diode(node, at, "dbat85")
+        return pin
 
     def pwl(self, node, pts):
         """a voltage source: [(ns, V)]"""
@@ -289,22 +320,26 @@ class Deck:
         """Simulate to tstop ns; returns {node: [V], "t": [ns]}. ngspice's
         timestep now and then collapses on the pads' models (spice/pads.py
         meets the same at the slow corner): a deck that stops is run again
-        with the trapezoidal method, then with a third of the step."""
+        with the trapezoidal method, then with a third of the step, then with
+        the trapezoidal method damped (xmu) and more iterations a point, which
+        is what gets past an input pad that flips back on a slow line."""
         c = self.ctx
         d = os.path.join(c["build"], self.corner)
         sp, dat = os.path.join(d, self.name + ".sp"), os.path.join(d, self.name + ".dat")
         why = ""
-        for method, step in (("gear", tmax), ("trap", tmax), ("gear", tmax / 3), ("trap", tmax / 3)):
+        for method, step, more in (("gear", tmax, []), ("trap", tmax, []), ("gear", tmax / 3, []), ("trap", tmax / 3, []),
+                                   ("trap", tmax, DAMPED), ("trap", tmax / 3, DAMPED), ("gear", tmax, DAMPED[:1])):
             L = [f"* {self.name} at {self.corner}"] + pads.models("gf180mcu", c["root"], c["build"], self.mc)
             L += [f".include {c['root']}/{PDK['netlist']}", f".temp {self.temp}", PARTS] + self.L
-            L += [".control", "set wr_singlescale", "set wr_vecnames", "option numdgt=9", f"option method={method}",
+            L += [".control", "set wr_singlescale", "set wr_vecnames", "option numdgt=9", f"option method={method}", *more,
                   f"tran {step / 2:.5f}n {tstop:.3f}n 0 {step:.5f}n",
                   f"wrdata {self.name}.dat " + " ".join(f"v({v})" if "(" not in v else v for v in vectors),
                   "quit", ".endc", ".end"]
             open(sp, "w").write("\n".join(L) + "\n")
             if os.path.exists(dat):
                 os.remove(dat)
-            p = subprocess.run([c["ngspice"], "-b", sp], cwd=d, capture_output=True, text=True)
+            with SLOTS[0]:
+                p = subprocess.run([c["ngspice"], "-b", sp], cwd=d, capture_output=True, text=True)
             log = "\n".join(ln for ln in (p.stdout + p.stderr).splitlines() if "Reference value" not in ln)
             open(os.path.join(d, self.name + ".log"), "w").write(log)
             if p.returncode == 0 and os.path.exists(dat) and "simulation(s) aborted" not in log:
