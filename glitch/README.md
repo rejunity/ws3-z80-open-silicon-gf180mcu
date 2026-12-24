@@ -158,6 +158,17 @@ TI-86, the later TI-82 and TI-83 and every TI-84 Plus the Z80 is inside an ASIC,
 socket for this chip. Where a drawing is not the maker's (ColecoVision, Pentagon 128K, Casio MX-10)
 the scenario's source says so.
 
+A reconstruction of the two calculator boards from photographs was tried and gave no circuit to
+simulate. On the TI-82 (T84C00AM-8 beside a TC14L010AF gate array; the same chips are in the late
+TI-81 and the TI-83 of 1996) the best photographs found, TI-Planet's at about 15 pixels to a CPU
+lead, show the CPU's control pins leaving as two bundles of traces straight to the gate array, with
+no resistor, capacitor, gate or flip-flop on the way: which trace is which pin cannot be told, and
+RESET, NMI, WAIT and BUSRQ were not followed to their ends. The clock comes from the gate array,
+whose oscillator is R4 2.2 kohm and C7, 27 pF by the overclockers' account, at about 6 MHz. Of the
+first TI-83 Plus (Z84C0008FEC beside TI's ASIC 9815455) only small photographs exist; nothing sits
+in the gap between its two chips either, but no trace could be read. What a faster pad could upset
+on these boards is inside the gate array, and what that does is known only by its ports.
+
 How each was chosen: for every machine the Z80's pins were followed on the schematic to whatever
 they reach without a buffer, and to every input that acts on an edge or a level at once (a
 flip-flop's clock, preset or clear, a latch, a decoder's enable, a strobe of an LSI part). The
