@@ -828,6 +828,280 @@
    },
    "reading": "A rising pin passes 1.3 V before a falling one with the same load: the active-low signal that ends is gone before the one that starts has arrived, so a gate that acts on both being low sees nothing, and a gate that acts on both being high sees them so for the time given. Only a rising pin with several times the load of the falling one turns the order round."
   },
+  "zx80_clock": {
+   "machine": "ZX80",
+   "title": "clock from two 74LS05 outputs on R20 330 ohm",
+   "what": "The ZX80 has no ULA and, unlike the ZX81, no transistor in its clock: IC18 halves 6.5 MHz, and two open-collector outputs of a 74LS05 wired together pull the CPU's clock low, 15 mA between them. R20 330 ohm to +5 V makes the rising edge. Nothing else is on the net: the expansion connector gets the flip-flop's own output. Into the chip's CLK pad with 15 pF of track: the levels, the edges, and whether the core's clock switches once per edge.",
+   "source": "Sinclair ZX80 circuit diagram (IC18 74LS74 pin 8, IC15 74LS05 pins 10 and 12, R20 330), checked against Grant Searle's redrawing. An open-collector output is a model: 35 ohm when on",
+   "expect": "clean",
+   "tab": "Clock",
+   "ask": "No transistor here: two open-collector 74LS05 outputs pull the clock low and 330 \u03a9 pulls it up. One core clock per edge?",
+   "answer": "Yes. The pin swings from 0.25 V to the supply, rising in 15 ns, and the core's halves are 158 and 150 ns of 308.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "CLK pin low / high, V (as drawn)": "0.25 / 5.00",
+      "CLK rise, 10-90 % of its swing, ns (as drawn)": 15.5,
+      "core clock low / high, ns of 308 (as drawn)": "158 / 150"
+     },
+     "watch": [
+      {
+       "what": "core clock over 3 periods (as drawn)",
+       "expect": 6,
+       "switched_at": [
+        484.93,
+        642.85,
+        792.62,
+        950.54,
+        1100.31,
+        1258.24
+       ],
+       "min_V": -0.026,
+       "max_V": 5.091,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 60.9
+    },
+    "ss": {
+     "figures": {
+      "CLK pin low / high, V (as drawn)": "0.23 / 4.50",
+      "CLK rise, 10-90 % of its swing, ns (as drawn)": 15.5,
+      "core clock low / high, ns of 308 (as drawn)": "158 / 149"
+     },
+     "watch": [
+      {
+       "what": "core clock over 3 periods (as drawn)",
+       "expect": 6,
+       "switched_at": [
+        485.73,
+        644.16,
+        793.42,
+        951.85,
+        1101.11,
+        1259.54
+       ],
+       "min_V": -0.032,
+       "max_V": 4.614,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 63.1
+    },
+    "ff": {
+     "figures": {
+      "CLK pin low / high, V (as drawn)": "0.28 / 5.50",
+      "CLK rise, 10-90 % of its swing, ns (as drawn)": 15.4,
+      "core clock low / high, ns of 308 (as drawn)": "157 / 150"
+     },
+     "watch": [
+      {
+       "what": "core clock over 3 periods (as drawn)",
+       "expect": 6,
+       "switched_at": [
+        484.57,
+        642.06,
+        792.26,
+        949.75,
+        1099.95,
+        1257.44
+       ],
+       "min_V": -0.026,
+       "max_V": 5.567,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 61.6
+    }
+   }
+  },
+  "zx80_reset": {
+   "machine": "ZX80",
+   "title": "RESET on a bare 220 kohm and 1 uF",
+   "what": "R21 220 kohm to +5 V and C10 1 uF to ground, with nothing else on the pin but the expansion connector: no diode, no switch, no gate. The ramp, shortened to 20 us, with a 3.25 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise once.",
+   "source": "Sinclair ZX80 circuit diagram (R21 220K, C10 1 uF, CPU pin 26); the noise is an assumption",
+   "expect": "clean",
+   "tab": "Reset",
+   "ask": "RESET sits on a bare 220 k\u03a9 and 1 \u00b5F: does the core see one edge as the capacitor charges?",
+   "answer": "Yes, once, when the pin passes 1.6 V. A plain input pad in its place would switch 7 to 9 times.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "RESET level where the core side rises, V": 1.586,
+      "the core side switches, times": 1,
+      "with a plain input pad (in_c) in its place, times": 9
+     },
+     "watch": [
+      {
+       "what": "RESET pad's core side while the reset capacitor charges",
+       "expect": 1,
+       "switched_at": [
+        6527.97
+       ],
+       "min_V": -0.02,
+       "max_V": 5.006,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 74.2
+    },
+    "ss": {
+     "figures": {
+      "RESET level where the core side rises, V": 1.558,
+      "the core side switches, times": 1,
+      "with a plain input pad (in_c) in its place, times": 9
+     },
+     "watch": [
+      {
+       "what": "RESET pad's core side while the reset capacitor charges",
+       "expect": 1,
+       "switched_at": [
+        7125.3
+       ],
+       "min_V": -0.021,
+       "max_V": 4.507,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 75.0
+    },
+    "ff": {
+     "figures": {
+      "RESET level where the core side rises, V": 1.654,
+      "the core side switches, times": 1,
+      "with a plain input pad (in_c) in its place, times": 7
+     },
+     "watch": [
+      {
+       "what": "RESET pad's core side while the reset capacitor charges",
+       "expect": 1,
+       "switched_at": [
+        6201.66
+       ],
+       "min_V": -0.021,
+       "max_V": 5.506,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 75.4
+    }
+   }
+  },
+  "zx80_load_pulse": {
+   "machine": "ZX80",
+   "title": "the video shift register's load pulse against MREQ as an opcode fetch ends",
+   "what": "The picture is clocked out by the CPU fetching it. IC18's Q-bar output is the CPU's clock, through the two 74LS05 outputs on R20; its Q output, through C11 47 pF onto R25 470 ohm, makes a pulse of some 20 ns at every rising clock edge. IC16 lets that pulse load the video shift register IC9 when MREQ is high: true as T1 begins, when the pattern of the last character is waiting. As T3 begins the same pulse comes with MREQ still low, and MREQ rises from that very edge. The board counts on the CPU being slow: its clock is one flip-flop output, one inverter and the pull-up's rise behind the pulse, and the CPU's own delay comes on top. A CPU that raises MREQ before the pulse has died would load the shift register in the middle of a character, and set the latch for inverse video by the same pulse through IC11. MREQ's pad at its earliest; with typical parts (Q-bar falls 12 ns after Q rises, the inverter lets go in 8 ns) and fast ones (6 and 5 ns).",
+   "source": "Sinclair ZX80 circuit diagram (IC18 pins 8 and 9, IC15 pins 10 to 13, R20, C11, R25, IC16 74LS10 pins 8 to 11, IC9 74LS165 pin 1), checked against Grant Searle's redrawing. The delays are assumptions: a 74LS74's outputs 13 and 25 ns typical, a 74LS05 without its pull-up's rise",
+   "expect": "runt",
+   "tab": "Video load pulse",
+   "ask": "A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does?",
+   "answer": "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge.",
+   "corners": {
+    "tt": {
+     "figures": {
+      "the pulse is over (under 1.3 V) after Q rises, ns (typical parts)": 28.1,
+      "the chip sees its clock edge after Q rises, ns (typical parts)": 25.0,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts)": 7.2,
+      "the pulse's peak, V (typical parts)": 2.53,
+      "the pulse is over (under 1.3 V) after Q rises, ns (fast flip-flop and inverter)": 28.1,
+      "the chip sees its clock edge after Q rises, ns (fast flip-flop and inverter)": 15.8,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter)": -2.0,
+      "the pulse's peak, V (fast flip-flop and inverter)": 2.53
+     },
+     "watch": [
+      {
+       "what": "IC9's load line (typical parts)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.107,
+       "max_V": 4.107,
+       "verdict": "clean"
+      },
+      {
+       "what": "IC9's load line (fast flip-flop and inverter)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.107,
+       "max_V": 4.107,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 54.9
+    },
+    "ss": {
+     "figures": {
+      "the pulse is over (under 1.3 V) after Q rises, ns (typical parts)": 23.0,
+      "the chip sees its clock edge after Q rises, ns (typical parts)": 25.6,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts)": 22.4,
+      "the pulse's peak, V (typical parts)": 2.186,
+      "the pulse is over (under 1.3 V) after Q rises, ns (fast flip-flop and inverter)": 23.0,
+      "the chip sees its clock edge after Q rises, ns (fast flip-flop and inverter)": 16.4,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter)": 13.2,
+      "the pulse's peak, V (fast flip-flop and inverter)": 2.186
+     },
+     "watch": [
+      {
+       "what": "IC9's load line (typical parts)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.668,
+       "max_V": 3.668,
+       "verdict": "clean"
+      },
+      {
+       "what": "IC9's load line (fast flip-flop and inverter)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 3.668,
+       "max_V": 3.668,
+       "verdict": "clean"
+      }
+     ],
+     "verdict": "clean",
+     "seconds": 53.9
+    },
+    "ff": {
+     "figures": {
+      "the pulse is over (under 1.3 V) after Q rises, ns (typical parts)": 32.5,
+      "the chip sees its clock edge after Q rises, ns (typical parts)": 24.6,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts)": -2.5,
+      "the pulse's peak, V (typical parts)": 2.875,
+      "the pulse is over (under 1.3 V) after Q rises, ns (fast flip-flop and inverter)": 32.5,
+      "the chip sees its clock edge after Q rises, ns (fast flip-flop and inverter)": 15.4,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter)": -11.7,
+      "the pulse's peak, V (fast flip-flop and inverter)": 2.875
+     },
+     "watch": [
+      {
+       "what": "IC9's load line (typical parts)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 4.557,
+       "max_V": 4.557,
+       "verdict": "clean"
+      },
+      {
+       "what": "IC9's load line (fast flip-flop and inverter)",
+       "expect": 0,
+       "switched_at": [],
+       "min_V": 0.917,
+       "max_V": 4.557,
+       "verdict": "runt"
+      }
+     ],
+     "verdict": "runt",
+     "seconds": 52.7
+    }
+   },
+   "reading": "With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models."
+  },
   "zx81_clock": {
    "machine": "ZX81",
    "title": "clock stage TR2 into the CLK pad",
@@ -10467,6 +10741,20 @@
   {
    "name": "chip",
    "schematics": []
+  },
+  {
+   "name": "ZX80",
+   "schematics": [
+    [
+     "Sinclair circuit diagram",
+     "https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX80/Tech%20specs/ZX80%20Schematics.gif"
+    ],
+    [
+     "redrawn by Grant Searle",
+     "http://searle.x10host.com/zx80/zx80.pdf"
+    ]
+   ],
+   "note": "Read from Sinclair's own drawing, checked against Grant Searle's redrawing and a photograph of a board. There is no ULA: 21 TTL chips, and the picture is made by the CPU fetching it, so the CPU's strobes are in the video path. NMI, WAIT and BUSRQ rest on 1 k\u03a9 with nothing else on them, and INT is address line A6. The forced NOPs (eight open-collector outputs against 1 k\u03a9 in each data line) let go three gates after M1 rises, and the character latch is shut by the clock divider before the CPU sees the edge: neither depends on how fast the CPU's pads are, and they are not simulated."
   },
   {
    "name": "ZX81",

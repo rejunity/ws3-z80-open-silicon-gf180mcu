@@ -196,6 +196,42 @@ def clock_stage(s, rb, cb, rc, tr, pull=None, diode=False):
     cpu_clock(s, 70, 220)
 
 
+@circuit("zx80_clock", ["CLK pin", "core clock"], h=165)
+def _(s):
+    clock_from(s, "IC15 74LS05", "two outputs", [("pull", 150, "R20 330 Ω")])
+
+
+@circuit("zx80_reset", ["RESET pin", "RESET pad, core side"], h=160)
+def _(s):
+    reset_rc(s, "R21 220 kΩ", "C10 1 µF", "also the expansion connector")
+
+
+@circuit("zx80_load_pulse", ["Q", "pulse", "CLK pin", "MREQ", "load"], w=570, h=215)
+def _(s):
+    u = s.box(8, 20, 64, 150, "IC18", "74LS74", right=[("Q", 30), ("not Q", 120)])
+    s.wire(u["Q"], (140, 50))
+    s.probe((106, 50), "Q")
+    s.cap(160, 50, "C11 47 pF")
+    s.dot((360, 50))
+    s.res(360, 74, "R25 470 Ω", v=True)
+    s.gnd((360, 94))
+    s.probe((270, 50), "pulse")
+    g = s.gate("inv", 112, 140, "IC15, twice", below=True)
+    s.wire(u["not Q"], g["i"][0])
+    p = s.chip(250, 110, 70, 90, left=[("CLK", 30)], right=[("MREQ", 60)])
+    s.wire(g["o"], p["CLK"])
+    s.pull((180, 140), "R20 330 Ω", side=-1)
+    s.dot((180, 140))
+    s.probe((216, 140), "CLK pin", dy=17)
+    a = s.gate("nand", 420, 110, "IC16")
+    s.wire((180, 50), (400, 50), (400, 103), a["i"][0])
+    s.wire(p["MREQ"], (400, 170), (400, 117), a["i"][1])
+    s.probe((366, 170), "MREQ")
+    v = s.box(496, 68, 66, 62, "IC9", "74LS165", left=[("LD", 42)])
+    s.wire(a["o"], v["LD"])
+    s.probe((466, 110), "load")
+
+
 @circuit("zx81_clock", ["ULA output", "CLK pin", "core clock"], h=165)
 def _(s):
     clock_stage(s, "R6 2.2 kΩ", "C7 47 pF", "R5 330 Ω", "TR2\nZTX313")

@@ -43,7 +43,7 @@ import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
 META = ("machine", "also", "title", "what", "source", "expect", "reading", "tab", "ask", "answer")
-MACHINES = ["chip", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "Santaka-002 (ZX Spectrum clone)",
+MACHINES = ["chip", "ZX80", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "Santaka-002 (ZX Spectrum clone)",
             "Pentagon 128K", "Sam Coupé", "MSX (Philips VG8020)", "MSX (Yamaha YIS-503)", "MSX (Casio MX-10)", "MSX2 (Philips NMS 8245)", "MSX2 (Panasonic FS-A1)",
             "MSX2 (Sony HB-F1XD)", "Spectravideo SV-328", "Amstrad CPC464", "TRS-80 Model I", "Heathkit H89", "Luxor ABC 80", "Sharp MZ-80K", "Sega Master System",
             "ColecoVision", "NEC PC-8801", "Sharp X1", "Commodore 128", "Z-80 SoftCard (Apple II)", "BBC Micro (Acorn Z80 Second Processor)",

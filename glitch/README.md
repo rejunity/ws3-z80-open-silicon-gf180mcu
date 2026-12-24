@@ -47,6 +47,9 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | chip | `chip_strobe_grant` | MREQ IORQ RD WR let go and taken up in a bus grant | - |
 | chip | `chip_clock_slow_edge` | the CLK pad's Schmitt trigger on slow, noisy edges | - |
 | chip | `chip_same_edge_order` | a rising and a falling pad from one clock edge: which is first at a TTL input | - |
+| ZX80 | `zx80_clock` | clock from two 74LS05 open-collector outputs on R20 330 Ω | Sinclair ZX80 circuit diagram |
+| ZX80 | `zx80_reset` | RESET on a bare 220 kΩ and 1 µF | Sinclair ZX80 circuit diagram |
+| ZX80 | `zx80_load_pulse` | the video shift register's load pulse (C11, R25) against MREQ rising as a fetch ends: a dip at the fast corner with fast TTL | Sinclair ZX80 circuit diagram; gate delays are assumptions |
 | ZX81 | `zx81_clock` | TR2 clock stage (R5, R6, C7) | Sinclair drawing SRC 049 |
 | ZX81 | `zx81_halt_nmi_wait` | HALT through R1, C1 and TR1 onto NMI and WAIT | Sinclair drawing SRC 049 |
 | ZX Spectrum issues 2 (modified), 3 | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual |

@@ -13,6 +13,9 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 | chip | [BUSAK falling against the bus pads letting go](#chip_busak_release) | clean | clean | clean | clean |
 | chip | [CLK pad on slow and noisy edges](#chip_clock_slow_edge) | clean | clean | clean | clean |
 | chip | [two pins changing on one clock edge: which reaches a TTL input first](#chip_same_edge_order) | clean | clean | clean | clean |
+| ZX80 | [clock from two 74LS05 outputs on R20 330 ohm](#zx80_clock) | clean | clean | clean | clean |
+| ZX80 | [RESET on a bare 220 kohm and 1 uF](#zx80_reset) | clean | clean | clean | clean |
+| ZX80 | [the video shift register's load pulse against MREQ as an opcode fetch ends](#zx80_load_pulse) | clean | clean | runt | runt |
 | ZX81 | [clock stage TR2 into the CLK pad](#zx81_clock) | clean | clean | clean | clean |
 | ZX81 | [HALT through TR1 onto the NMI and WAIT pins](#zx81_halt_nmi_wait) | double | double | double | double |
 | ZX Spectrum Issue 2 | [clock stage TR3 into the CLK pad, with the clock held](#spectrum_clock) | clean | clean | clean | clean |
@@ -98,6 +101,7 @@ ngspice 45, PDK `354ca965b3ea`; corners tt 25 °C 5 V, ss 125 °C 4.5 V, ff -40 
 
 Schematics the boards were read from:
 
+- ZX80: [Sinclair circuit diagram](https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX80/Tech%20specs/ZX80%20Schematics.gif), [redrawn by Grant Searle](http://searle.x10host.com/zx80/zx80.pdf). Read from Sinclair's own drawing, checked against Grant Searle's redrawing and a photograph of a board. There is no ULA: 21 TTL chips, and the picture is made by the CPU fetching it, so the CPU's strobes are in the video path. NMI, WAIT and BUSRQ rest on 1 kΩ with nothing else on them, and INT is address line A6. The forced NOPs (eight open-collector outputs against 1 kΩ in each data line) let go three gates after M1 rises, and the character latch is shut by the clock divider before the CPU sees the edge: neither depends on how fast the CPU's pads are, and they are not simulated.
 - ZX81: [Sinclair circuit diagram](https://k1.spdns.de/Vintage/Sinclair/80/Sinclair%20ZX81/Service%20and%20Assembly%20Manual/ZX81%20Circuit%20Diagram.gif), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZX81_ServiceManualAndAssemblyInstructions.pdf)
 - ZX Spectrum Issue 2: [circuit diagram, issue 2](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). As built, and with Sinclair's "mandatory modification", which makes its clock stage issue 3's. Boards with the 5C102 ULA and its added 74LS00 are not simulated.
 - ZX Spectrum Issue 3: [circuit diagrams, issues 3 and 3B](https://k1.spdns.de/Vintage/Sinclair/82/Sinclair%20ZX%20Spectrum/Circuit%20Diagrams/), [service manual](https://spectrumcomputing.co.uk/pub/sinclair/technical-docs/ZXSpectrum48K_ServiceManual.pdf). Issue 3B is the same on every net here; issues 4A and 4B differ by C64 (180 pF). Issue 6A with a Ferranti ULA is this board with the 128K's upper RAM circuit.
@@ -294,6 +298,74 @@ Two pins change on one clock edge in opposite directions: which gets there first
 | both low for, ns, rising pin 100 pF and falling pin 15 pF (under 0: never) | 3.60 | 7.00 | 2.10 |
 
 A rising pin passes 1.3 V before a falling one with the same load: the active-low signal that ends is gone before the one that starts has arrived, so a gate that acts on both being low sees nothing, and a gate that acts on both being high sees them so for the time given. Only a rising pin with several times the load of the falling one turns the order round.
+
+## zx80_clock
+
+**ZX80: clock from two 74LS05 outputs on R20 330 ohm.** The ZX80 has no ULA and, unlike the ZX81, no transistor in its clock: IC18 halves 6.5 MHz, and two open-collector outputs of a 74LS05 wired together pull the CPU's clock low, 15 mA between them. R20 330 ohm to +5 V makes the rising edge. Nothing else is on the net: the expansion connector gets the flip-flop's own output. Into the chip's CLK pad with 15 pF of track: the levels, the edges, and whether the core's clock switches once per edge.
+
+Circuit: Sinclair ZX80 circuit diagram (IC18 74LS74 pin 8, IC15 74LS05 pins 10 and 12, R20 330), checked against Grant Searle's redrawing. An open-collector output is a model: 35 ohm when on
+
+No transistor here: two open-collector 74LS05 outputs pull the clock low and 330 Ω pulls it up. One core clock per edge? Yes. The pin swings from 0.25 V to the supply, rising in 15 ns, and the core's halves are 158 and 150 ns of 308.
+
+![the circuit simulated](zx80_clock.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| core clock over 3 periods (as drawn) | 6 | 6 (clean), -0.03 .. 5.09 | 6 (clean), -0.03 .. 4.61 | 6 (clean), -0.03 .. 5.57 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| CLK pin low / high, V (as drawn) | 0.25 / 5.00 | 0.23 / 4.50 | 0.28 / 5.50 |
+| CLK rise, 10-90 % of its swing, ns (as drawn) | 15.50 | 15.50 | 15.40 |
+| core clock low / high, ns of 308 (as drawn) | 158 / 150 | 158 / 149 | 157 / 150 |
+
+## zx80_reset
+
+**ZX80: RESET on a bare 220 kohm and 1 uF.** R21 220 kohm to +5 V and C10 1 uF to ground, with nothing else on the pin but the expansion connector: no diode, no switch, no gate. The ramp, shortened to 20 us, with a 3.25 MHz sine of 0.3 V peak to peak between the board and the pad; the Schmitt pad's core side should rise once.
+
+Circuit: Sinclair ZX80 circuit diagram (R21 220K, C10 1 uF, CPU pin 26); the noise is an assumption
+
+RESET sits on a bare 220 kΩ and 1 µF: does the core see one edge as the capacitor charges? Yes, once, when the pin passes 1.6 V. A plain input pad in its place would switch 7 to 9 times.
+
+![the circuit simulated](zx80_reset.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| RESET pad's core side while the reset capacitor charges | 1 | 1 (clean), -0.02 .. 5.01 | 1 (clean), -0.02 .. 4.51 | 1 (clean), -0.02 .. 5.51 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| RESET level where the core side rises, V | 1.59 | 1.56 | 1.65 |
+| the core side switches, times | 1 | 1 | 1 |
+| with a plain input pad (in_c) in its place, times | 9 | 9 | 7 |
+
+## zx80_load_pulse
+
+**ZX80: the video shift register's load pulse against MREQ as an opcode fetch ends.** The picture is clocked out by the CPU fetching it. IC18's Q-bar output is the CPU's clock, through the two 74LS05 outputs on R20; its Q output, through C11 47 pF onto R25 470 ohm, makes a pulse of some 20 ns at every rising clock edge. IC16 lets that pulse load the video shift register IC9 when MREQ is high: true as T1 begins, when the pattern of the last character is waiting. As T3 begins the same pulse comes with MREQ still low, and MREQ rises from that very edge. The board counts on the CPU being slow: its clock is one flip-flop output, one inverter and the pull-up's rise behind the pulse, and the CPU's own delay comes on top. A CPU that raises MREQ before the pulse has died would load the shift register in the middle of a character, and set the latch for inverse video by the same pulse through IC11. MREQ's pad at its earliest; with typical parts (Q-bar falls 12 ns after Q rises, the inverter lets go in 8 ns) and fast ones (6 and 5 ns).
+
+Circuit: Sinclair ZX80 circuit diagram (IC18 pins 8 and 9, IC15 pins 10 to 13, R20, C11, R25, IC16 74LS10 pins 8 to 11, IC9 74LS165 pin 1), checked against Grant Searle's redrawing. The delays are assumptions: a 74LS74's outputs 13 and 25 ns typical, a 74LS05 without its pull-up's rise
+
+A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does? With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge.
+
+![the circuit simulated](zx80_load_pulse.circuit.svg)
+
+| Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
+|---|---|---|---|---|
+| IC9's load line (typical parts) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (clean), 4.56 .. 4.56 |
+| IC9's load line (fast flip-flop and inverter) | 0 | 0 (clean), 4.11 .. 4.11 | 0 (clean), 3.67 .. 3.67 | 0 (runt), 0.92 .. 4.56 |
+
+| Figure | tt | ss | ff |
+|---|---|---|---|
+| the pulse is over (under 1.3 V) after Q rises, ns (typical parts) | 28.10 | 23.00 | 32.50 |
+| the chip sees its clock edge after Q rises, ns (typical parts) | 25.00 | 25.60 | 24.60 |
+| MREQ passes 1.3 V after the pulse is over, ns (typical parts) | 7.20 | 22.40 | -2.50 |
+| the pulse's peak, V (typical parts) | 2.53 | 2.19 | 2.88 |
+| the pulse is over (under 1.3 V) after Q rises, ns (fast flip-flop and inverter) | 28.10 | 23.00 | 32.50 |
+| the chip sees its clock edge after Q rises, ns (fast flip-flop and inverter) | 15.80 | 16.40 | 15.40 |
+| MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter) | -2.00 | 13.20 | -11.70 |
+| the pulse's peak, V (fast flip-flop and inverter) | 2.53 | 2.19 | 2.88 |
+
+With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models.
 
 ## zx81_clock
 
