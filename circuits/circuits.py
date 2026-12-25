@@ -909,6 +909,9 @@ def wait_gen(s, ic, sub, pull, load, buf=None, drv=None):
         s.dot((244 if drv else 274, 135))
     s.probe((215 if buf else 160, 135), "WAIT")
     s.probe((24, 135), "WAIT pad, core side", "core side", dx=-10, dy=18, a="start")
+    if "CLK" in s.sig:                                       # the clock both are on: the CPU's pin
+        s.wire((40, 196), (40, 170))
+        s.probe((40, 196), "CLK", "CLK pin", dx=10, dy=4, a="start")
 
 
 # ------------------------------------------------------ Sega Master System
@@ -954,7 +957,7 @@ def _(s):
                                                     ("res", 218, "R34 68 Ω")], src="75451 output")
 
 
-@circuit("yis503_m1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+@circuit("yis503_m1_wait", ["M1", "WAIT", "WAIT pad, core side", "CLK"], h=205)
 def _(s):
     wait_gen(s, "YM5214", "two flip-flops\non the CPU's clock,\nopen collector", "R71 680 Ω", "three slots\n40 / 80 pF")
 
@@ -1004,7 +1007,7 @@ def _(s):
     clock_from(s, "IC9 74LS367", "from the V9938", [("pull", 140, "R18 270 Ω"), ("load", 200, "C61 100 pF")])
 
 
-@circuit("fsa1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+@circuit("fsa1_wait", ["M1", "WAIT", "WAIT pad, core side", "CLK"], h=205)
 def _(s):
     wait_gen(s, "S1985", "MSX-Engine:\nYamaha's two\nflip-flops taken", "R29 1.5 kΩ", "two slots\n30 / 60 pF")
 
@@ -1015,7 +1018,7 @@ def _(s):
     clock_from(s, "IC22 V9938", "NMOS output", [("pull", 140, "R59 680 Ω"), ("load", 200, "the net\n80 pF")])
 
 
-@circuit("hbf1xd_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+@circuit("hbf1xd_wait", ["M1", "WAIT", "WAIT pad, core side", "CLK"], h=205)
 def _(s):
     wait_gen(s, "S1985", "MSX-Engine:\nYamaha's two\nflip-flops taken", "RB3 4.7 kΩ", "two slots\n30 / 60 pF")
 
@@ -1026,7 +1029,7 @@ def _(s):
     clock_from(s, "TMS9118", "NMOS output", [("pull", 140, "RCLK 100 kΩ"), ("load", 200, "the net\n25 pF")])
 
 
-@circuit("mx10_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+@circuit("mx10_wait", ["M1", "WAIT", "WAIT pad, core side", "CLK"], h=205)
 def _(s):
     wait_gen(s, "U1 HG61H06", "gate array:\nYamaha's two\nflip-flops taken", "2 kΩ", "the slot\n25 / 45 pF", buf="U4D 74LS08")
 
@@ -1222,7 +1225,7 @@ def _(s):
     clock_from(s, "IC29 7406", "open collector", [("pull", 150, "R1 220 Ω"), ("load", 205, "5 pF")])
 
 
-@circuit("sv328_m1_wait", ["M1", "WAIT", "WAIT pad, core side"], h=205)
+@circuit("sv328_m1_wait", ["M1", "WAIT", "WAIT pad, core side", "CLK"], h=205)
 def _(s):
     wait_gen(s, "IC19 74LS74", "two flip-flops,\nclocked ahead\nof the CPU", None, "")
 

@@ -51,7 +51,7 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | chip | `chip_same_edge_order` | a rising and a falling pad from one clock edge: which is first at a TTL input | - |
 | ZX80 | `zx80_clock` | clock from two 74LS05 open-collector outputs on R20 330 Ω | Sinclair ZX80 circuit diagram |
 | ZX80 | `zx80_reset` | RESET on a bare 220 kΩ and 1 µF | Sinclair ZX80 circuit diagram |
-| ZX80 | `zx80_load_pulse` | the video shift register's load pulse (C11, R25) against MREQ rising as a fetch ends: a dip at the fast corner with fast TTL; 150 Ω in series or a diode and 1 kΩ in MREQ hold it back by 1 to 2 ns only | Sinclair ZX80 circuit diagram; gate delays are assumptions |
+| ZX80 | `zx80_load_pulse` | the video shift register's load pulse (C11, R25) against MREQ rising as a fetch ends: a dip at the fast corner with fast TTL; 150 Ω in series or a diode and 1 kΩ in MREQ hold it back by 1 to 2 ns only; an NMOS Z80 is 38 to 66 ns clear | Sinclair ZX80 circuit diagram; gate delays are assumptions |
 | ZX81 | `zx81_clock` | TR2 clock stage (R5, R6, C7) | Sinclair drawing SRC 049 |
 | ZX81 | `zx81_halt_nmi_wait` | HALT through R1, C1 and TR1 onto NMI and WAIT | Sinclair drawing SRC 049 |
 | ZX Spectrum issues 2 (modified), 3 | `spectrum_clock` | TR3 clock stage with the ULA holding the clock | service manual |
@@ -91,7 +91,7 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | MSX2 (Panasonic FS-A1) | `fsa1_clock` | clock from a 74LS367 with 270 ohm up and 100 pF down | schematic redrawn from a board (BABAX) |
 | MSX2 (Panasonic FS-A1) | `fsa1_wait` | the wait state, WAIT on 1.5 kohm | redrawn schematic; the wait generator is Yamaha's, an assumption |
 | MSX2 (Sony HB-F1XD) | `hbf1xd_clock` | clock straight from the V9938 on 680 ohm | Sony service manual; the V9938's output is a model |
-| MSX2 (Sony HB-F1XD) | `hbf1xd_wait` | the wait state, WAIT on 4.7 kohm | Sony service manual; the wait generator is Yamaha's, an assumption |
+| MSX2 (Sony HB-F1XD) | `hbf1xd_wait` | the wait state, WAIT on 4.7 kohm, with the chip and with an NMOS Z80 | Sony service manual; the wait generator is Yamaha's, an assumption |
 | Sharp MZ-80K | `mz80k_clock` | clock from a 74LS244 with R43 330 ohm at 2 MHz | Sharp service manual |
 | Sharp MZ-80K | `mz80k_ram_strobes` | RAS of three RAM banks, the multiplexer flip-flop and CAS through an opcode fetch, every strobe through IC35 | Sharp service manual; gate delays are typicals |
 | Sharp MZ-80K | `mz80k_vram_write` | the end of a video RAM write: write enable against the address multiplexers | Sharp service manual; gate delays are typicals |
@@ -118,7 +118,7 @@ schematic; what is quoted from the drawing and what is assumed is in each scenar
 | Pac-Man, Galaxian | `arcade_clock` | clock from a 3-state buffer with 220 ohm to +5 V | Midway manuals, Dec. 1980 and Feb. 1980 |
 | Pac-Man | `pacman_int_ack` | the vector latch's clock from IORQ and M1 as an interrupt acknowledge ends | Midway's TTL substitute board for the custom chip 6D |
 | Pac-Man | `pacman_vector_latch` | the vector latch clocked by the end of an OUT | Midway's substitute board |
-| Galaxian | `galaxian_write_enable` | a video RAM write that must wait: WEN against WR at the write decoder | Midway manual, Feb. 1980; delays are datasheet typicals and extremes |
+| Galaxian | `galaxian_write_enable` | a video RAM write that must wait: WEN against WR at the write decoder, with the chip and with an NMOS Z80 | Midway manual, Feb. 1980; delays are datasheet typicals and extremes |
 | Galaxian | `galaxian_latch_write` | control latch 9N closed by WR through a buffer and a decoder | Midway manual, Feb. 1980 |
 | NEC PC-8801 | `pc8801_dma_handover` | MREQ handed to the 8257 and back | the trace in "PC-8801 N88-BASIC" (Shuwa); not NEC's drawing |
 | Sharp X1 | `x1_dram_strobes` | RAS from MREQ, CAS flip-flops' preset from MREQ and RFSH | CZ-800C schematic, sheet 1 |
@@ -144,6 +144,12 @@ figure "fixes that leave it clean" names the smallest sets that do.
 Each case of a plot carries a verdict of its own in `<scenario>.json`, which the site marks the
 case's button with. An NMOS Z80's case is judged as the chip's is, but does not count in the
 scenario's verdict: that one is about the chip.
+
+A case that is not clean also carries where in its plot it goes wrong (`marks`: from and to, in the
+plot's nanoseconds, and the signal), which the site shades. `watch()` flags these itself: for a
+node that should hold its level, the stretches in which it is off it; for one that switches too
+often, its shortest pulses, taken to be the ones too many. A check that is a level at the moment
+something looks at it, or a hold time, is written with `timed()` and names its own stretch.
 
 A circuit that several boards share is one scenario, listed under each of them (`scenario()` takes
 the boards; `ABOUT` says which build of a board was read). The Spectrum's boards differ on the
@@ -218,6 +224,13 @@ make that input see something a slow NMOS pin would not.
   source-follower pull-up. No typical output curves are published, and real parts are stronger:
   on the Spectrum 128 the reference cannot hold RD at a TTL high against R124 and D27, which every
   NMOS Z80 in a working machine does. Where a scenario compares, the true difference is smaller.
+  Where the circuit is a race against a clock edge (`zx80_load_pulse`, `galaxian_write_enable`,
+  `hbf1xd_wait`), its strobes move at half the latest time the Z80A's datasheet gives (MREQ 42 ns,
+  WR 40 ns, M1 50 ns after the edge); the datasheet gives no earliest, so that is an assumption.
+  Its WAIT input is read twice. As the datasheet asks: at 2.0 V 70 ns before the falling clock
+  edge; short of that the case is amber, "tight timing", because a real part needs less, by how
+  much is not published. And as a typical part is taken to behave: switching at 1.4 V, read at the
+  edge; not there by then is a second wait state, red.
   Its NMI input (`spectrum_nmi_release`) is the die's own circuit, from the switch-level netlist
   that perfectz80 simulates: two inverters, a stage that passes a low only once it has lasted, two
   latches that take NMI by its edge. The netlist has no device sizes, so those are assumed (a

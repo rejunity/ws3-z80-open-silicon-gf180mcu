@@ -18,11 +18,12 @@ DATA = [f"D{i}" for i in range(8)]
 ADDR = [f"A{i}" for i in range(16)]
 
 
-def scenario(name, machine, title, what, source, expect="clean", reading=None, wired=None, own=False):
+def scenario(name, machine, title, what, source, expect="clean", reading=None, wired=None, own=False, says=None):
     """machine: the board the circuit is on, or several that have the same circuit, part for part (the
     first is the one whose drawing is quoted; the others are in "also"). wired: the verdict expected with the
     leads' and tracks' parasitics in (bench.WIRING), where it is not `expect`; own: the scenario is about
-    parasitics and has its own, so it is not run a second time with them"""
+    parasitics and has its own, so it is not run a second time with them; says: what a verdict is called on
+    the site where "extra edge" and "runt" would be the wrong words, {"double": ..., "runt": ...}"""
     def reg(fn):
         on = [machine] if isinstance(machine, str) else list(machine)
         ALL[name] = {"fn": fn, "machine": on[0], "title": title, "what": " ".join(what.split()),
@@ -34,12 +35,15 @@ def scenario(name, machine, title, what, source, expect="clean", reading=None, w
             ALL[name]["also"] = on[1:]
         if reading:
             ALL[name]["reading"] = " ".join(reading.split())
+        if says:
+            ALL[name]["says"] = says
         return fn
     return reg
 
 
 def watch(w, node, t0, t1, expect, what, lo=VIL, hi=VIH):
-    """One watched node from t0 to t1: should switch `expect` times."""
+    """One watched node from t0 to t1: should switch `expect` times. Where it does not do as it should is
+    flagged in w (flag), for the plots."""
     sw = bench.switches(w, node, t0, t1, lo, hi)
     mn, mx = bench.extremes(w, node, t0, t1)
     v = "clean"
@@ -47,15 +51,95 @@ def watch(w, node, t0, t1, expect, what, lo=VIL, hi=VIH):
         v = "double"
     elif expect == 0 and mn < hi and mx > lo:      # holds, but not on its side of both levels
         v = "runt"
+    if v != "clean":
+        for a, b in (away(w, node, t0, t1, lo, hi, sw) if expect == 0 else extra(sw, expect)):
+            flag(w, a, b, node, ("leaves the level it should hold" if expect == 0 else "a pulse too many" if b > a else "an edge too many"), what)
     return {"what": what, "expect": expect, "switched_at": sw, "min_V": mn, "max_V": mx, "verdict": v}
+
+
+def away(w, node, t0, t1, lo, hi, sw):
+    """For a node that should hold its level: the spans [(from, to)] in which it is not on its side of both
+    levels. One it has not come back from by t1 (a pin left floating, a line that rests just off its level)
+    ends where the node has settled: within 0.1 V of where it is at t1."""
+    t, v = bench.window(w, node, t0, t1)
+    home, a, out = None, None, []
+    for x, y in zip(t, v):
+        if home is None:
+            home = 1 if y > hi else 0 if y < lo else None
+            if home is None:
+                continue
+        off = y < hi if home else y > lo
+        if off and a is None:
+            a = x
+        elif not off and a is not None:
+            out.append((a, x))
+            a = None
+    if home is None:
+        return [(t[0], t[0])]
+    if a is not None:
+        out.append((a, max([a] + [x for x, y in zip(t, v) if abs(y - v[-1]) > 0.1])))
+    return out
+
+
+def extra(sw, expect):
+    """For a node that should switch `expect` times and did more often: the pulses that are too many, taken
+    to be the shortest ones [(from, to)]; a single edge left over is a point."""
+    sw, out = list(sw), []
+    while len(sw) > expect:
+        if len(sw) == 1:
+            out.append((sw[0], sw[0]))
+            break
+        i = min(range(len(sw) - 1), key=lambda i: sw[i + 1] - sw[i])
+        out.append((sw[i], sw[i + 1]))
+        del sw[i:i + 2]
+    return sorted(out)
+
+
+def flag(w, a, b, node, note, what=""):
+    """From a to b ns of the run w (b None: the moment a) something is not as it should be: every view that
+    plots from w shades it, if the view's verdict is not clean, and says of the signal that is `node` there:
+    `note` ("WAIT: still low when ..."). what: the node's name for a view that does not plot it."""
+    w.setdefault("#flags", []).append((a, a if b is None else b, node.lower(), note, what))
+
+
+def timed(w, what, ok, a, b, node, note, bad="double"):
+    """A check that is not a count of edges (a level at the moment something looks at it, a hold time): its
+    watch() result, `bad` if not ok, and then flagged from a to b ns of w (flag)."""
+    if not ok:
+        flag(w, a, b, node, note, what)
+    return {"what": what, "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0, "verdict": "clean" if ok else bad}
 
 
 def view(views, label, w, t0, t1, traces):
     """One selectable plot of the site's figure: {the name a signal is shown by (and drawn by in circuits.py):
     its node} of w from t0 to t1 ns. A second call with the same label adds another deck's traces to it."""
     v = views.setdefault(label, {"t0": t0, "traces": {}})
+    src = v.setdefault("from", {}).setdefault(id(w), (w, t0, t1, {}))
+    src[3].update({node.lower(): name for name, node in traces.items()})
     for name, node in traces.items():
         v["traces"][name] = bench.sample(w, [node], t0, t1, n=1500)[node]
+
+
+def settle(views, verdict):
+    """The views' marks, once every check of the scenario has run: what was flagged in the runs a view plots
+    from, in the view's own ns, [[from, to, the signal it shows on (or the watched node's own name, if the view
+    does not plot it), what is wrong with it there]]. A view whose verdict (its own, or the scenario's) is clean
+    has none. Returns the labels of the views that are not clean and have none: what
+    was found is then not in the stretch they show."""
+    bare = []
+    for label, v in (views or {}).items():
+        marks = set()
+        for w, t0, t1, names in v.pop("from", {}).values():
+            for a, b, node, note, what in w.get("#flags", []):
+                if b >= t0 and a <= t1:
+                    marks.add((round(max(a, t0) - v["t0"], 2), round(min(b, t1) - v["t0"], 2), names.get(node) or what, note))
+        if (v.get("verdict") or verdict) == "clean":
+            continue
+        if marks:
+            v["marks"] = [list(m) for m in sorted(marks)]
+        else:
+            bare.append(label)
+    return bare
 
 
 def judge(views, label, *found):
@@ -109,6 +193,17 @@ def cured(figs, k, found):
 # published.
 def nmos_z80(d, q, node):
     d.nmos_out(q, node, ron=100.0, isat=0.012, kup=0.5e-3 / 1.4 ** 2)
+
+
+# When an NMOS Z80A's strobes move after its clock edge, for the circuits that are a race against that edge:
+# Zilog gives the latest only (MREQ 85 ns, WR 80 ns, M1 100 ns) and no earliest. Half the latest is taken, which
+# is an assumption: parts were faster and slower than that. Its WAIT input is judged twice. As the datasheet
+# asks: at a TTL level 70 ns before the falling clock edge (the setup time), which is what Zilog promises. And
+# as a typical part is taken to behave: the input switches at 1.4 V (the threshold nmi_release_nmos takes too)
+# and is read at the edge itself; a part needs some time before the edge, how much is not published.
+NMOS_AFTER = {"MREQ": 42.0, "WR": 40.0, "M1": 50.0}
+NMOS_WAIT_SETUP = 70.0
+NMOS_VTH = 1.4
 
 
 # =========================================================== the chip alone
@@ -474,7 +569,9 @@ def zx80_reset(ctx, corner, arr):
           the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and
           inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip
           raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no
-          minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts
+          minimum, so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half
+          of that, 42 ns after the CLK pin is at half the supply, as an assumption: MREQ then passes 1.3 V 38 to
+          66 ns after the pulse is over, with either set of parts. How long the pulse lasts
           follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes
           tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay
           over 2.0 V (it dips to 2.3 V with 150 Ω in series, 3.7 V with a diode and 1 kΩ, 3.9 V with both),
@@ -503,18 +600,25 @@ def zx80_load_pulse(ctx, corner, arr):
         d.in_pad(IN_S, "ref", "yr", wired=False)
         w = d.run(["clk", "y", "yr"], t0 + 120)
         half = d.vdd / 2
-        return bench.crossing(w, "y", half, True) - (bench.crossing(w, "yr", half, True) - (t0 + 0.5))
+        return (bench.crossing(w, "y", half, True) - (bench.crossing(w, "yr", half, True) - (t0 + 0.5)),
+                bench.crossing(w, "clk", d.vcc / 2, True))      # and an NMOS Z80: taken at half the supply
 
-    cases = [(part, edge, f) for part, edge in zip(parts, together(seen_at, parts)) for f in fix_sets("series", "diode")]
+    edges = together(seen_at, parts)
+    cases = [(part, edge, f) for part, (edge, _) in zip(parts, edges) for f in fix_sets("series", "diode")]
+    cases += [(part, half + NMOS_AFTER["MREQ"], None) for part, (_, half) in zip(parts, edges)]
 
     def one(case):
         (k, lag, tinv), edge, fix = case
-        d = Deck(ctx, corner, f"zx80_load_{lag}" + "".join("_" + f for f in fix), fix)
+        d = Deck(ctx, corner, f"zx80_load_{lag}" + ("_nmos" if fix is None else "".join("_" + f for f in fix)), fix or ())
         stage(d, lag, tinv)
         d.c("phi", 47, "n")
         d.r("n", "0", 470)
         d.ls_in("n", 2)
-        d.pin(arr, "MREQ", "mreq", 0, [(edge, "rise", 1)], when="early")
+        if fix is None:                                         # an NMOS Z80 in the chip's place
+            d.drive("qm", 0, [(edge, 1)], tr=3)
+            nmos_z80(d, "qm", "mreq")
+        else:
+            d.pin(arr, "MREQ", "mreq", 0, [(edge, "rise", 1)], when="early")
         d.ls_in("mreq", 3)
         d.c("mreq", 20)
         d.gate("load", "1-hi(v(n))*hi(v(mreq))", [], tpd=10)     # IC16; its third input is high for a character
@@ -522,13 +626,16 @@ def zx80_load_pulse(ctx, corner, arr):
         return d.run(["phi", "n", "clk", "mreq", "load"], t0 + 130)
 
     for ((k, lag, tinv), edge, fix), w in zip(cases, together(one, cases)):
-        label = f"{who('chip', fix)}, {k}"
+        label = f"{who('nmos' if fix is None else 'chip', fix or ())}, {k}"
         seen = watch(w, "load", t0 - 10, t0 + 129, 0, f"IC9's load line ({k})")
         view(views, label, w, t0 - 10, t0 + 100, {"Q": "phi", "pulse": "n", "CLK pin": "clk", "MREQ": "mreq", "load": "load"})
         judge(views, label, seen)
-        found.setdefault(k, {})[fix] = seen["verdict"]
         gone = bench.crossing(w, "n", 1.3, False, t0 + 2)
         came = bench.crossing(w, "mreq", 1.3, True, t0)
+        if fix is None:
+            figs[f"MREQ passes 1.3 V after the pulse is over, ns ({k}, NMOS Z80)"] = round(came - gone, 1)
+            continue
+        found.setdefault(k, {})[fix] = seen["verdict"]
         if fix:
             figs[f"MREQ passes 1.3 V after the pulse is over, ns ({k}, {who('chip', fix)[12:]})"] = round(came - gone, 1)
             continue
@@ -927,7 +1034,7 @@ def nmi_release_nmos(ctx, corner, tag, rup, cc, vth=1.4):
     for i in range(NMI_N):
         sw = bench.switches(w, f"s{i}", 10, tend, 1.0, 2.0)  # the input's own picture of NMI: falls as the line rises
         up = bench.crossing(w, f"p{i}", d.vcc / 2, True, 10)
-        rows.append({"i": i, "sw": [round(x - te, 1) for x in sw], "again": len(sw) >= 2, "second": up is not None,
+        rows.append({"i": i, "sw": [round(x - te, 1) for x in sw], "again": len(sw) >= 2, "second": up is not None, "up": up,
                      "low": round(sw[2] - sw[1], 1) if len(sw) >= 3 else 0.0})
     _, v = bench.window(w, "nmi0", te, te + 60)
     top, dip = v[0], 0.0
@@ -957,6 +1064,8 @@ def nmi_view(views, label, w, te, rows):
     """the release timing in the middle of those that give a second NMI, or a second edge, or of all"""
     pick = [r for r in rows if r["second"]] or [r for r in rows if r["again"]] or [rows[8]]
     i = pick[len(pick) // 2]["i"]
+    if rows[i]["second"]:                                    # the dip the chip takes for a second NMI
+        flag(w, te + rows[i]["sw"][1], te + rows[i]["sw"][2], f"y{i}", "a dip after the chip has seen NMI high: a second NMI")
     view(views, label, w, te - 40, te + 80, {"MREQ": "mreq", "NMI line": f"nmi{i}", "NMI pad, core side": f"y{i}"})
 
 
@@ -1043,6 +1152,8 @@ def spectrum_nmi_release(ctx, corner, arr):
             figs["MREQ pin falls by (NMOS Z80)"] = fall
         pick = taken or [r for r in rows if len(r["sw"]) >= 3] or [rows[8]]
         i = pick[len(pick) // 2]["i"]
+        if rows[i]["second"]:                                # the moment its latch takes the NMI again
+            flag(w, rows[i]["up"], None, f"p{i}", "an NMI taken again")
         view(views, k, w, te - 40, te + 120, {"MREQ": "mreq", "NMI line": f"nmi{i}", "NMOS Z80: NMI inside": f"s{i}",
                                               "NMOS Z80: NMI taken": f"p{i}"})
         judge(views, k, "double" if taken else "clean")
@@ -1157,6 +1268,8 @@ def spectrum2_rfsh_ras(ctx, corner, arr):
     for (cpu, fix, strong), (d, w) in zip(cases, together(one, cases)):
         k = f"{who(cpu, fix)}, ULA sinks {30 if strong else 12} mA"
         low = bench.at(w, "ras", t2 - 5)
+        if low > VIL:
+            flag(w, t1, t2, "ras", "not at a low level in the ULA's pulse")
         seen = [{"what": f"RAS at a low level by the end of the ULA's pulse ({k})", "expect": 0, "switched_at": [],
                  "min_V": bench.extremes(w, "ras", t1 + 40, t2 - 2)[0], "max_V": low,
                  "verdict": "clean" if low <= VIL else "runt"},
@@ -1542,9 +1655,10 @@ def write_latch(ctx, corner, arr, tag, half_t, chain, need):
         hold = round(moved - up, 1)
         figs[f"latch clock rises after the CLK pin's falling edge, ns (a {v} written)"] = round(up - t0, 1)
         figs[f"data pin still at its level after the latch's clock for, ns (a {v} written)"] = hold
-        watched.append({"what": f"a {v} written: data held past the latch's clock for the {need} ns it needs", "expect": 0,
-                        "switched_at": [], "min_V": 0.0, "max_V": 0.0, "verdict": "clean" if hold >= need else "double"})
+        watched.append(timed(w, f"a {v} written: data held past the latch's clock for the {need} ns it needs", hold >= need,
+                             up, moved, "dbus", "moves before the latch has had its hold time"))
         view(views, f"a {v} written", w, t0 - 5, tend, {"IORQ": "iorq", "WR": "wr", "latch clock": ck, "data pin": "dbus"})
+        judge(views, f"a {v} written", watched[-1])
         if v:
             waves["the end of the write: strobes, latch clock, data pin"] = bench.sample(w, ["iorq", "wr", ck, "dbus"], t0 - 5, tend)
     return {"figures": figs, "watch": watched, "waves": waves, "views": views, "view": "a 1 written"}
@@ -1652,18 +1766,28 @@ def dff_pr(d, dn, ck, pr, tpd=15.0):
     return dff_sr(d, dn, ck, set_=f"1-lev(v({pr}))", tpd=tpd)
 
 
-def m1_wait(ctx, corner, arr, tag, T, pull, loads, buffered=False):
+def m1_wait(ctx, corner, arr, tag, T, pull, loads, buffered=False, nmos=False):
     """The MSX wait state as Yamaha draws it: two flip-flops on the CPU's clock. The first takes "M1 low" on a
     rising edge and pulls WAIT low; the second follows it one clock later and presets the first, which lets
     WAIT go onto its pull-up. The chip looks at WAIT on the falling edges in between. loads: [(label, pF)], or
-    [(label, pF, ns)] where the flip-flops' clock is ns ahead of the CPU's. pull None: a totem-pole output."""
+    [(label, pF, ns)] where the flip-flops' clock is ns ahead of the CPU's. pull None: a totem-pole output.
+    nmos: each load once more with an NMOS Z80 in the chip's place (NMOS_AFTER, NMOS_WAIT_SETUP), which is
+    not watched; the plots' cases are then "this chip, <load>" and "NMOS Z80, <load>"."""
     figs, watched, views = {}, [], {}
     e = [40 + i * T / 2 for i in range(10)]         # e[0] T1 rises, e[2] T2 rises, e[3] T2 falls, e[4] Tw rises, e[5] Tw falls
-    for k, cap, *lead in loads:
+    ns = arr.nmi_sample(corner)
+    named = (lambda cpu, k: f"{who(cpu)}, {k.replace(', ', ': ')}") if nmos else (lambda cpu, k: k)
+    for cpu, (k, cap, *lead) in [(c, x) for x in loads for c in (("chip", "nmos") if nmos else ("chip",))]:
         d = Deck(ctx, corner, f"{tag}_{len(views)}")
-        d.pin(arr, "M1", "m1", 1, [(e[0], "rise", 0), (e[6], "rise", 1)])
+        if cpu == "chip":
+            d.pin(arr, "M1", "m1", 1, [(e[0], "rise", 0), (e[6], "rise", 1)])
+        else:
+            d.drive("qm1", 1, [(e[0] + NMOS_AFTER["M1"], 0), (e[6] + NMOS_AFTER["M1"], 1)], tr=3)
+            nmos_z80(d, "qm1", "m1")
         d.c("m1", 30)
         d.drive("ck", 0, [(t - (lead[0] if lead else 0), (i + 1) % 2) for i, t in enumerate(e)], tr=4)
+        d.drive("cpuck", 0, [(t, (i + 1) % 2) for i, t in enumerate(e)], tr=4)
+        d.add(f"B{d.uid()} clk 0 V = v(cpuck)*v(vcc)")           # the CPU's clock pin, for the plot
         dn = d.logic("hi(v(m1))", 6)
         q1 = dff_pr(d, dn, "ck", "pr1")
         hi1 = d.uid("one")
@@ -1681,24 +1805,52 @@ def m1_wait(ctx, corner, arr, tag, T, pull, loads, buffered=False):
             d.gate("wcpu", "hi(v(wait))", ["wait"], tpd=10)
             d.c("wcpu", 5)
             pad = "wcpu"
+        label = named(cpu, k)
+        if cpu == "nmos":
+            # the NMOS part's WAIT input: 5 pF, read at the pin as its datasheet asks, a setup time before each falling edge
+            d.c(pad, 5)
+            w = d.run(["m1", "wait", "clk"] + (["wcpu"] if buffered else []), e[8], tmax=0.1)
+            t2, tw = e[3] - NMOS_WAIT_SETUP, e[5] - NMOS_WAIT_SETUP
+            low_t2 = bench.at(w, pad, t2) < VIL
+            up = bench.crossing(w, pad, VIH, True, e[4] - 40)
+            typ = bench.crossing(w, pad, NMOS_VTH, True, e[4] - 40)
+            figs[f"WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for {NMOS_WAIT_SETUP:g} ({k}, NMOS Z80)"] = \
+                round(e[5] - up, 1) if up else "never"
+            figs[f"WAIT pin is over {NMOS_VTH:g} V, where an NMOS input switches, before that edge by, ns ({k}, NMOS Z80)"] = \
+                round(e[5] - typ, 1) if typ else "never"
+            what = f"one wait state and no more ({k}, NMOS Z80)"
+            if not low_t2:
+                once = timed(w, what, False, t2, None, pad,
+                             f"not at a low level {NMOS_WAIT_SETUP:g} ns before T2's falling clock edge, as an NMOS Z80A's datasheet asks")
+            elif not typ or typ >= e[5]:
+                once = timed(w, what, False, e[5], typ, pad,
+                             f"still under {NMOS_VTH:g} V, where an NMOS input switches, at the next falling clock edge: a second wait state")
+            else:
+                once = timed(w, what, up and up <= tw, tw, min(up or e[5], e[5]), pad,
+                             f"not yet at 2.0 V {NMOS_WAIT_SETUP:g} ns before the next falling clock edge, which an NMOS Z80A's datasheet "
+                             f"asks for: one wait state with a typical part (over {NMOS_VTH:g} V at the edge), not a promised one", bad="runt")
+            view(views, label, w, 10, e[8] - 1, {"CLK": "clk", "M1": "m1", "WAIT": "wait"})
+            judge(views, label, once)
+            continue
         d.in_pad(IN_C, pad, "y")
-        w = d.run(["m1", "wait", "y"] + (["wcpu"] if buffered else []), e[8], tmax=0.1)
+        w = d.run(["m1", "wait", "y", "clk"] + (["wcpu"] if buffered else []), e[8], tmax=0.1)
         half = d.vdd / 2
         seen = watch(w, "y", 10, e[8] - 1, 2, f"WAIT pad's core side through one opcode fetch ({k})", half - 0.5, half + 0.5)
-        ns = arr.nmi_sample(corner)
         up = bench.crossing(w, "y", half, True, e[4] - 40)
         low_t2 = bench.at(w, "y", e[3] + ns) < half
         margin = round(e[5] + ns - up, 1) if up else -1.0
         figs[f"WAIT is low at the pad's core side when T2's falling edge looks ({k})"] = "yes" if low_t2 else "no"
         figs[f"WAIT is high at the core side before the next falling edge looks, by ns ({k})"] = margin
         figs[f"WAIT pin rises from 0.8 to 2.0 V in, ns ({k})"] = round(bench.crossing(w, "wait", 2.0, True, e[4] - 40) - bench.crossing(w, "wait", 0.8, True, e[4] - 40), 1)
-        timed = {"what": f"one wait state and no more ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
-                 "verdict": "clean" if low_t2 and margin > 0 else "double"}
-        watched += [seen, timed]
-        tr = {"M1": "m1", "WAIT": "wait", "WAIT pad, core side": "y"}
-        view(views, k, w, 10, e[8] - 1, tr)
-        judge(views, k, seen, timed)
-    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": loads[0][0]}
+        # not low when T2's falling edge looks: that moment; still low when the next one looks: from then until it is high
+        once = timed(w, f"one wait state and no more ({k})", low_t2 and margin > 0,
+                     *((e[3] + ns, None, "y", "not low yet when the chip looks, after T2's falling clock edge: no wait state")
+                       if not low_t2 else
+                       (e[5] + ns, up, "y", "still low when the chip looks again, after the next falling clock edge: a second wait state")))
+        watched += [seen, once]
+        view(views, label, w, 10, e[8] - 1, {"CLK": "clk", "M1": "m1", "WAIT": "wait", "WAIT pad, core side": "y"})
+        judge(views, label, seen, once)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": named("chip", loads[0][0])}
 
 
 def chip_clock(ctx, corner, tag, T, name, board, edges=12):
@@ -2052,16 +2204,22 @@ def hbf1xd_clock(ctx, corner, arr):
           full (60 pF).""",
           "Sony HB-F1XD service manual, main schematic (IC28 S1985 pin 38, RB3 4.7k, slot pin 7); the wait generator "
           "is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985",
-          expect="clean", wired="double",
+          expect="clean", wired="double", says={"double": "extra wait state", "runt": "tight timing"},
           reading="""With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast)
           before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and
           its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at
           the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A
           program then runs slower, not wrongly; this close to the edge a board would take one wait state in
           some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF
-          are a guess.""")
+          are a guess. The race is the board's, and an NMOS Z80 runs it no better. Its datasheet asks for
+          WAIT at 2.0 V 70 ns before the falling edge, and this line is there 25 ns before it at best (30 pF,
+          fast corner) and 38 to 82 ns after it at 60 pF: no board of this kind gives an NMOS part a promised
+          single wait state. Taken as a typical part, an input that switches at 1.4 V and is read at the
+          edge, it has 39 to 54 ns at 30 pF; at 60 pF 2 ns (typical) and 14 ns (fast), and at the slow
+          corner's 4.5 V it is 12 ns late: a second wait state there as well. Its M1 falls 50 ns after
+          the clock edge, half of what the datasheet allows; both are assumptions.""")
 def hbf1xd_wait(ctx, corner, arr):
-    return m1_wait(ctx, corner, arr, "hbf1xd_wait", NTSC_T, 4700, [("slots empty, 30 pF", 30), ("slots full, 60 pF", 60)])
+    return m1_wait(ctx, corner, arr, "hbf1xd_wait", NTSC_T, 4700, [("slots empty, 30 pF", 30), ("slots full, 60 pF", 60)], nmos=True)
 
 
 # ============================================================== Casio MX-10
@@ -2205,8 +2363,8 @@ def mz80k_vram_write(ctx, corner, arr):
         figs[f"write enable high after the CLK pin's falling edge, ns ({k})"] = round(up - t0, 1)
         figs[f"address still the CPU's after the write enable is high for, ns ({k})"] = round(mv - up, 1)
         seen = watch(w, "we", t0 - 5, tend, 1, f"write enable ({k})")
-        held = {"what": f"address held until the write enable is high ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
-                "verdict": "clean" if mv - up >= 0 else "double"}
+        held = timed(w, f"address held until the write enable is high ({k})", mv - up >= 0, mv, up, "ad",
+                     "changes before the write enable is high")
         watched += [seen, held]
         view(views, k, w, t0 - 5, tend, {"MREQ": "mreq", "WR": "wr", "write enable": "we", "address at the RAM": "ad"})
         judge(views, k, seen, held)
@@ -2856,11 +3014,13 @@ def coleco_wait(ctx, corner, arr):
         figs[f"WAIT is low at the pad's core side when T2's falling edge looks ({k})"] = "yes" if low_t2 else "no"
         figs[f"WAIT falls at the pad's core side after the wait state's falling edge, ns ({k})"] = round(dn - e[5], 1)
         figs[f"the chip has looked before that by, ns ({k})"] = round(dn - e[5] - ns, 1)
-        timed = {"what": f"one wait state and no more ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
-                 "verdict": "clean" if low_t2 and dn - e[5] - ns > 0 else "double"}
-        watched += [seen, timed]
+        once = timed(w, f"one wait state and no more ({k})", low_t2 and dn - e[5] - ns > 0,
+                     *((e[3] + ns, None, "y", "not low yet when the chip looks, after T2's falling clock edge: no wait state")
+                       if not low_t2 else
+                       (dn, e[5] + ns, "y", "low again when the chip looks, after the next falling clock edge: a second wait state")))
+        watched += [seen, once]
         view(views, k, w, 10, tend, {"M1": "m1", "WAIT": "wait", "WAIT pad, core side": "y"})
-        judge(views, k, seen, timed)
+        judge(views, k, seen, once)
     figs["the chip looks at WAIT after the clock pin's falling edge, ns"] = round(ns, 1)
     return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "fast 74LS05"}
 
@@ -2972,11 +3132,11 @@ def bbcz80_rom_wait(ctx, corner, arr):
         figs[f"WAIT is high again before the next falling edge looks, by ns; negative: a second wait state ({k})"] = round(e[5] + ns - up, 1)
         figs[f"wait states in the read ({k})"] = waits
         seen = watch(w, "y", 10, tend, 2, f"WAIT pad's core side through one opcode fetch ({k})", half - 0.5, half + 0.5)
-        timed = {"what": f"WAIT is low when T2's falling edge looks ({k})", "expect": 0, "switched_at": [], "min_V": 0.0, "max_V": 0.0,
-                 "verdict": "clean" if dn and dn < e[3] + ns else "double"}
-        watched += [seen, timed]
+        once = timed(w, f"WAIT is low when T2's falling edge looks ({k})", dn and dn < e[3] + ns, e[3] + ns, dn, "y",
+                     "not low yet when the chip looks, after T2's falling clock edge: no wait state")
+        watched += [seen, once]
         view(views, k, w, 10, tend, {"MREQ": "mreq", "RD": "rd", "WAIT": "wait", "WAIT pad, core side": "y"})
-        judge(views, k, seen, timed)
+        judge(views, k, seen, once)
     figs["the chip looks at WAIT after the clock pin's falling edge, ns"] = round(ns, 1)
     return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "typical parts"}
 
@@ -3320,13 +3480,20 @@ def pacman_vector_latch(ctx, corner, arr):
           7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns
           and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the
           clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no
-          minimum), so the original has more room, though no more of a guarantee.""")
+          minimum), so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half
+          of that, 40 ns, as an assumption: WR is then at the pin 47 ns after the clock edge, and WEN is ahead by
+          45 ns with typical parts and by 18 ns with the slowest 7474.""")
 def galaxian_write_enable(ctx, corner, arr):
     figs, watched, views = {}, [], {}
     t0 = 60.0
-    for tff, tb, tdec, k in ((20, 10, 20, "typical parts"), (40, 6, 12, "slowest 7474, fast buffer and decoder")):
-        d = Deck(ctx, corner, f"galaxian_wen_{tff}")
-        d.pin(arr, "WR", "wr", 1, [(t0, "fall", 0)], when="early")
+    for cpu, tff, tb, tdec, k in ((c, *x) for x in ((20, 10, 20, "typical parts"), (40, 6, 12, "slowest 7474, fast buffer and decoder"))
+                                  for c in ("chip", "nmos")):
+        d = Deck(ctx, corner, f"galaxian_wen_{tff}" + ("_nmos" if cpu == "nmos" else ""))
+        if cpu == "chip":
+            d.pin(arr, "WR", "wr", 1, [(t0, "fall", 0)], when="early")
+        else:
+            d.drive("qw", 1, [(t0 + NMOS_AFTER["WR"], 0)], tr=3)
+            nmos_z80(d, "qw", "wr")
         d.c("wr", 10)
         d.gate("wrb", "hi(v(wr))", ["wr"], tpd=tb)                               # 8D
         d.drive("h1", 0, [(t0 - tb, 1)], tr=3)                                    # /1H rises one buffer before the CPU's clock falls
@@ -3338,13 +3505,17 @@ def galaxian_write_enable(ctx, corner, arr):
         tend = t0 + 140
         w = d.run(["wr", "wrb", "wen", "vwr"], tend)
         a, b = bench.crossing(w, "wen", 1.3, False, t0 - tb - 5), bench.crossing(w, "wrb", 1.3, False, t0 - 5)
-        figs[f"WR falls at the pin after the CLK pin's falling edge, ns ({k})"] = round(bench.crossing(w, "wr", 1.3, False, t0 - 5) - t0, 1)
-        figs[f"WEN is low at the decoder before WR is, by ns; negative: WR is first ({k})"] = round(b - a, 1)
-        figs[f"the write strobe, lowest, V ({k})"] = bench.extremes(w, "vwr", t0 - 20, tend - 1)[0]
-        watched.append(watch(w, "vwr", t0 - 20, tend - 1, 0, f"video RAM write strobe ({k})"))
-        view(views, k, w, t0 - 20, t0 + 100, {"WR": "wr", "WR buffered": "wrb", "WEN": "wen", "write strobe": "vwr"})
-        judge(views, k, watched[-1])
-    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "slowest 7474, fast buffer and decoder"}
+        kf = k if cpu == "chip" else f"{k}, NMOS Z80"
+        figs[f"WR falls at the pin after the CLK pin's falling edge, ns ({kf})"] = round(bench.crossing(w, "wr", 1.3, False, t0 - 5) - t0, 1)
+        figs[f"WEN is low at the decoder before WR is, by ns; negative: WR is first ({kf})"] = round(b - a, 1)
+        figs[f"the write strobe, lowest, V ({kf})"] = bench.extremes(w, "vwr", t0 - 20, tend - 1)[0]
+        seen = watch(w, "vwr", t0 - 20, tend - 1, 0, f"video RAM write strobe ({kf})")
+        label = f"{who(cpu)}, {k.replace(', ', ' and a ')}"
+        view(views, label, w, t0 - 20, t0 + 100, {"WR": "wr", "WR buffered": "wrb", "WEN": "wen", "write strobe": "vwr"})
+        judge(views, label, seen)
+        if cpu == "chip":
+            watched.append(seen)
+    return {"figures": figs, "watch": watched, "waves": {}, "views": views, "view": "this chip, slowest 7474 and a fast buffer and decoder"}
 
 
 @scenario("galaxian_latch_write", GAL, "control latch 9N closed by the end of a write",
@@ -3533,7 +3704,7 @@ NOTES = {
     "hbf1xd_wait": (
         "Wait state",
         "Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has?",
-        "Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses."),
+        "Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The race is the board's: an NMOS Z80 taken to switch at 1.4 V has 2 to 14 ns at 60 pF and is 12 ns late at the slow corner's 4.5 V, and the line is never at 2.0 V the 70 ns ahead of the edge that its datasheet asks for. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses."),
     "mx10_clock": (
         "Clock",
         "The video chip's NMOS output with nothing to lift it: is its high level enough for the pad?",
@@ -3603,7 +3774,7 @@ NOTES = {
     "galaxian_write_enable": (
         "Write enable",
         "A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first?",
-        "WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge, sooner than an NMOS Z80A, so it leaves the board less room than the original did."),
+        "WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge. An NMOS Z80A taken to drop it after 40 ns, half of what its datasheet allows, leaves WEN 18 ns ahead even with those parts: the board counts on a CPU that slow."),
     "galaxian_latch_write": (
         "Control latch",
         "Control latch 9N closes when WR, through a buffer and a decoder, rises: is the data still there?",
@@ -3667,7 +3838,7 @@ NOTES = {
     "zx80_load_pulse": (
         "Video load pulse",
         "A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does?",
-        "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. Fix: none to count on. 150 Ω in series with MREQ or a diode and 1 kΩ hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left."),
+        "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. An NMOS Z80A taken to do it after 42 ns, half of what its datasheet allows, is 38 to 66 ns clear of the pulse. Fix: none to count on. 150 Ω in series with MREQ or a diode and 1 kΩ hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left."),
     "pentagon_ay_strobes": (
         "Sound chip strobes",
         "Sinclair's 128K lets RD onto the sound chip's BDIR and gets a pulse after every read. Does the Pentagon's decoder, plain gates on IORQ, WR and M1, do anything like it?",

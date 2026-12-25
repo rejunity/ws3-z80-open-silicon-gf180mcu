@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "spice"))
 import bench, circuits, draw, scenarios, svgplot  # noqa: E402
 
 RANK = {"clean": 0, "runt": 1, "double": 2}
-META = ("machine", "also", "title", "what", "source", "expect", "expect_wired", "reading", "tab", "ask", "answer")
+META = ("machine", "also", "title", "what", "source", "expect", "expect_wired", "reading", "tab", "ask", "answer", "says")
 IDEAL, WIRED = "ideal wiring", "with parasitics"
 MACHINES = ["chip", "ZX80", "ZX81", "ZX Spectrum Issue 2", "ZX Spectrum Issue 3", "ZX Spectrum 128K", "ZX Spectrum +2A", "Santaka-002 (ZX Spectrum clone)",
             "Pentagon 128K", "Sam Coupé", "MSX (Philips VG8020)", "MSX (Yamaha YIS-503)", "MSX (Casio MX-10)", "MSX2 (Philips NMS 8245)", "MSX2 (Panasonic FS-A1)",
@@ -58,6 +58,7 @@ def once(ctx, arr, sc, corner):
     except Exception:
         return {"error": "\n".join(ln for ln in traceback.format_exc().splitlines() if "Reference value" not in ln)[-1500:]}
     r["verdict"] = max((w["verdict"] for w in r["watch"]), key=RANK.get) if r.get("watch") else "clean"
+    r["bare"] = scenarios.settle(r.get("views"), r["verdict"])
     r["seconds"] = round(time.time() - t0, 1)
     return r
 
@@ -88,6 +89,7 @@ def one(ctx, arr, sc, corner):
         r["wired"] = {"error": w["error"]}
         return r
     r["wired"] = {k: w[k] for k in ("verdict", "figures", "watch") if k in w}
+    r["bare"] = [f"{x} ({tag})" for run, tag in ((r, IDEAL), (w, WIRED)) for x in run.get("bare", [])]
     views = {}
     for run, tag in ((r, IDEAL), (w, WIRED)):
         name = cases(list(run.get("views") or {}))
@@ -131,7 +133,7 @@ def differs(new, old, path=""):
     out = []
     if isinstance(new, dict):
         for k, v in new.items():
-            if k in ("waves", "seconds", "views", "view"):
+            if k in ("waves", "seconds", "views", "view", "bare"):
                 continue
             if not isinstance(old, dict) or k not in old:
                 out.append(f"{path}/{k}: new")
@@ -205,7 +207,8 @@ def thin(pts, eps=0.012):
 def waveforms(name, res, out):
     """<scenario>.json: {"signals": [in the order of their colours], "default": a view's label,
     "corners": {corner: [{"label", "verdict": this case's own, or the scenario's where the scenario does not judge
-    its cases one by one, "traces": [{"name", "t": [ns from the view's start], "v": [V]}]}]}}"""
+    its cases one by one, "traces": [{"name", "t": [ns from the view's start], "v": [V]}], and, where the case is not clean,
+    "marks": [[from, to (ns as "t"; the same for a moment), the signal it shows on or null]]: where it is not}]}}"""
     sig = circuits.signals(name)
     doc = {"signals": sig, "default": None, "corners": {}}
     for corner, r in res.items():
@@ -217,7 +220,8 @@ def waveforms(name, res, out):
             for nm in sorted(v["traces"], key=sig.index):          # (a name circuits.py does not draw stops here)
                 pts = thin(v["traces"][nm])
                 traces.append({"name": nm, "t": [round(t - v["t0"], 2) for t, _ in pts], "v": [round(y, 3) for _, y in pts]})
-            doc["corners"][corner].append({"label": label, "verdict": v.get("verdict") or r.get("verdict", "clean"), "traces": traces})
+            doc["corners"][corner].append({"label": label, "verdict": v.get("verdict") or r.get("verdict", "clean"), "traces": traces,
+                                           **({"marks": v["marks"]} if v.get("marks") else {})})
     doc["default"] = first_shown(doc)
     with open(os.path.join(out, name + ".json"), "w") as f:
         json.dump(doc, f, separators=(",", ":"), ensure_ascii=False)
@@ -381,7 +385,9 @@ def main():
             if set(ok) == {"tt", "ss", "ff"}:
                 waveforms(n, ok, a.out)
         for k in corners:
-            for x in ("waves", "views", "view"):
+            for x in entry["corners"][k].get("bare", []):
+                print(f"  note: {n} {k}, {x}: not clean, and what was found is not in the stretch its plot shows")
+            for x in ("waves", "views", "view", "bare"):
                 entry["corners"][k].pop(x, None)
         doc["scenarios"][n] = entry
     doc["scenarios"] = {n: doc["scenarios"][n] for n in scenarios.ALL if n in doc["scenarios"]}

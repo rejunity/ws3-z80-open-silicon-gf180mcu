@@ -432,7 +432,7 @@ RESET sits on a bare 220 kΩ and 1 µF: does the core see one edge as the capaci
 
 Circuit: Sinclair ZX80 circuit diagram (IC18 pins 8 and 9, IC15 pins 10 to 13, R20, C11, R25, IC16 74LS10 pins 8 to 11, IC9 74LS165 pin 1), checked against Grant Searle's redrawing. The delays are assumptions: a 74LS74's outputs 13 and 25 ns typical, a 74LS05 without its pull-up's rise
 
-A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does? With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. Fix: none to count on. 150 Ω in series with MREQ or a diode and 1 kΩ hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left.
+A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does? With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. An NMOS Z80A taken to do it after 42 ns, half of what its datasheet allows, is 38 to 66 ns clear of the pulse. Fix: none to count on. 150 Ω in series with MREQ or a diode and 1 kΩ hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left.
 
 ![the circuit simulated](zx80_load_pulse.circuit.svg)
 
@@ -457,8 +457,10 @@ A pulse of 23 to 33 ns at every rising clock edge loads the video shift register
 | MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 Ω in series) | -1.40 | 13.80 | -11.00 |
 | MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 kΩ) | -0.30 | 15.30 | -10.30 |
 | MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 Ω in series + diode and 1 kΩ) | -0.10 | 15.50 | -10.10 |
+| MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80) | 55.40 | 65.60 | 47.60 |
+| MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80) | 46.20 | 56.40 | 38.30 |
 
-With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay over 2.0 V (it dips to 2.3 V with 150 Ω in series, 3.7 V with a diode and 1 kΩ, 3.9 V with both), but 10 ns of overlap remain against a gate modelled at 10 ns: the model's margin, not the board's. A Schmitt pad is not among them: the one input in this circuit, CLK, already is one. What the board wants is MREQ 12 ns later.
+With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half of that, 42 ns after the CLK pin is at half the supply, as an assumption: MREQ then passes 1.3 V 38 to 66 ns after the pulse is over, with either set of parts. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay over 2.0 V (it dips to 2.3 V with 150 Ω in series, 3.7 V with a diode and 1 kΩ, 3.9 V with both), but 10 ns of overlap remain against a gate modelled at 10 ns: the model's margin, not the board's. A Schmitt pad is not among them: the one input in this circuit, CLK, already is one. What the board wants is MREQ 12 ns later.
 
 ## zx81_clock
 
@@ -1364,7 +1366,7 @@ The V9938's NMOS output with 680 Ω up and no buffer: one core clock per edge? Y
 
 Circuit: Sony HB-F1XD service manual, main schematic (IC28 S1985 pin 38, RB3 4.7k, slot pin 7); the wait generator is the YM5214's from Yamaha's Technical Summary, an assumption for the S1985
 
-Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has? Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses.
+Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock it has? Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The race is the board's: an NMOS Z80 taken to switch at 1.4 V has 2 to 14 ns at 60 pF and is 12 ns late at the slow corner's 4.5 V, and the line is never at 2.0 V the 70 ns ahead of the edge that its datasheet asks for. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses.
 
 ![the circuit simulated](hbf1xd_wait.circuit.svg)
 
@@ -1380,11 +1382,15 @@ Here WAIT rises on 4.7 kΩ: is it through the pad's threshold in the half clock 
 | WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF) | yes | yes | yes |
 | WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF) | 54.80 | 52.30 | 58.50 |
 | WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF) | 57.20 | 66.90 | 50.00 |
+| WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80) | 14.00 | -0.10 | 24.80 |
+| WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80) | 47.50 | 39.40 | 53.80 |
 | WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF) | yes | yes | yes |
 | WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF) | 7.20 | 1.50 | 14.00 |
 | WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF) | 104.70 | 122.20 | 91.60 |
+| WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80) | -56.80 | -81.80 | -37.70 |
+| WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80) | 2.30 | -12.00 | 13.60 |
 
-With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast) before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A program then runs slower, not wrongly; this close to the edge a board would take one wait state in some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF are a guess.
+With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast) before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A program then runs slower, not wrongly; this close to the edge a board would take one wait state in some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF are a guess. The race is the board's, and an NMOS Z80 runs it no better. Its datasheet asks for WAIT at 2.0 V 70 ns before the falling edge, and this line is there 25 ns before it at best (30 pF, fast corner) and 38 to 82 ns after it at 60 pF: no board of this kind gives an NMOS part a promised single wait state. Taken as a typical part, an input that switches at 1.4 V and is read at the edge, it has 39 to 54 ns at 30 pF; at 60 pF 2 ns (typical) and 14 ns (fast), and at the slow corner's 4.5 V it is 12 ns late: a second wait state there as well. Its M1 falls 50 ns after the clock edge, half of what the datasheet allows; both are assumptions.
 
 ## sv328_clock
 
@@ -1418,7 +1424,7 @@ The wait flip-flops are clocked ahead of the CPU and look at M1 straight from it
 
 | Watched node | should switch | tt: switched, range V | ss: switched, range V | ff: switched, range V |
 |---|---|---|---|---|
-| WAIT pad's core side through one opcode fetch (clock 15 ns ahead) | 2 | 2 (clean), -0.03 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.57 |
+| WAIT pad's core side through one opcode fetch (clock 15 ns ahead) | 2 | 2 (clean), -0.03 .. 5.10 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.58 |
 | one wait state and no more (clock 15 ns ahead) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
 | WAIT pad's core side through one opcode fetch (clock 35 ns ahead) | 2 | 2 (clean), -0.03 .. 5.09 | 2 (clean), -0.03 .. 4.61 | 2 (clean), -0.02 .. 5.57 |
 | one wait state and no more (clock 35 ns ahead) | 0 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 | 0 (clean), 0.00 .. 0.00 |
@@ -2201,7 +2207,7 @@ The vector latch is clocked when IORQ rises, one '139 later: is the data still t
 
 Circuit: Midway Galaxian manual, Feb. 1980, logic board sheet M051-00866-A015 (6C and 6S 7474, 8D 74367, 8M 74138 pins 4-6 and 13). Delays are the datasheets' typical and extreme figures
 
-A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first? WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge, sooner than an NMOS Z80A, so it leaves the board less room than the original did.
+A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first? WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge. An NMOS Z80A taken to drop it after 40 ns, half of what its datasheet allows, leaves WEN 18 ns ahead even with those parts: the board counts on a CPU that slow.
 
 ![the circuit simulated](galaxian_write_enable.circuit.svg)
 
@@ -2215,11 +2221,17 @@ A write to the video RAM during the picture must wait: WEN shuts the write decod
 | WR falls at the pin after the CLK pin's falling edge, ns (typical parts) | 18.20 | 27.50 | 14.00 |
 | WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts) | 16.40 | 25.80 | 12.20 |
 | the write strobe, lowest, V (typical parts) | 4.11 | 3.67 | 4.56 |
+| WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80) | 47.30 | 46.50 | 48.10 |
+| WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80) | 45.50 | 44.80 | 46.30 |
+| the write strobe, lowest, V (typical parts, NMOS Z80) | 4.11 | 3.67 | 4.56 |
 | WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder) | 18.20 | 27.50 | 14.00 |
 | WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder) | -11.00 | -1.30 | -15.40 |
 | the write strobe, lowest, V (slowest 7474, fast buffer and decoder) | 3.49 | 3.67 | 0.02 |
+| WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80) | 47.30 | 46.50 | 48.10 |
+| WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80) | 18.20 | 17.70 | 18.70 |
+| the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80) | 4.11 | 3.67 | 4.56 |
 
-With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a 7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no minimum), so the original has more room, though no more of a guarantee.
+With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a 7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no minimum), so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half of that, 40 ns, as an assumption: WR is then at the pin 47 ns after the clock edge, and WEN is ahead by 45 ns with typical parts and by 18 ns with the slowest 7474.
 
 ## galaxian_latch_write
 

@@ -43,7 +43,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 18.5,
+     "seconds": 327.9,
      "wired": {
       "verdict": "runt",
       "figures": {
@@ -106,7 +106,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 18.2,
+     "seconds": 327.6,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -169,7 +169,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 18.8,
+     "seconds": 327.0,
      "wired": {
       "verdict": "runt",
       "figures": {
@@ -1789,7 +1789,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 7893.7
+     "seconds": 613.5
     },
     "ss": {
      "figures": {
@@ -2001,7 +2001,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 7854.7
+     "seconds": 589.0
     },
     "ff": {
      "figures": {
@@ -2235,7 +2235,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 7954.4
+     "seconds": 658.9
     }
    },
    "reading": "Each ground pad on its own lead (5 nH together): the die's ground moves 0.3 to 0.9 V against the board's with eight pads and 0.4 to 1.4 V with sixteen. A line the chip holds low lifts with it, to 0.7 V at most with eight pads; with sixteen to 1.2 V at the fast corner, where an input resting at 2.4 V is also read low for 1.5 ns. The clock is not touched. Joined into one socket pin (15 nH): 0.5 to 1.5 V with eight pads (at the fast corner the input at 2.4 V is misread) and 0.8 to 2.3 V with sixteen. With sixteen the line held low lifts to 1.5 V (typical) and 2.5 V (fast) for a few nanoseconds, the input at 2.4 V is read low for 2 to 3 ns at both, and at the fast corner, as the sixteen rise while the CLK pin is at 0.45 V, the die's ground dips 1.6 V and the core gets a clock pulse of 0.9 ns that was never on the pin. The slow corner is clean throughout. An input at 2.4 V is the worst a TTL output may give; on a pull-up it rests at the supply, where none of this reaches it. The address pads have paths from both clock edges (arrivals.json), so the clock may be low when they switch. Sixteen pads the same way at once is the worst an address bus does, and what moves the result most are the two estimates: the inductance of the ground's path and the capacitance between the die's rails."
@@ -2707,7 +2707,7 @@
    "expect_wired": "runt",
    "tab": "Video load pulse",
    "ask": "A pulse of 23 to 33 ns at every rising clock edge loads the video shift register unless MREQ is low. As T3 begins MREQ is still low, but rises from that very edge. Is the pulse over before it does?",
-   "answer": "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. Fix: none to count on. 150 \u03a9 in series with MREQ or a diode and 1 k\u03a9 hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left.",
+   "answer": "With typical parts, just: by 7 ns at the typical corner and 22 ns at the slow one; at the fast corner the two overlap by 2.5 ns, which the gate swallows. With a fast flip-flop and inverter they overlap by up to 12 ns and the load line dips to 0.9 V: on such a board the shift register may be loaded in the middle of every character. The board counts on a CPU slow to raise MREQ, and this chip does it 5 to 20 ns after its clock edge. An NMOS Z80A taken to do it after 42 ns, half of what its datasheet allows, is 38 to 66 ns clear of the pulse. Fix: none to count on. 150 \u03a9 in series with MREQ or a diode and 1 k\u03a9 hold it back by 1 to 2 ns, which keeps the load line over 2.0 V here with 10 ns of overlap left.",
    "corners": {
     "tt": {
      "figures": {
@@ -2724,7 +2724,9 @@
       "the pulse's peak, V (fast flip-flop and inverter)": 2.53,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": -1.4,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": -0.3,
-      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": -0.1
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": -0.1,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 55.4,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 46.2
      },
      "watch": [
       {
@@ -2745,7 +2747,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 7524.9,
+     "seconds": 302.7,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -2762,7 +2764,9 @@
        "the pulse's peak, V (fast flip-flop and inverter)": 2.53,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": -0.6,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": 0.4,
-       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 0.6
+       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 0.6,
+       "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 55.8,
+       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 46.7
       },
       "watch": [
        {
@@ -2799,7 +2803,9 @@
       "the pulse's peak, V (fast flip-flop and inverter)": 2.186,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": 13.8,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": 15.3,
-      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 15.5
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 15.5,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 65.6,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 56.4
      },
      "watch": [
       {
@@ -2820,7 +2826,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9198.5,
+     "seconds": 283.5,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -2837,7 +2843,9 @@
        "the pulse's peak, V (fast flip-flop and inverter)": 2.186,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": 14.6,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": 16.2,
-       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 16.4
+       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": 16.4,
+       "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 66.0,
+       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 56.9
       },
       "watch": [
        {
@@ -2875,6 +2883,8 @@
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": -11.0,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": -10.3,
       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": -10.1,
+      "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 47.6,
+      "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 38.3,
       "fixes that leave it clean (fast flip-flop and inverter)": "150 \u03a9 in series; diode and 1 k\u03a9"
      },
      "watch": [
@@ -2896,7 +2906,7 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 7510.7,
+     "seconds": 318.1,
      "wired": {
       "verdict": "runt",
       "figures": {
@@ -2914,6 +2924,8 @@
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series)": -10.5,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, diode and 1 k\u03a9)": -10.5,
        "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, 150 \u03a9 in series + diode and 1 k\u03a9)": -9.9,
+       "MREQ passes 1.3 V after the pulse is over, ns (typical parts, NMOS Z80)": 48.0,
+       "MREQ passes 1.3 V after the pulse is over, ns (fast flip-flop and inverter, NMOS Z80)": 38.8,
        "fixes that leave it clean (fast flip-flop and inverter)": "150 \u03a9 in series; diode and 1 k\u03a9"
       },
       "watch": [
@@ -2937,7 +2949,7 @@
      }
     }
    },
-   "reading": "With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay over 2.0 V (it dips to 2.3 V with 150 \u03a9 in series, 3.7 V with a diode and 1 k\u03a9, 3.9 V with both), but 10 ns of overlap remain against a gate modelled at 10 ns: the model's margin, not the board's. A Schmitt pad is not among them: the one input in this circuit, CLK, already is one. What the board wants is MREQ 12 ns later."
+   "reading": "With typical parts the pulse is over 7 ns (typical corner) or 22 ns (slow) before MREQ passes 1.3 V; at the fast corner the two overlap by 2.5 ns and the gate does not answer. With a fast flip-flop and inverter they overlap by up to 12 ns, and at the fast corner the load line dips to 0.9 V. This chip raises MREQ 5 to 20 ns after it sees the clock edge; Zilog gives an NMOS Z80A up to 85 ns and no minimum, so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half of that, 42 ns after the CLK pin is at half the supply, as an assumption: MREQ then passes 1.3 V 38 to 66 ns after the pulse is over, with either set of parts. How long the pulse lasts follows from the flip-flop's high level and the gate's threshold, both of them models. The fixes tried hold MREQ back by 1 to 2 ns only. In that fast case it is enough for the load line to stay over 2.0 V (it dips to 2.3 V with 150 \u03a9 in series, 3.7 V with a diode and 1 k\u03a9, 3.9 V with both), but 10 ns of overlap remain against a gate modelled at 10 ns: the model's margin, not the board's. A Schmitt pad is not among them: the one input in this circuit, CLK, already is one. What the board wants is MREQ 12 ns later."
   },
   "zx81_clock": {
    "machine": "ZX81",
@@ -3275,7 +3287,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 7655.2,
+     "seconds": 4361.8,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -3404,7 +3416,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 9242.3,
+     "seconds": 4353.7,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -3536,7 +3548,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 7561.0,
+     "seconds": 4317.9,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6066,7 +6078,7 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 3742.8,
+     "seconds": 2455.7,
      "wired": {
       "verdict": "runt",
       "figures": {
@@ -6194,7 +6206,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 3442.8,
+     "seconds": 1981.0,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -6322,7 +6334,7 @@
       }
      ],
      "verdict": "runt",
-     "seconds": 3761.3,
+     "seconds": 2352.5,
      "wired": {
       "verdict": "runt",
       "figures": {
@@ -6473,7 +6485,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 13650.6,
+     "seconds": 9187.3,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6613,7 +6625,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 13554.4,
+     "seconds": 9545.6,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6753,7 +6765,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 13649.2,
+     "seconds": 9676.6,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6874,7 +6886,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 3392.6,
+     "seconds": 261.1,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6932,7 +6944,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 3430.7,
+     "seconds": 220.4,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -6990,7 +7002,7 @@
       }
      ],
      "verdict": "double",
-     "seconds": 3344.9,
+     "seconds": 180.7,
      "wired": {
       "verdict": "double",
       "figures": {
@@ -9517,7 +9529,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8607.8,
+     "seconds": 4407.8,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -9620,7 +9632,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8574.5,
+     "seconds": 4413.1,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -9723,7 +9735,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8633.4,
+     "seconds": 4471.1,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -10843,7 +10855,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8667.3,
+     "seconds": 4499.2,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -10946,7 +10958,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8675.3,
+     "seconds": 4554.8,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -11049,7 +11061,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8701.6,
+     "seconds": 4530.9,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -11279,16 +11291,20 @@
    "expect_wired": "double",
    "tab": "Wait state",
    "ask": "Here WAIT rises on 4.7 k\u03a9: is it through the pad's threshold in the half clock it has?",
-   "answer": "Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses.",
+   "answer": "Yes with the slots empty (30 pF): 49 to 59 ns to spare. With 60 pF on the line 1 to 14 ns are left as drawn; the chip's lead and the track cost 3 ns, and at the slow corner WAIT is then 2 ns late: a fetch takes one more clock, which is slower and not wrong. The race is the board's: an NMOS Z80 taken to switch at 1.4 V has 2 to 14 ns at 60 pF and is 12 ns late at the slow corner's 4.5 V, and the line is never at 2.0 V the 70 ns ahead of the edge that its datasheet asks for. The S1985's inside is taken from Yamaha's earlier chip, and the capacitances are guesses.",
    "corners": {
     "tt": {
      "figures": {
       "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 54.8,
       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 57.2,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": 14.0,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 47.5,
       "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": 7.2,
-      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 104.7
+      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 104.7,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -56.8,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": 2.3
      },
      "watch": [
       {
@@ -11331,16 +11347,20 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8713.2,
+     "seconds": 115.7,
      "wired": {
       "verdict": "clean",
       "figures": {
        "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 51.6,
        "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 60.4,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": 14.0,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 47.5,
        "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": 4.0,
-       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 107.9
+       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 107.9,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -56.8,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": 2.3
       },
       "watch": [
        {
@@ -11389,9 +11409,13 @@
       "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 52.3,
       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 66.9,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": -0.1,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 39.4,
       "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": 1.5,
-      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 122.2
+      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 122.2,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -81.8,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": -12.0
      },
      "watch": [
       {
@@ -11434,16 +11458,20 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8714.6,
+     "seconds": 116.5,
      "wired": {
       "verdict": "double",
       "figures": {
        "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 48.9,
        "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 70.6,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": -0.1,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 39.4,
        "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": -1.9,
-       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 125.8
+       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 125.8,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -81.8,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": -12.0
       },
       "watch": [
        {
@@ -11492,9 +11520,13 @@
       "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 58.5,
       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 50.0,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": 24.8,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 53.8,
       "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
       "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": 14.0,
-      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 91.6
+      "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 91.6,
+      "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -37.7,
+      "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": 13.6
      },
      "watch": [
       {
@@ -11537,16 +11569,20 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9405.6,
+     "seconds": 116.5,
      "wired": {
       "verdict": "clean",
       "figures": {
        "WAIT is low at the pad's core side when T2's falling edge looks (slots empty, 30 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots empty, 30 pF)": 55.5,
        "WAIT pin rises from 0.8 to 2.0 V in, ns (slots empty, 30 pF)": 52.8,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots empty, 30 pF, NMOS Z80)": 24.8,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots empty, 30 pF, NMOS Z80)": 53.8,
        "WAIT is low at the pad's core side when T2's falling edge looks (slots full, 60 pF)": "yes",
        "WAIT is high at the core side before the next falling edge looks, by ns (slots full, 60 pF)": 11.1,
-       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 94.4
+       "WAIT pin rises from 0.8 to 2.0 V in, ns (slots full, 60 pF)": 94.4,
+       "WAIT pin is over 2.0 V before the next falling clock edge by, ns; an NMOS Z80A's datasheet asks for 70 (slots full, 60 pF, NMOS Z80)": -37.7,
+       "WAIT pin is over 1.4 V, where an NMOS input switches, before that edge by, ns (slots full, 60 pF, NMOS Z80)": 13.6
       },
       "watch": [
        {
@@ -11591,7 +11627,11 @@
      }
     }
    },
-   "reading": "With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast) before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A program then runs slower, not wrongly; this close to the edge a board would take one wait state in some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF are a guess."
+   "says": {
+    "double": "extra wait state",
+    "runt": "tight timing"
+   },
+   "reading": "With both slots full the line is through the pad's threshold 1.5 ns (slow corner) to 14 ns (fast) before the next falling clock edge looks. The 2 pF of the chip's lead on a 4.7 kohm pull-up, and its inductance, cost 3 ns of that: with parasitics 4 ns are left at the typical corner, and at the slow corner WAIT is 1.9 ns late, which is a second wait state in every opcode fetch. A program then runs slower, not wrongly; this close to the edge a board would take one wait state in some fetches and two in others. With the slots empty 49 to 59 ns are left either way. The 60 pF are a guess. The race is the board's, and an NMOS Z80 runs it no better. Its datasheet asks for WAIT at 2.0 V 70 ns before the falling edge, and this line is there 25 ns before it at best (30 pF, fast corner) and 38 to 82 ns after it at 60 pF: no board of this kind gives an NMOS part a promised single wait state. Taken as a typical part, an input that switches at 1.4 V and is read at the edge, it has 39 to 54 ns at 30 pF; at 60 pF 2 ns (typical) and 14 ns (fast), and at the slow corner's 4.5 V it is 12 ns late: a second wait state there as well. Its M1 falls 50 ns after the clock edge, half of what the datasheet allows; both are assumptions."
   },
   "mx10_clock": {
    "machine": "MSX (Casio MX-10)",
@@ -11820,7 +11860,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8724.5,
+     "seconds": 4594.3,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -11923,7 +11963,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8732.1,
+     "seconds": 4605.8,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -12026,7 +12066,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 8727.7,
+     "seconds": 4609.0,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -16499,10 +16539,10 @@
        "expect": 2,
        "switched_at": [
         323.77,
-        619.97
+        619.98
        ],
-       "min_V": -0.026,
-       "max_V": 5.093,
+       "min_V": -0.028,
+       "max_V": 5.103,
        "verdict": "clean"
       },
       {
@@ -16518,9 +16558,9 @@
        "expect": 2,
        "switched_at": [
         303.77,
-        599.97
+        599.98
        ],
-       "min_V": -0.026,
+       "min_V": -0.028,
        "max_V": 5.093,
        "verdict": "clean"
       },
@@ -16534,7 +16574,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9097.3,
+     "seconds": 4806.2,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -16550,11 +16590,11 @@
         "what": "WAIT pad's core side through one opcode fetch (clock 15 ns ahead)",
         "expect": 2,
         "switched_at": [
-         323.75,
-         620.03
+         323.76,
+         620.01
         ],
-        "min_V": -0.023,
-        "max_V": 5.093,
+        "min_V": -0.028,
+        "max_V": 5.108,
         "verdict": "clean"
        },
        {
@@ -16570,9 +16610,9 @@
         "expect": 2,
         "switched_at": [
          303.75,
-         600.03
+         600.01
         ],
-        "min_V": -0.023,
+        "min_V": -0.028,
         "max_V": 5.093,
         "verdict": "clean"
        },
@@ -16602,9 +16642,9 @@
        "expect": 2,
        "switched_at": [
         324.22,
-        621.1
+        621.12
        ],
-       "min_V": -0.029,
+       "min_V": -0.032,
        "max_V": 4.613,
        "verdict": "clean"
       },
@@ -16621,9 +16661,9 @@
        "expect": 2,
        "switched_at": [
         304.22,
-        601.1
+        601.12
        ],
-       "min_V": -0.029,
+       "min_V": -0.032,
        "max_V": 4.613,
        "verdict": "clean"
       },
@@ -16637,7 +16677,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9098.8,
+     "seconds": 4924.8,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -16656,7 +16696,7 @@
          324.21,
          621.19
         ],
-        "min_V": -0.028,
+        "min_V": -0.027,
         "max_V": 4.613,
         "verdict": "clean"
        },
@@ -16675,7 +16715,7 @@
          304.21,
          601.19
         ],
-        "min_V": -0.028,
+        "min_V": -0.027,
         "max_V": 4.613,
         "verdict": "clean"
        },
@@ -16707,8 +16747,8 @@
         323.58,
         619.32
        ],
-       "min_V": -0.02,
-       "max_V": 5.566,
+       "min_V": -0.021,
+       "max_V": 5.585,
        "verdict": "clean"
       },
       {
@@ -16726,7 +16766,7 @@
         303.58,
         599.32
        ],
-       "min_V": -0.02,
+       "min_V": -0.023,
        "max_V": 5.566,
        "verdict": "clean"
       },
@@ -16740,7 +16780,7 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9446.5,
+     "seconds": 4961.1,
      "wired": {
       "verdict": "clean",
       "figures": {
@@ -16757,10 +16797,10 @@
         "expect": 2,
         "switched_at": [
          323.56,
-         619.39
+         619.38
         ],
-        "min_V": -0.021,
-        "max_V": 5.573,
+        "min_V": -0.023,
+        "max_V": 5.595,
         "verdict": "clean"
        },
        {
@@ -16776,7 +16816,7 @@
         "expect": 2,
         "switched_at": [
          303.56,
-         599.39
+         599.38
         ],
         "min_V": -0.021,
         "max_V": 5.573,
@@ -20761,16 +20801,22 @@
    "expect_wired": "double",
    "tab": "Write enable",
    "ask": "A write to the video RAM during the picture must wait: WEN shuts the write decoder on the clock edge on which the CPU drops WR. Which is there first?",
-   "answer": "WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge, sooner than an NMOS Z80A, so it leaves the board less room than the original did.",
+   "answer": "WEN, by 12 to 26 ns with typical parts. With the slowest 7474 its datasheet allows (40 ns) and a fast buffer and decoder, WR is first by 1 to 15 ns, and at the fast corner a full write pulse gets out while the picture is using the RAM. This chip drops WR 14 to 28 ns after the clock edge. An NMOS Z80A taken to drop it after 40 ns, half of what its datasheet allows, leaves WEN 18 ns ahead even with those parts: the board counts on a CPU that slow.",
    "corners": {
     "tt": {
      "figures": {
       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 18.2,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 16.4,
       "the write strobe, lowest, V (typical parts)": 4.107,
+      "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 47.3,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 45.5,
+      "the write strobe, lowest, V (typical parts, NMOS Z80)": 4.107,
       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 18.2,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -11.0,
-      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.492
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.492,
+      "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 47.3,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 18.2,
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 4.107
      },
      "watch": [
       {
@@ -20791,16 +20837,22 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9144.1,
+     "seconds": 322.3,
      "wired": {
       "verdict": "clean",
       "figures": {
        "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 18.6,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 16.8,
        "the write strobe, lowest, V (typical parts)": 4.107,
+       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 47.3,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 45.5,
+       "the write strobe, lowest, V (typical parts, NMOS Z80)": 4.107,
        "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 18.6,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -10.5,
-       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.783
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.783,
+       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 47.3,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 18.2,
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 4.107
       },
       "watch": [
        {
@@ -20827,9 +20879,15 @@
       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 27.5,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 25.8,
       "the write strobe, lowest, V (typical parts)": 3.668,
+      "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 46.5,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 44.8,
+      "the write strobe, lowest, V (typical parts, NMOS Z80)": 3.668,
       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 27.5,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -1.3,
-      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.668
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.668,
+      "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 46.5,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 17.7,
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 3.668
      },
      "watch": [
       {
@@ -20850,16 +20908,22 @@
       }
      ],
      "verdict": "clean",
-     "seconds": 9143.7,
+     "seconds": 322.0,
      "wired": {
       "verdict": "clean",
       "figures": {
        "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 28.1,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 26.4,
        "the write strobe, lowest, V (typical parts)": 3.668,
+       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 46.5,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 44.8,
+       "the write strobe, lowest, V (typical parts, NMOS Z80)": 3.668,
        "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 28.1,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -0.7,
-       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.668
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 3.668,
+       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 46.5,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 17.7,
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 3.668
       },
       "watch": [
        {
@@ -20886,9 +20950,15 @@
       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 14.0,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 12.2,
       "the write strobe, lowest, V (typical parts)": 4.557,
+      "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 48.1,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 46.3,
+      "the write strobe, lowest, V (typical parts, NMOS Z80)": 4.557,
       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 14.0,
       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -15.4,
-      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 0.022
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 0.022,
+      "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 48.1,
+      "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 18.7,
+      "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 4.557
      },
      "watch": [
       {
@@ -20912,16 +20982,22 @@
       }
      ],
      "verdict": "double",
-     "seconds": 9159.6,
+     "seconds": 325.4,
      "wired": {
       "verdict": "double",
       "figures": {
        "WR falls at the pin after the CLK pin's falling edge, ns (typical parts)": 14.1,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts)": 12.3,
        "the write strobe, lowest, V (typical parts)": 4.557,
+       "WR falls at the pin after the CLK pin's falling edge, ns (typical parts, NMOS Z80)": 48.1,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (typical parts, NMOS Z80)": 46.3,
+       "the write strobe, lowest, V (typical parts, NMOS Z80)": 4.557,
        "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder)": 14.1,
        "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder)": -15.3,
-       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 0.025
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder)": 0.025,
+       "WR falls at the pin after the CLK pin's falling edge, ns (slowest 7474, fast buffer and decoder, NMOS Z80)": 48.1,
+       "WEN is low at the decoder before WR is, by ns; negative: WR is first (slowest 7474, fast buffer and decoder, NMOS Z80)": 18.7,
+       "the write strobe, lowest, V (slowest 7474, fast buffer and decoder, NMOS Z80)": 4.557
       },
       "watch": [
        {
@@ -20947,7 +21023,7 @@
      }
     }
    },
-   "reading": "With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a 7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no minimum), so the original has more room, though no more of a guarantee."
+   "reading": "With typical parts WEN is at the decoder 12 to 26 ns before WR and the strobe does not move. With a 7474 as slow as its datasheet allows (40 ns) and the buffer and decoder fast, WR is first by 1 to 15 ns and at the fast corner the decoder lets a full pulse through. An NMOS Z80A drops WR later after the clock edge than this chip does (14 to 28 ns here; the datasheet gives the NMOS part up to 80 ns and no minimum), so the original has more room, though no more of a guarantee. The NMOS Z80 case takes half of that, 40 ns, as an assumption: WR is then at the pin 47 ns after the clock edge, and WEN is ahead by 45 ns with typical parts and by 18 ns with the slowest 7474."
   },
   "galaxian_latch_write": {
    "machine": "Galaxian (arcade)",
